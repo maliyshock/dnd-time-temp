@@ -1,0 +1,366 @@
+// App shell: creates the store singleton + ticker and wires every prop-driven
+// component together (plan Task 13). Layout per design-spec §3: header 64 /
+// sky band (flex) / timeline 470, with the day-cycle gradient on the root so
+// the translucent header blends over it (as in the design mocks).
+
+import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js";
+import { createAppStore, secOf } from "./state/store";
+import { createTicker } from "./state/ticker";
+import { uid } from "./state/persistence";
+import { skyAt, starAlphaAt } from "./lib/skymath";
+import { formatClock, formatDateLong } from "./lib/calendar";
+import { isSoundEnabled, setPausedEffect, setSoundEnabled } from "./audio/engine";
+import { playPauseDrop, uiClick } from "./audio/sfx";
+import { applyConsent } from "./analytics";
+import { Header } from "./components/Header";
+import { ClockBlock } from "./components/ClockBlock";
+import { StepsPanel } from "./components/StepsPanel";
+import { Sky } from "./components/sky/Sky";
+import { Timeline } from "./components/timeline/Timeline";
+import { EventDialog } from "./components/dialogs/EventDialog";
+import { DateTimeDialog } from "./components/dialogs/DateTimeDialog";
+import { WorldsDialog } from "./components/dialogs/WorldsDialog";
+import { WorldEditDialog } from "./components/dialogs/WorldEditDialog";
+import { SettingsDrawer } from "./components/dialogs/SettingsDrawer";
+import { CookieBanner } from "./components/dialogs/CookieBanner";
+import { TrackDialog } from "./components/dialogs/TrackDialog";
+import { Toasts } from "./components/Toasts";
+import type { TimeElement, Track } from "./state/types";
+
+interface EventDlgState {
+  mode: "create" | "edit";
+  initial: TimeElement;
+}
+
+interface WorldEditState {
+  mode: "create" | "edit";
+  id?: string;
+  initialName: string;
+}
+
+interface TrackDlgState {
+  mode: "create" | "edit";
+  track: Track;
+}
+
+export default function App() {
+  const store = createAppStore();
+  const ticker = createTicker(() => store.running());
+  onCleanup(() => ticker.dispose());
+
+  const nowSec = createMemo(() => store.currentSecAt(ticker.nowMs()));
+  const hourOfDay = () => (nowSec() % 86400) / 3600;
+  const night = createMemo(() => starAlphaAt(hourOfDay()) > 0.5);
+  const gradient = createMemo(() => {
+    const s = skyAt(hourOfDay());
+    return `linear-gradient(${s.ang}deg, ${s.top} 0%, ${s.bot} 100%)`;
+  });
+
+  // ---- UI state ----
+  const [eventDlg, setEventDlg] = createSignal<EventDlgState | null>(null);
+  const [dateDlgOpen, setDateDlgOpen] = createSignal(false);
+  const [worldsOpen, setWorldsOpen] = createSignal(false);
+  const [worldEdit, setWorldEdit] = createSignal<WorldEditState | null>(null);
+  const [trackDlg, setTrackDlg] = createSignal<TrackDlgState | null>(null);
+  const [settingsOpen, setSettingsOpen] = createSignal(false);
+  const [cookieVisible, setCookieVisible] = createSignal(store.consent() === null);
+  const [addMode, setAddMode] = createSignal(false);
+  const [stepsVisible, setStepsVisible] = createSignal(false);
+  const [soundOn, setSoundOn] = createSignal(false);
+
+  const anyModalOpen = () =>
+    eventDlg() !== null ||
+    dateDlgOpen() ||
+    worldsOpen() ||
+    worldEdit() !== null ||
+    trackDlg() !== null ||
+    settingsOpen();
+
+  // ---- time control ----
+  const togglePlay = () => {
+    store.toggleRunning();
+    playPauseDrop();
+  };
+
+  // Audio "frozen world" effect follows the running state (§4.5.4).
+  createEffect(() => setPausedEffect(!store.running()));
+
+  // Analytics consent gating (§4.7.3).
+  createEffect(() => applyConsent(store.consent()));
+
+  // ---- date/time dialog pauses time while open (§4.1.3) ----
+  let wasRunningBeforePicker = false;
+  const openDateDlg = () => {
+    wasRunningBeforePicker = store.running();
+    store.pause();
+    setDateDlgOpen(true);
+  };
+  const closeDateDlg = () => {
+    setDateDlgOpen(false);
+    if (wasRunningBeforePicker) store.play();
+  };
+
+  // ---- sound toggle (§4.5.5) ----
+  const toggleSound = () => {
+    const next = !isSoundEnabled();
+    if (next) {
+      setSoundEnabled(true);
+      // Let the master gain ramp up first so the feedback click is audible.
+      setTimeout(() => uiClick(), 250);
+    } else {
+      // Click first so it rides the fade-out.
+      uiClick();
+      setSoundEnabled(false);
+    }
+    setSoundOn(next);
+  };
+
+  // ---- hotkeys (§4.6) ----
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Meta" || e.key === "Control") {
+      if (!anyModalOpen()) setStepsVisible(true);
+      return;
+    }
+    if (e.code === "Space") {
+      if (e.repeat) return; // holding Space must not rapid-toggle
+      if (anyModalOpen()) return;
+      const t = e.target as HTMLElement | null;
+      if (
+        t &&
+        (t.tagName === "INPUT" ||
+          t.tagName === "TEXTAREA" ||
+          t.tagName === "SELECT" ||
+          t.isContentEditable)
+      )
+        return;
+      e.preventDefault();
+      togglePlay();
+    }
+  };
+  const onKeyUp = (e: KeyboardEvent) => {
+    if (e.key === "Meta" || e.key === "Control") setStepsVisible(false);
+  };
+  const onWindowBlur = () => setStepsVisible(false);
+  window.addEventListener("keydown", onKeyDown);
+  window.addEventListener("keyup", onKeyUp);
+  window.addEventListener("blur", onWindowBlur);
+  onCleanup(() => {
+    window.removeEventListener("keydown", onKeyDown);
+    window.removeEventListener("keyup", onKeyUp);
+    window.removeEventListener("blur", onWindowBlur);
+  });
+
+  return (
+    <div
+      style={{
+        height: "100%",
+        display: "flex",
+        "flex-direction": "column",
+        background: gradient(),
+        overflow: "hidden",
+      }}
+    >
+      <Header
+        worldName={() => store.activeWorld().name}
+        dateText={() => formatDateLong(nowSec())}
+        night={night}
+        soundOn={soundOn}
+        onOpenWorlds={() => setWorldsOpen(true)}
+        onOpenDatePicker={openDateDlg}
+        onToggleSound={toggleSound}
+        onOpenSettings={() => {
+          uiClick();
+          setSettingsOpen(true);
+        }}
+      />
+
+      {/* Sky band; position:relative wrapper anchors the ⌘ steps panel. */}
+      <div
+        style={{
+          flex: "1",
+          "min-height": "0",
+          position: "relative",
+          display: "flex",
+          "flex-direction": "column",
+        }}
+      >
+        <Sky
+          gameSec={nowSec}
+          animSec={ticker.animSec}
+          running={() => store.running()}
+          showSun={() => store.settings.showSun}
+          showStars={() => store.settings.showStars}
+          onTogglePlay={togglePlay}
+        >
+          <ClockBlock
+            clock={() => formatClock(nowSec(), store.settings.timeFormat)}
+            date={() => formatDateLong(nowSec())}
+            running={() => store.running()}
+            night={night}
+          />
+        </Sky>
+        <Show when={stepsVisible()}>
+          <StepsPanel onStep={(d) => store.stepTime(d)} />
+        </Show>
+      </div>
+
+      <Timeline
+        nowSec={nowSec}
+        tracks={() => store.activeWorld().tracks}
+        events={() => store.activeWorld().events}
+        timeFormat={() => store.settings.timeFormat}
+        trackLabelMode={() => store.settings.trackLabelMode}
+        cursorShowsDate={() => store.settings.cursorShowsDate}
+        onToggleCursorDate={() =>
+          store.setSetting("cursorShowsDate", !store.settings.cursorShowsDate)
+        }
+        addMode={addMode}
+        onSetAddMode={setAddMode}
+        onEventClick={(id) => {
+          const ev = store.activeWorld().events.find((e) => e.id === id);
+          if (ev) setEventDlg({ mode: "edit", initial: { ...ev } });
+        }}
+        onEventChange={(e) => store.upsertEvent(e)}
+        onAddAt={(trackId, startSec) => {
+          setAddMode(false);
+          setEventDlg({
+            mode: "create",
+            initial: {
+              id: uid(),
+              trackId,
+              title: "",
+              description: "",
+              startSec,
+              durSec: 1800,
+              color: "tomato",
+            },
+          });
+        }}
+        onTrackClick={(id) => {
+          const t = store.activeWorld().tracks.find((x) => x.id === id);
+          if (t) setTrackDlg({ mode: "edit", track: { ...t } });
+        }}
+        onAddTrack={() =>
+          setTrackDlg({ mode: "create", track: { id: uid(), name: "", icon: null } })
+        }
+      />
+
+      {/* ---- overlays ---- */}
+      <Show when={eventDlg()} keyed>
+        {(dlg) => (
+          <EventDialog
+            mode={dlg.mode}
+            initial={dlg.initial}
+            tracks={store.activeWorld().tracks}
+            timeFormat={store.settings.timeFormat}
+            nowSec={nowSec()}
+            onSave={(e) => {
+              store.upsertEvent(e);
+              setEventDlg(null);
+            }}
+            onDelete={(id) => {
+              store.deleteEvent(id);
+              setEventDlg(null);
+            }}
+            onClose={() => setEventDlg(null)}
+          />
+        )}
+      </Show>
+
+      <Show when={dateDlgOpen()}>
+        <DateTimeDialog
+          valueSec={nowSec()}
+          timeFormat={store.settings.timeFormat}
+          onApply={(sec) => {
+            store.setTime(sec);
+            closeDateDlg();
+          }}
+          onClose={closeDateDlg}
+        />
+      </Show>
+
+      <Show when={worldsOpen()}>
+        <WorldsDialog
+          worlds={() => store.worlds()}
+          activeId={() => store.activeWorld().id}
+          liveSecOf={(w) => secOf(w, ticker.nowMs())}
+          timeFormat={() => store.settings.timeFormat}
+          onSwitch={(id) => store.switchWorld(id)}
+          onEdit={(id) => {
+            const w = store.worlds().find((x) => x.id === id);
+            if (w) setWorldEdit({ mode: "edit", id, initialName: w.name });
+          }}
+          onDelete={(id) => store.deleteWorld(id)}
+          onAdd={() => setWorldEdit({ mode: "create", initialName: "" })}
+          onClose={() => setWorldsOpen(false)}
+        />
+      </Show>
+
+      <Show when={worldEdit()} keyed>
+        {(we) => (
+          <WorldEditDialog
+            mode={we.mode}
+            initialName={we.initialName}
+            onSave={(name) => {
+              if (we.mode === "create") {
+                const r = store.addWorld(name);
+                if (!r.ok) {
+                  store.pushToast(r.error);
+                  return false;
+                }
+                store.switchWorld(r.id);
+                return true;
+              }
+              const r = store.renameWorld(we.id!, name);
+              if (!r.ok) {
+                store.pushToast(r.error);
+                return false;
+              }
+              return true;
+            }}
+            onClose={() => setWorldEdit(null)}
+          />
+        )}
+      </Show>
+
+      <Show when={trackDlg()} keyed>
+        {(dlg) => (
+          <TrackDialog
+            mode={dlg.mode}
+            initial={dlg.track}
+            eventCount={store.activeWorld().events.filter((e) => e.trackId === dlg.track.id).length}
+            onSave={(t) => store.upsertTrack(t)}
+            onDelete={(id) => {
+              const ok = store.deleteTrack(id);
+              if (!ok) store.pushToast("The last track can't be deleted.");
+              return ok;
+            }}
+            onClose={() => setTrackDlg(null)}
+          />
+        )}
+      </Show>
+
+      <Show when={settingsOpen()}>
+        <SettingsDrawer
+          settings={store.settings}
+          nowSec={nowSec}
+          onSet={(k, v) => store.setSetting(k, v)}
+          onCookieSettings={() => {
+            setSettingsOpen(false);
+            setCookieVisible(true);
+          }}
+          onClose={() => setSettingsOpen(false)}
+        />
+      </Show>
+
+      <Show when={cookieVisible()}>
+        <CookieBanner
+          onChoice={(c) => store.setConsent(c)}
+          onDismiss={() => setCookieVisible(false)}
+        />
+      </Show>
+
+      <Toasts toasts={() => store.toasts()} onDismiss={(id) => store.dismissToast(id)} />
+    </div>
+  );
+}
