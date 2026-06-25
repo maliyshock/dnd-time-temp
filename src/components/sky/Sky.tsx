@@ -19,6 +19,7 @@ import { Planet } from "./Planet";
 import { SunLayer } from "./SunLayer";
 import { StarField } from "./StarField";
 import { Clouds } from "./Clouds";
+import styles from "./Sky.module.scss";
 
 export function Sky(props: {
   gameSec: () => number;
@@ -40,6 +41,10 @@ export function Sky(props: {
 
   const hourOfDay = () => (props.gameSec() % 86400) / 3600;
   const sky = createMemo(() => skyAt(hourOfDay()));
+  const skyGradient = createMemo(() => {
+    const colors = sky();
+    return `linear-gradient(${colors.ang}deg, ${colors.top} 0%, ${colors.bot} 100%)`;
+  });
   const starAlpha = createMemo(() => starAlphaAt(hourOfDay()));
 
   // Planet diameter: 48% of the band height, snapped to the 16px pixel grid.
@@ -74,14 +79,10 @@ export function Sky(props: {
   return (
     <div
       ref={containerRef}
+      data-testid="sky"
+      class={styles.root}
       data-paused={!props.running() ? "true" : undefined}
-      style={{
-        position: "relative",
-        flex: "1",
-        overflow: "hidden",
-        background: `linear-gradient(${sky().ang}deg, ${sky().top} 0%, ${sky().bot} 100%)`,
-        "user-select": "none",
-      }}
+      style={{ "--sky-gradient": skyGradient() }}
     >
       <Show when={props.showStars()}>
         <StarField w={w} h={h} alpha={starAlpha} running={props.running} />

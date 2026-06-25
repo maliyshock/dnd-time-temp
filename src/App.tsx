@@ -26,7 +26,7 @@ import { CookieBanner } from "./components/dialogs/CookieBanner";
 import { TrackDialog } from "./components/dialogs/TrackDialog";
 import { Toasts } from "./components/Toasts";
 import type { TimeElement, Track } from "./state/types";
-import s from "./App.module.scss";
+import styles from "./App.module.scss";
 
 interface EventDlgState {
   mode: "create" | "edit";
@@ -53,8 +53,8 @@ export default function App() {
   const hourOfDay = () => (nowSec() % 86400) / 3600;
   const night = createMemo(() => starAlphaAt(hourOfDay()) > 0.5);
   const gradient = createMemo(() => {
-    const s = skyAt(hourOfDay());
-    return `linear-gradient(${s.ang}deg, ${s.top} 0%, ${s.bot} 100%)`;
+    const colors = skyAt(hourOfDay());
+    return `linear-gradient(${colors.ang}deg, ${colors.top} 0%, ${colors.bot} 100%)`;
   });
 
   // ---- UI state ----
@@ -152,7 +152,7 @@ export default function App() {
   });
 
   return (
-    <div class={s.app} style={{ "--sky-gradient": gradient() }}>
+    <div class={styles.app} style={{ "--sky-gradient": gradient() }}>
       <Header
         worldName={() => store.activeWorld().name}
         dateText={() => formatDateLong(nowSec())}
@@ -168,7 +168,7 @@ export default function App() {
       />
 
       {/* Sky band; position:relative wrapper anchors the ⌘ steps panel. */}
-      <div class={s.skyBand}>
+      <div class={styles.skyBand}>
         <Sky
           gameSec={nowSec}
           animSec={ticker.animSec}

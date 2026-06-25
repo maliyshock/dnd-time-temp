@@ -1,36 +1,46 @@
 import type { Page } from "@playwright/test";
 
-// Determinism helpers for visual snapshots. The first screen has three sources
-// of non-determinism — game time, the random star seed, and ambient animation.
-// `freeze` pins the first two before any app code runs; `settle` kills motion
-// and waits for fonts just before the snapshot. reducedMotion (set in the
-// Playwright config) freezes the ticker's ambient clock on top of this.
+// Determinism helpers for visual snapshots: pin game time, the star seed and
+// the wall clock, then kill motion and wait for fonts before snapshotting.
 
+// Clean storage → fixed demo seed (Tumblewick, paused 14 Jan 1245 11:42:07).
 export async function freeze(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    // 1. Clean storage → the store falls back to the fixed demo seed
-    //    (Tumblewick, paused at 14 Jan 1245 11:42:07 — see persistence.ts).
-    //    Because the world is paused, derived game time is constant.
     try {
       localStorage.clear();
     } catch {
-      /* private mode / locked-down context — store uses in-memory fallback */
+      /* private mode — store uses in-memory fallback */
     }
-
-    // 2. Pin Math.random → StarField seeds with Math.floor(random()*0x7fffffff),
-    //    so the whole sky renders identically every run (no masking needed).
-    Math.random = () => 0.42;
-
-    // 3. Pin the wall clock. Game time is already frozen (paused world), but a
-    //    fixed Date.now() also stabilises any now()-derived ids and the
-    //    ambient-animation baseline.
-    const FIXED = Date.parse("2026-06-25T12:00:00Z");
-    Date.now = () => FIXED;
+    Math.random = () => 0.42; // pins the StarField seed
+    Date.now = () => Date.parse("2026-06-25T12:00:00Z");
   });
 }
 
-// Hard-stop every animation/transition and wait for web fonts. Call after
-// navigation and after the target element is attached, just before snapshotting.
+// Seed a paused world at 02:00 so the sky renders its night variant.
+export async function freezeNight(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    Math.random = () => 0.42;
+    Date.now = () => Date.parse("2026-06-25T12:00:00Z");
+    try {
+      localStorage.setItem(
+        "dnd-time:v1",
+        JSON.stringify({
+          v: 1,
+          activeWorldId: "night",
+          worlds: [
+            { id: "night", name: "Night", sec: 7200, running: false, savedAtMs: 0, tracks: [], events: [] },
+          ],
+          settings: {},
+          consent: "accepted",
+        }),
+      );
+    } catch {
+      /* private mode — store falls back to the daytime seed */
+    }
+  });
+}
+
+// Stop animations/transitions and wait for fonts, just before snapshotting.
 export async function settle(page: Page): Promise<void> {
   await page.addStyleTag({
     content: `

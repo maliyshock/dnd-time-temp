@@ -18,10 +18,48 @@ interactjs, shadcn/radix. Берём только: структуру DOM, SCSS,
 
 ## Источники
 
-- Визуал-источник: `/Users/denis/Projects/time-tracker` (`src/components/*`,
-  `src/scss/*`, `src/layout.scss`, `src/index.css`, `src/assets/*`).
-- Спека/геометрия целевого проекта: [`docs/design-doc.md`](./design-doc.md) и
-  `docs/DND Time — Final Design (print).pdf` (формы/кнопки/цвета — оставляем их).
+- Визуал-источник (главный): `/Users/denis/Projects/time-tracker`
+  (`src/components/*`, `src/scss/*`, `src/layout.scss`, `src/index.css`,
+  `src/assets/*`).
+- Спека целевого проекта: [`docs/design-doc.md`](./design-doc.md) и
+  `docs/DND Time — Final Design (print).pdf` — источник **дизайн-токенов**
+  (цвета, радиусы, тени, шрифты).
+
+### Приоритет источников
+
+Цель переноса — перенести **UI первого экрана из time-tracker** в этот проект.
+Поэтому для **внешнего вида и композиции первого экрана** (включая хедер, часы,
+планету, таймлайн) главный и единственный источник истины — **time-tracker**:
+структура DOM, SCSS, ассеты, анимации и сам вид компонентов.
+
+`design-doc.md` — **вторичный** источник: он даёт переиспользуемые токены
+(цвета/радиусы/тени/шрифты), но **не переопределяет** внешний вид первого экрана
+там, где расходится с эталоном time-tracker. При расхождении побеждает
+time-tracker. (Раньше формулировка «формы/кнопки/цвета — оставляем их» давала
+обратное прочтение — это снято.)
+
+Если возникают какие-то конфликты/сомнения, поднимай вопрос.
+
+### Граница переноса: формы и модалки остаются в стиле dnd.time.demo
+
+Из time-tracker переносим **только UI самого первого экрана** — то, что видно на
+нём: хедер, sky-band (фон/звёзды/солнце/планета/облака), часы, таймлайн.
+
+**Всплывающие формы и модальные окна из переноса исключены** — они сохраняют
+текущий визуальный стиль этого проекта (`dnd.time.demo`); time-tracker для них
+**не источник**:
+
+- `components/dialogs/EventDialog` — создание/редактирование событий;
+- `components/dialogs/DateTimeDialog` — выбор даты/времени (календарь);
+- `components/dialogs/WorldsDialog`, `WorldEditDialog` — список и создание/правка миров;
+- `components/dialogs/TrackDialog` — создание/правка трека;
+- `components/dialogs/SettingsDrawer` — настройки;
+- `components/dialogs/CookieBanner`.
+
+Хедер — **не** форма: он часть первого экрана и переносится из time-tracker (A1b).
+Триггеры модалок (кнопки в хедере/таймлайне) — часть первого экрана; сами
+открывающиеся окна — нет. Для форм/модалок источник стиля — текущий код
+`dnd.time.demo` (за ним стоит `design-doc.md`), эталон time-tracker к ним не применяется.
 
 ## Решения (2026-06-24)
 
@@ -75,7 +113,7 @@ interactjs, shadcn/radix. Берём только: структуру DOM, SCSS,
 ## Конвенция стилей (закрепляется в A0)
 
 - Компонентные стили: `Component.module.scss`, импорт
-  `import s from "./Component.module.scss"`, классы `class={s.root}`.
+  `import styles from "./Component.module.scss"`, классы `class={styles.root}`.
 - Глобальное: `styles/global.scss` (reset, `@font-face`, keyframes),
   `styles/tokens.scss` (CSS-переменные). Подключаются один раз в `index.tsx`.
 - Реактивные числовые значения — только через `style={{ "--name": v }}`.
@@ -96,7 +134,8 @@ interactjs, shadcn/radix. Берём только: структуру DOM, SCSS,
 ## Порядок и зависимости
 
 ```
-A0 styling-infra ──► A1 layout-shell ──► B1 sky-bg ──► B2 stars
+A0 styling-infra ──► A1 layout-shell ──► A1b header-port (правка хедера)
+                                    └──► B1 sky-bg ──► B2 stars
                                     └──► C1 planet ──► C2 aura-clouds
                                     └──► D1 sun
                                     └──► D2 clocks
@@ -111,6 +150,7 @@ F1 — последний.
 
 - [A0 — Инфраструктура стилей](./ui-migration/A0-styling-infra.md)
 - [A1 — Каркас layout + Header](./ui-migration/A1-layout-shell.md)
+- [A1b — Перенос хедера из time-tracker (правка A1)](./ui-migration/A1b-header-port.md)
 - [B1 — Фон / день-цикл](./ui-migration/B1-sky-background.md)
 - [B2 — Звёзды](./ui-migration/B2-stars.md)
 - [C1 — Планета + кнопка play](./ui-migration/C1-planet-play-button.md)

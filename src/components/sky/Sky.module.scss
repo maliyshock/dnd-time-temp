@@ -1,0 +1,9 @@
+// Sky band container: day-cycle gradient background (time-tracker background/).
+// The gradient is computed from skyAt() and handed in via --sky-gradient.
+.root {
+	position: relative;
+	flex: 1;
+	overflow: hidden;
+	user-select: none;
+	background: var(--sky-gradient);
+}

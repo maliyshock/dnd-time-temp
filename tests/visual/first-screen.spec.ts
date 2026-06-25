@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { freeze, settle } from "./freeze";
+import { freeze, freezeNight, settle } from "./freeze";
 
 // Baseline regression for the migrated first screen (docs/ui-migration.md).
 // Run `yarn test:visual:update` once to record the golden PNGs, commit them,
@@ -20,6 +20,26 @@ test("clock block — component baseline", async ({ page }) => {
   await clock.waitFor();
   await settle(page);
   await expect(clock).toHaveScreenshot("clock-block.png");
+});
+
+// Sky band (B1): day-cycle gradient + layers. Day frame from the demo seed.
+test("sky — day component baseline", async ({ page }) => {
+  await freeze(page);
+  await page.goto("/");
+  const sky = page.getByTestId("sky");
+  await sky.waitFor();
+  await settle(page);
+  await expect(sky).toHaveScreenshot("sky.png");
+});
+
+// Night frame: a paused world seeded at 02:00 (see freezeNight).
+test("sky — night component baseline", async ({ page }) => {
+  await freezeNight(page);
+  await page.goto("/");
+  const sky = page.getByTestId("sky");
+  await sky.waitFor();
+  await settle(page);
+  await expect(sky).toHaveScreenshot("sky-night.png");
 });
 
 // Component clip so neighbouring (not-yet-migrated) layers stay out of frame.
