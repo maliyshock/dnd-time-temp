@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:visual": "playwright test",
     "test:visual:update": "playwright test --update-snapshots",
+    "test:visual:update:one": "playwright test --update-snapshots -g",
     "typecheck": "tsc -b"
   },
   "dependencies": {

@@ -1,81 +1,140 @@
-// 64px translucent top bar. Day/night theme swaps three vars via `.night`.
+$tablet-portrait: 600px;
 
-.root {
-	// day theme; `.night` overrides these three.
-	--hdr-bg: rgba(255, 255, 255, 0.25);
-	--hdr-border: 1px solid rgba(255, 255, 255, 0.35);
-	--pill-shadow: 0 2px 0 rgba(40, 110, 160, 0.25);
-
-	height: 64px;
+.header {
 	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
 	align-items: center;
-	gap: 10px;
-	padding: 0 24px;
-	position: relative;
-	z-index: 5;
-	background: var(--hdr-bg);
-	border-bottom: var(--hdr-border);
+	z-index: var(--layout-header);
+	padding: 1rem;
 
-	&.night {
-		--hdr-bg: rgba(10, 18, 50, 0.35);
-		--hdr-border: 1px solid rgba(255, 255, 255, 0.12);
-		--pill-shadow: 0 2px 0 rgba(5, 15, 40, 0.5);
+	@media (min-width: $tablet-portrait) {
+		padding: 1.5rem 3rem;
+		justify-content: space-between;
+		gap: 1rem;
 	}
 }
 
-.logo {
-	font-family: var(--fp-font);
-	font-size: 17px;
-	font-weight: 600;
-	color: #1e5379;
-	margin-right: 8px;
+.dateTime {
+	margin: 0;
+	display: flex;
+	gap: 1rem;
+	font-family: var(--font-display);
+	font-size: 1.5rem;
+	font-weight: 400;
+	line-height: 2rem;
+	color: rgba(255, 255, 255, 0.7);
+
+	@media (min-width: $tablet-portrait) {
+		flex-direction: column;
+	}
 }
 
 .pill {
-	display: flex;
+	display: inline-flex;
 	align-items: center;
-	gap: 8px;
-	padding: 7px 14px;
-	border-radius: 999px;
-	background: var(--fp-panel);
-	color: var(--fp-primary-deep);
-	border: 1px solid var(--fp-panel);
-	font-family: var(--fp-font);
-	font-size: 13.5px;
-	font-weight: 500;
-	box-shadow: var(--pill-shadow);
-	white-space: nowrap;
-	cursor: pointer;
-	transition: transform 0.15s ease;
+	flex-wrap: wrap;
+	gap: 1rem;
+}
 
-	&:hover {
-		transform: translateY(-1px);
+.pillLabel {
+	display: none;
+
+	@media (min-width: $tablet-portrait) {
+		display: inline;
 	}
 }
 
-.spacer {
-	flex: 1;
+.pillValue {
+	max-width: 12rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.pillIcon {
+	display: inline-flex;
+	align-items: center;
+}
+
+// Date pill collapses to just its leading icon on phones.
+.adaptive {
+	.pillValue,
+	.pillIcon {
+		display: none;
+
+		@media (min-width: $tablet-portrait) {
+			display: inline-flex;
+		}
+	}
+}
+
+.badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	height: 2.75rem;
+	padding: 0 1rem;
+	border: 1px solid transparent;
+	border-radius: 1rem;
+	background: rgba(255, 255, 255, 0.1);
+	color: #ffffff;
+	font: inherit;
+	white-space: nowrap;
+	box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+	cursor: pointer;
+	transition: background-color 150ms ease-in-out;
+
+	&:hover {
+		background: color-mix(in srgb, var(--fp-primary) 80%, transparent);
+	}
 }
 
 .actions {
 	display: flex;
-	gap: 8px;
+	justify-content: space-between;
+	flex-shrink: 0;
+	margin-left: auto;
+	gap: 1.5rem;
+	padding: 0.75rem 1.5rem;
+	border-radius: 2rem;
+	border: 1px solid transparent;
+
+	@media (min-width: $tablet-portrait) {
+		justify-content: normal;
+		width: auto;
+		padding: 1.5rem;
+		border-color: rgba(255, 255, 255, 0.1);
+	}
 }
 
-.iconBtn {
-	width: 34px;
-	height: 34px;
-	border-radius: 999px;
+.button {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	background: var(--fp-panel);
-	border: 1px solid var(--fp-panel);
-	box-shadow: var(--pill-shadow);
+	width: 2rem;
+	height: 2rem;
+	color: #ffffff;
+	background: transparent;
 	cursor: pointer;
-	transition: transform 0.15s ease;
+	transition: opacity 200ms ease-in-out;
+
+	@media (min-width: $tablet-portrait) {
+		width: 3rem;
+		height: 3rem;
+	}
+}
+
+// Inactive (e.g. sound off): dimmed until hover/active.
+.transparent {
+	opacity: 0.2;
 
 	&:hover {
-		transform: translateY(-1px);
+		opacity: 0.4;
+	}
+
+	&:active {
+		opacity: 0.6;
 	}
 }

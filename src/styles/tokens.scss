@@ -1,19 +1,5 @@
-// Design tokens as CSS custom properties.
-//
-// Mirrors the DOM-facing values in `styles/tokens.ts` — that TS module stays
-// because the planet canvas needs the colors imperatively (PLANET_COLORS) and
-// components still read `FP`/`EVENT_PALETTE` from JS. Here we expose the same
-// values to the declarative SCSS layer. Loaded once in `index.tsx`.
-
 @use "sass:list";
 
-//
-// A0 only *defines* these variables; no component adopts them yet (that begins
-// with A1). Keep values in sync with `tokens.ts` — it remains the source list.
-
-// Event palette (spec §4.3.2), name: (background, text). Mirrors EVENT_PALETTE
-// in tokens.ts. The @each below emits `--ev-<name>-bg` / `--ev-<name>-text`,
-// the documented convention for generating families of dynamic values.
 $event-palette: (
 	"sky":        (#79D2F2, #155E7E),
 	"blue":       (#5BB1EE, #FFFFFF),
@@ -31,9 +17,6 @@ $event-palette: (
 );
 
 :root {
-	// z-index layers — ported from the visual source (time-tracker
-	// variables.scss). Components adopt these in place of inline z-index as
-	// their migration task lands.
 	--background-layer: 1;
 	--stars-layer: 2;
 	--sun-layer: 10;
@@ -42,6 +25,7 @@ $event-palette: (
 	--world-layer: 20;
 	--cloud-layer-after: 21;
 	--layout-layer: 100;
+	--layout-header: 200;
 	--overlay-layer: 9999;
 
 	// FP palette (tokens.ts → `FP`).
@@ -63,9 +47,6 @@ $event-palette: (
 	--fp-shadow: 0 3px 0 rgba(40, 110, 160, 0.25);
 	--fp-shadow-float: 0 14px 40px rgba(30, 80, 130, 0.25), 0 3px 0 rgba(40, 110, 160, 0.2);
 
-	// Fonts (see docs/ui-migration.md §Шрифты). Body/UI text → Fredoka;
-	// first-screen display text → DynaPuff, falling back to Fredoka until it
-	// loads. Mirrors FP.font / FP.fontDisplay.
 	--fp-font: "Fredoka", sans-serif;
 	--font-display: "DynaPuff", "Fredoka", sans-serif;
 
