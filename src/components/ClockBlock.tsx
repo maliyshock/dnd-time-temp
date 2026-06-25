@@ -26,10 +26,12 @@ export function ClockBlock(props: {
 }): JSX.Element {
   const chars = createMemo(() => props.clock().split(""));
   return (
-    <div>
+    <div data-testid="clock-block">
       <div
         style={{
-          "font-family": FP.font,
+          // Display font: matches the time-tracker clock (.clocks__display →
+          // --font-dyna). The date line and status pill below stay on Fredoka.
+          "font-family": FP.fontDisplay,
           "font-size": "66px",
           "line-height": "1",
           color: "#FFFFFF",

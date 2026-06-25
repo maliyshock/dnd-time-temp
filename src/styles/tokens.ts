@@ -22,6 +22,10 @@ export const FP = {
   shadow: "0 3px 0 rgba(40,110,160,0.25)",
   shadowFloat: "0 14px 40px rgba(30,80,130,0.25), 0 3px 0 rgba(40,110,160,0.2)",
   font: "'Fredoka', sans-serif",
+  // Display font for the first screen (clock, headings) — matches the
+  // time-tracker source. Body/UI text uses `font` (Fredoka). See
+  // docs/ui-migration.md. DynaPuff falls back to Fredoka before it loads.
+  fontDisplay: "'DynaPuff', 'Fredoka', sans-serif",
 } as const;
 
 export interface EventSwatch {

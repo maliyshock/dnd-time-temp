@@ -17,5 +17,8 @@
     "forceConsistentCasingInFileNames": true,
     "noEmit": true
   },
-  "include": ["src", "tests", "vite.config.ts"]
+  "include": ["src", "tests", "vite.config.ts"],
+  // Playwright e2e/visual specs run in Node and are type-checked by Playwright's
+  // own toolchain; keep them out of the app build (avoids needing @types/node).
+  "exclude": ["tests/visual"]
 }

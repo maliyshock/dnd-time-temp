@@ -1,0 +1,36 @@
+// Shared SCSS helpers for component modules. Use from a *.module.scss with
+// `@use "../styles/mixins" as mx;` then `@include mx.for-tablet-portrait-up { … }`.
+// Modeled on the time-tracker source (scss/mixins.scss), trimmed to what this
+// migration actually needs. No component uses these in A0 — they land with the
+// components from A1 onward.
+
+@use "sass:math";
+
+$phone-up: 320px;
+$tablet-portrait-up: 600px;
+$tablet-landscape-up: 900px;
+$desktop-up: 1200px;
+
+$font-size-base: 16px;
+
+// Breakpoints (min-width, mobile-first).
+@mixin for-phone-up {
+	@media (min-width: $phone-up) { @content; }
+}
+
+@mixin for-tablet-portrait-up {
+	@media (min-width: $tablet-portrait-up) { @content; }
+}
+
+@mixin for-tablet-landscape-up {
+	@media (min-width: $tablet-landscape-up) { @content; }
+}
+
+@mixin for-desktop-up {
+	@media (min-width: $desktop-up) { @content; }
+}
+
+// px → rem against the base font size.
+@function rem($px) {
+	@return math.div(math.div($px, $px * 0 + 1), math.div($font-size-base, $font-size-base * 0 + 1)) * 1rem;
+}

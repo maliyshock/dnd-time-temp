@@ -7,5 +7,7 @@ export default defineConfig({
   // prevents vite-plugin-solid from defaulting vitest to the (uninstalled)
   // jsdom environment. Typed via cast because vitest ships its own nested
   // vite whose types clash with the project's vite.
-  test: { environment: "node" },
+  // `*.test.ts` only — Playwright visual specs are `*.spec.ts` and run via
+  // `yarn test:visual`, not vitest.
+  test: { environment: "node", include: ["**/*.test.ts"] },
 } as UserConfig);
