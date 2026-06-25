@@ -26,6 +26,7 @@ import { CookieBanner } from "./components/dialogs/CookieBanner";
 import { TrackDialog } from "./components/dialogs/TrackDialog";
 import { Toasts } from "./components/Toasts";
 import type { TimeElement, Track } from "./state/types";
+import s from "./App.module.scss";
 
 interface EventDlgState {
   mode: "create" | "edit";
@@ -151,15 +152,7 @@ export default function App() {
   });
 
   return (
-    <div
-      style={{
-        height: "100%",
-        display: "flex",
-        "flex-direction": "column",
-        background: gradient(),
-        overflow: "hidden",
-      }}
-    >
+    <div class={s.app} style={{ "--sky-gradient": gradient() }}>
       <Header
         worldName={() => store.activeWorld().name}
         dateText={() => formatDateLong(nowSec())}
@@ -175,15 +168,7 @@ export default function App() {
       />
 
       {/* Sky band; position:relative wrapper anchors the ⌘ steps panel. */}
-      <div
-        style={{
-          flex: "1",
-          "min-height": "0",
-          position: "relative",
-          display: "flex",
-          "flex-direction": "column",
-        }}
-      >
+      <div class={s.skyBand}>
         <Sky
           gameSec={nowSec}
           animSec={ticker.animSec}

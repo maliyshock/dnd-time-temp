@@ -21,3 +21,13 @@ test("clock block — component baseline", async ({ page }) => {
   await settle(page);
   await expect(clock).toHaveScreenshot("clock-block.png");
 });
+
+// Component clip so neighbouring (not-yet-migrated) layers stay out of frame.
+test("header — component baseline", async ({ page }) => {
+  await freeze(page);
+  await page.goto("/");
+  const header = page.getByTestId("app-header");
+  await header.waitFor();
+  await settle(page);
+  await expect(header).toHaveScreenshot("header.png");
+});

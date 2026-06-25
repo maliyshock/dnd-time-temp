@@ -1,0 +1,81 @@
+// 64px translucent top bar. Day/night theme swaps three vars via `.night`.
+
+.root {
+	// day theme; `.night` overrides these three.
+	--hdr-bg: rgba(255, 255, 255, 0.25);
+	--hdr-border: 1px solid rgba(255, 255, 255, 0.35);
+	--pill-shadow: 0 2px 0 rgba(40, 110, 160, 0.25);
+
+	height: 64px;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 0 24px;
+	position: relative;
+	z-index: 5;
+	background: var(--hdr-bg);
+	border-bottom: var(--hdr-border);
+
+	&.night {
+		--hdr-bg: rgba(10, 18, 50, 0.35);
+		--hdr-border: 1px solid rgba(255, 255, 255, 0.12);
+		--pill-shadow: 0 2px 0 rgba(5, 15, 40, 0.5);
+	}
+}
+
+.logo {
+	font-family: var(--fp-font);
+	font-size: 17px;
+	font-weight: 600;
+	color: #1e5379;
+	margin-right: 8px;
+}
+
+.pill {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 7px 14px;
+	border-radius: 999px;
+	background: var(--fp-panel);
+	color: var(--fp-primary-deep);
+	border: 1px solid var(--fp-panel);
+	font-family: var(--fp-font);
+	font-size: 13.5px;
+	font-weight: 500;
+	box-shadow: var(--pill-shadow);
+	white-space: nowrap;
+	cursor: pointer;
+	transition: transform 0.15s ease;
+
+	&:hover {
+		transform: translateY(-1px);
+	}
+}
+
+.spacer {
+	flex: 1;
+}
+
+.actions {
+	display: flex;
+	gap: 8px;
+}
+
+.iconBtn {
+	width: 34px;
+	height: 34px;
+	border-radius: 999px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--fp-panel);
+	border: 1px solid var(--fp-panel);
+	box-shadow: var(--pill-shadow);
+	cursor: pointer;
+	transition: transform 0.15s ease;
+
+	&:hover {
+		transform: translateY(-1px);
+	}
+}
