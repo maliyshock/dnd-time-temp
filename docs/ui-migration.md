@@ -136,6 +136,7 @@ time-tracker. (Раньше формулировка «формы/кнопки/�
 ```
 A0 styling-infra ──► A1 layout-shell ──► A1b header-port (правка хедера)
                                     └──► A1c row-order + planet-size (правка A1)
+                                    └──► A1d sky-band height + scroll (правка A1)
                                     └──► B1 sky-bg ──► B2 stars
                                     └──► C1 planet ──► C2 aura-clouds
                                     └──► D1 sun
@@ -147,7 +148,9 @@ A0 styling-infra ──► A1 layout-shell ──► A1b header-port (правк
 A0 блокирует всё. A1 даёт каркас. B/C/D/E независимы между собой (после A1).
 A1c (порядок ряда «часы|планета») зависит только от A1, но рекомендуется выполнить
 **до C2/D1/D2**: эти таски перезаписывают sky-golden, и без A1c они зафиксируют
-ещё неправильную раскладку. F1 — последний.
+ещё неправильную раскладку. A1d (высота sky-band + scroll-модель) зависит от A1c
+(эталонная 500px-планета обнажила недомерный банд) и так же рекомендуется **до
+C2/D1/D2**, иначе sky-golden зафиксирует обрезанную планету. F1 — последний.
 
 ## Индекс тасков
 
@@ -155,6 +158,7 @@ A1c (порядок ряда «часы|планета») зависит тол�
 - [A1 — Каркас layout + Header](./ui-migration/A1-layout-shell.md)
 - [A1b — Перенос хедера из time-tracker (правка A1)](./ui-migration/A1b-header-port.md)
 - [A1c — Композиция ряда: порядок «часы | планета» + размер планеты (правка A1)](./ui-migration/A1c-row-order.md)
+- [A1d — Вертикальные пропорции каркаса: высота sky-band + scroll-модель (правка A1)](./ui-migration/A1d-sky-band-height.md)
 - [B1 — Фон / день-цикл](./ui-migration/B1-sky-background.md)
 - [B2 — Звёзды](./ui-migration/B2-stars.md)
 - [C1 — Планета + кнопка play](./ui-migration/C1-planet-play-button.md)

@@ -1,6 +1,12 @@
 .world {
   position: relative;
   flex-shrink: 0;
+  width: 320px;
+  aspect-ratio: 1;
+
+  @media (min-width: 600px) {
+    width: 500px;
+  }
 
   & > * {
     user-select: none;
@@ -84,6 +90,11 @@
   animation-timing-function: linear;
   animation-iteration-count: infinite;
   animation-play-state: var(--anim-state, running);
+}
+
+// Atmosphere drifts a touch slower than the ground for a subtle parallax.
+.atmosphereSpin {
+  animation-duration: 215s;
 }
 
 @keyframes spin {

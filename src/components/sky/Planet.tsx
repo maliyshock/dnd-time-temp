@@ -7,7 +7,6 @@ import atmoMobile from "../../assets/small_world/atmo_mob.webp";
 import styles from "./Planet.module.scss";
 
 export function Planet(props: {
-  size: () => number;
   gameSec: () => number;
   running: () => boolean;
   onToggle: () => void;
@@ -17,13 +16,9 @@ export function Planet(props: {
     <div
       class={styles.world}
       data-testid="planet"
-      style={{
-        width: `${props.size()}px`,
-        height: `${props.size()}px`,
-        "--anim-state": props.running() ? "running" : "paused",
-      }}
+      style={{ "--anim-state": props.running() ? "running" : "paused" }}
     >
-      <div class={`${styles.block} ${styles.spin}`}>
+      <div class={`${styles.block} ${styles.spin} ${styles.atmosphereSpin}`}>
         <picture class={styles.atmosphere}>
           <source media="(min-width: 420px)" srcset={atmoDesktop} type="image/webp" />
           <img draggable={false} src={atmoMobile} alt="atmosphere" decoding="async" />

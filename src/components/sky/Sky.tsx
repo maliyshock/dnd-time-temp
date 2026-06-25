@@ -105,22 +105,21 @@ export function Sky(props: {
         }}
       >
         <div
+          ref={childrenWrapRef}
+          style={{ position: "relative", "z-index": "10", "pointer-events": "auto" }}
+        >
+          {props.children}
+        </div>
+        <div
           ref={planetWrapRef}
           style={{ position: "relative", "z-index": "3", "pointer-events": "auto" }}
         >
           <Planet
-            size={planetSize}
             gameSec={props.gameSec}
             running={props.running}
             onToggle={props.onTogglePlay}
             auraColor={() => sky().bot}
           />
-        </div>
-        <div
-          ref={childrenWrapRef}
-          style={{ position: "relative", "z-index": "10", "pointer-events": "auto" }}
-        >
-          {props.children}
         </div>
       </div>
     </div>
