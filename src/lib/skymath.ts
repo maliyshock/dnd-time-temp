@@ -8,6 +8,43 @@ export function hexLerp(a: string, b: string, t: number): string {
   return `rgb(${c[0]},${c[1]},${c[2]})`;
 }
 
+export interface SkyStop {
+  name: string;
+  h: number;
+  top: string;
+  bot: string;
+  ang: number;
+}
+
+// Палитра неба, перенесённая из time-tracker (BACKGROUND_GRADIENTS).
+// Именованные ключевые моменты суток (часы 0–24). top/bot — концы градиента,
+// ang — угол linear-gradient (gradientDeg в эталоне; где он не задан — 45).
+export const SKY_GRADIENTS: SkyStop[] = [
+  { name: "ZERO_TIME",          h: 0,    top: "#0f0c29", bot: "#302b63", ang: 45 },
+  { name: "DAWN_START",         h: 5,    top: "#4b6cb7", bot: "#182848", ang: 45 },
+  { name: "DAWN",               h: 5.5,  top: "#FF7E5F", bot: "#2B4C7E", ang: 45 },
+  { name: "DAY_START",          h: 6,    top: "#2B82E4", bot: "#1E6BFF", ang: 65 },
+  { name: "DAY_START + 1 hour", h: 7,    top: "#00BFFF", bot: "#1E90FF", ang: 70 },
+  { name: "SUNSET_START",       h: 18,   top: "#003582", bot: "#245399", ang: 100 },
+  { name: "SUNSET",             h: 18.5, top: "#a18cd1", bot: "#fbc2eb", ang: 100 },
+  { name: "NIGHT_START",        h: 19,   top: "#182848", bot: "#4b6cb7", ang: 135 },
+  { name: "END",                h: 24,   top: "#0f0c29", bot: "#302b63", ang: 135 },
+];
+
+export function skyAt(h: number): { top: string; bot: string; ang: number } {
+  let i = 0;
+  while (i < SKY_GRADIENTS.length - 2 && SKY_GRADIENTS[i + 1].h <= h) i++;
+  const a = SKY_GRADIENTS[i], b = SKY_GRADIENTS[i + 1];
+  const t = (h - a.h) / (b.h - a.h);
+  return {
+    top: hexLerp(a.top, b.top, t),
+    bot: hexLerp(a.bot, b.bot, t),
+    ang: a.ang + (b.ang - a.ang) * t,
+  };
+}
+
+// LEGACY / на рассмотрении: прежняя палитра dnd.time.demo. Оставлена рядом для
+// сравнения, в расчётах не используется.
 export interface SkyKey {
   h: number;
   top: string;
@@ -15,7 +52,6 @@ export interface SkyKey {
   ang: number;
 }
 
-// Key moments of the day (hours → gradient). Playful palette.
 export const SKY_KEYS: SkyKey[] = [
   { h: 0,    top: "#16224E", bot: "#3A4E8C", ang: 200 },
   { h: 5,    top: "#2A3C77", bot: "#5A6FB0", ang: 195 },
@@ -27,18 +63,6 @@ export const SKY_KEYS: SkyKey[] = [
   { h: 19,   top: "#3A3F7E", bot: "#7A5E9E", ang: 200 },
   { h: 24,   top: "#16224E", bot: "#3A4E8C", ang: 200 },
 ];
-
-export function skyAt(h: number): { top: string; bot: string; ang: number } {
-  let i = 0;
-  while (i < SKY_KEYS.length - 2 && SKY_KEYS[i + 1].h <= h) i++;
-  const a = SKY_KEYS[i], b = SKY_KEYS[i + 1];
-  const t = (h - a.h) / (b.h - a.h);
-  return {
-    top: hexLerp(a.top, b.top, t),
-    bot: hexLerp(a.bot, b.bot, t),
-    ang: a.ang + (b.ang - a.ang) * t,
-  };
-}
 
 export function clamp01(v: number): number {
   return Math.max(0, Math.min(1, v));

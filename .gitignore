@@ -10,5 +10,5 @@ dist/
 /blob-report/
 /playwright/.cache/
 
-./idea
+.idea/
 
