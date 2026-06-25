@@ -52,6 +52,17 @@ test("star field — night component baseline", async ({ page }) => {
   await expect(starField).toHaveScreenshot("star-field.png");
 });
 
+// Planet (C1): atmosphere + ground texture + play button. Paused demo seed, so
+// the spin animation is frozen and the frame is deterministic.
+test("planet — component baseline", async ({ page }) => {
+  await freeze(page);
+  await page.goto("/");
+  const planet = page.getByTestId("planet");
+  await planet.waitFor();
+  await settle(page);
+  await expect(planet).toHaveScreenshot("planet.png");
+});
+
 // Component clip so neighbouring (not-yet-migrated) layers stay out of frame.
 test("header — component baseline", async ({ page }) => {
   await freeze(page);
