@@ -1,12 +1,19 @@
-// First-screen frame: header / sky band / timeline column.
-
-// Day-cycle gradient comes from App via the --sky-gradient variable.
 .app {
+	position: relative;
+	isolation: isolate;
 	height: 100%;
 	display: flex;
 	flex-direction: column;
 	overflow: hidden;
 	background: var(--sky-gradient);
+}
+
+// Full-screen star layer: above the gradient, below all content.
+.starLayer {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
 }
 
 // Flexible middle row; position:relative anchors the ⌘ steps panel.

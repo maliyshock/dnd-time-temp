@@ -42,6 +42,16 @@ test("sky — night component baseline", async ({ page }) => {
   await expect(sky).toHaveScreenshot("sky-night.png");
 });
 
+// Star field (B2): clipped to the field element, night frame so stars show.
+test("star field — night component baseline", async ({ page }) => {
+  await freezeNight(page);
+  await page.goto("/");
+  const starField = page.getByTestId("star-field");
+  await starField.waitFor();
+  await settle(page);
+  await expect(starField).toHaveScreenshot("star-field.png");
+});
+
 // Component clip so neighbouring (not-yet-migrated) layers stay out of frame.
 test("header — component baseline", async ({ page }) => {
   await freeze(page);

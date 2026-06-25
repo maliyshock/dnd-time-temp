@@ -1,6 +1,12 @@
 // skymath.ts — sky gradient, star and sun time math for the day cycle.
 // Ported verbatim from design/project/planet-viz.jsx (lines 16-74), just typed.
 
+import { SEC_PER_HOUR } from "./calendar";
+
+// Start of daylight (06:00). starAlphaAt is 0 at this boundary, so stars are
+// invisible here — which is why it doubles as the star-field regeneration point.
+export const DAY_START = 6 * SEC_PER_HOUR;
+
 export function hexLerp(a: string, b: string, t: number): string {
   const pa = [parseInt(a.slice(1, 3), 16), parseInt(a.slice(3, 5), 16), parseInt(a.slice(5, 7), 16)];
   const pb = [parseInt(b.slice(1, 3), 16), parseInt(b.slice(3, 5), 16), parseInt(b.slice(5, 7), 16)];
@@ -16,9 +22,8 @@ export interface SkyStop {
   ang: number;
 }
 
-// Палитра неба, перенесённая из time-tracker (BACKGROUND_GRADIENTS).
-// Именованные ключевые моменты суток (часы 0–24). top/bot — концы градиента,
-// ang — угол linear-gradient (gradientDeg в эталоне; где он не задан — 45).
+// Named keypoints across the day (hours 0–24). top/bot are the gradient ends,
+// ang is the linear-gradient angle (defaults to 45 where unspecified).
 export const SKY_GRADIENTS: SkyStop[] = [
   { name: "ZERO_TIME",          h: 0,    top: "#0f0c29", bot: "#302b63", ang: 45 },
   { name: "DAWN_START",         h: 5,    top: "#4b6cb7", bot: "#182848", ang: 45 },
@@ -43,8 +48,8 @@ export function skyAt(h: number): { top: string; bot: string; ang: number } {
   };
 }
 
-// LEGACY / на рассмотрении: прежняя палитра dnd.time.demo. Оставлена рядом для
-// сравнения, в расчётах не используется.
+// LEGACY / under review: the previous dnd.time.demo palette. Kept alongside for
+// comparison, not used in any calculation.
 export interface SkyKey {
   h: number;
   top: string;

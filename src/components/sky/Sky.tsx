@@ -1,9 +1,9 @@
-// Sky.tsx — the world visualization band (spec §4.4): day-cycle gradient
-// background, star field, sun, clouds and the rotating planet, with a slot
-// for the clock block. Composition ported from planet-demo-app.jsx; the
-// planet + clock layout follows SkyMock in design/project/mock-shared.jsx
-// (centered flex row, gap 56). Sun orbit and cloud orbits are centered on
-// the measured planet center.
+// Sky.tsx — the world visualization band (spec §4.4): sun, clouds and the
+// rotating planet, with a slot for the clock block. The day-cycle gradient and
+// the full-screen star field live in App, behind this (transparent) band.
+// Composition ported from planet-demo-app.jsx; the planet + clock layout
+// follows SkyMock in design/project/mock-shared.jsx (centered flex row, gap 56).
+// Sun orbit and cloud orbits are centered on the measured planet center.
 
 import {
   createEffect,
@@ -11,13 +11,11 @@ import {
   createSignal,
   onCleanup,
   onMount,
-  Show,
   type JSX,
 } from "solid-js";
-import { skyAt, starAlphaAt } from "../../lib/skymath";
+import { skyAt } from "../../lib/skymath";
 import { Planet } from "./Planet";
 import { SunLayer } from "./SunLayer";
-import { StarField } from "./StarField";
 import { Clouds } from "./Clouds";
 import styles from "./Sky.module.scss";
 
@@ -26,7 +24,6 @@ export function Sky(props: {
   animSec: () => number;
   running: () => boolean;
   showSun: () => boolean;
-  showStars: () => boolean;
   onTogglePlay: () => void;
   children?: JSX.Element;
 }): JSX.Element {
@@ -41,12 +38,6 @@ export function Sky(props: {
 
   const hourOfDay = () => (props.gameSec() % 86400) / 3600;
   const sky = createMemo(() => skyAt(hourOfDay()));
-  const skyGradient = createMemo(() => {
-    const colors = sky();
-    return `linear-gradient(${colors.ang}deg, ${colors.top} 0%, ${colors.bot} 100%)`;
-  });
-  const starAlpha = createMemo(() => starAlphaAt(hourOfDay()));
-
   // Planet diameter: 48% of the band height, snapped to the 16px pixel grid.
   const planetSize = createMemo(() =>
     Math.max(96, Math.min(192, Math.round((h() * 0.48) / 16) * 16)),
@@ -82,11 +73,7 @@ export function Sky(props: {
       data-testid="sky"
       class={styles.root}
       data-paused={!props.running() ? "true" : undefined}
-      style={{ "--sky-gradient": skyGradient() }}
     >
-      <Show when={props.showStars()}>
-        <StarField w={w} h={h} alpha={starAlpha} running={props.running} />
-      </Show>
       <SunLayer
         cx={cx}
         cy={cy}

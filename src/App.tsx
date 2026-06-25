@@ -3,12 +3,14 @@
 // sky band (flex) / timeline 470, with the day-cycle gradient on the root so
 // the translucent header blends over it (as in the design mocks).
 
-import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, onCleanup, onMount, Show } from "solid-js";
 import { createAppStore, secOf } from "./state/store";
 import { createTicker } from "./state/ticker";
 import { uid } from "./state/persistence";
-import { skyAt, starAlphaAt } from "./lib/skymath";
-import { formatClock, formatDateLong } from "./lib/calendar";
+import { DAY_START, skyAt, starAlphaAt } from "./lib/skymath";
+import { formatClock, formatDateLong, SEC_PER_DAY } from "./lib/calendar";
+import { getTimeByUnit } from "./lib/getTimeByUnit";
+import { StarField } from "./components/sky/StarField";
 import { isSoundEnabled, setPausedEffect, setSoundEnabled } from "./audio/engine";
 import { playPauseDrop, uiClick } from "./audio/sfx";
 import { applyConsent } from "./analytics";
@@ -55,6 +57,26 @@ export default function App() {
   const gradient = createMemo(() => {
     const colors = skyAt(hourOfDay());
     return `linear-gradient(${colors.ang}deg, ${colors.top} 0%, ${colors.bot} 100%)`;
+  });
+  const starAlpha = createMemo(() => starAlphaAt(hourOfDay()));
+  // In-game day index with a 06:00 (DAY_START) boundary: it ticks over during
+  // daytime when stars are hidden, serving as the field regeneration key.
+  const starsDay = createMemo(() =>
+    getTimeByUnit({ seconds: Math.max(nowSec() - DAY_START, 0), unit: SEC_PER_DAY, per: 0 }),
+  );
+
+  // Full-screen star layer (as in time-tracker): measure its size.
+  let starLayerRef: HTMLDivElement | undefined;
+  const [starW, setStarW] = createSignal(0);
+  const [starH, setStarH] = createSignal(0);
+  onMount(() => {
+    if (!starLayerRef) return;
+    const observer = new ResizeObserver(() => {
+      setStarW(starLayerRef!.clientWidth);
+      setStarH(starLayerRef!.clientHeight);
+    });
+    observer.observe(starLayerRef);
+    onCleanup(() => observer.disconnect());
   });
 
   // ---- UI state ----
@@ -153,6 +175,12 @@ export default function App() {
 
   return (
     <div class={styles.app} style={{ "--sky-gradient": gradient() }}>
+      <div ref={starLayerRef} class={styles.starLayer}>
+        <Show when={store.settings.showStars}>
+          <StarField w={starW} h={starH} alpha={starAlpha} running={() => store.running()} day={starsDay} />
+        </Show>
+      </div>
+
       <Header
         worldName={() => store.activeWorld().name}
         dateText={() => formatDateLong(nowSec())}
@@ -174,7 +202,6 @@ export default function App() {
           animSec={ticker.animSec}
           running={() => store.running()}
           showSun={() => store.settings.showSun}
-          showStars={() => store.settings.showStars}
           onTogglePlay={togglePlay}
         >
           <ClockBlock

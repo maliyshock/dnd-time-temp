@@ -78,41 +78,6 @@ input[type="number"] {
 	appearance: textfield;
 }
 
-/* ---- star animations (from design: Planet Demo.html) ---- */
-
-@keyframes star-twinkle {
-	from {
-		opacity: 0.35;
-		transform: scale(0.88);
-	}
-	to {
-		opacity: 1;
-		transform: scale(1);
-	}
-}
-
-@keyframes star-glitch {
-	0% {
-		opacity: 0.2;
-	}
-	35% {
-		opacity: 1;
-	}
-	45% {
-		opacity: 0.15;
-	}
-	60% {
-		opacity: 0.9;
-	}
-	100% {
-		opacity: 0.4;
-	}
-}
-
-[data-paused] .star {
-	animation-play-state: paused !important;
-}
-
 /* ---- overlay motion (design-spec §9) ---- */
 
 @keyframes dialog-pop {
@@ -156,7 +121,6 @@ input[type="number"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.star,
 	.ambient {
 		animation: none !important;
 	}
