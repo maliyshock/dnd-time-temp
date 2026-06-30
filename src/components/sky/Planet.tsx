@@ -10,7 +10,6 @@ export function Planet(props: {
   gameSec: () => number;
   running: () => boolean;
   onToggle: () => void;
-  auraColor: () => string;
 }): JSX.Element {
   return (
     <div

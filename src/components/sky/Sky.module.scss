@@ -4,4 +4,20 @@
 	align-items: center;
 	justify-content: center;
 	user-select: none;
+	--anim-state: running;
+
+	&[data-paused] {
+		--anim-state: paused;
+	}
+}
+
+.auraClouds {
+	position: relative;
+	display: flex;
+}
+
+.planetSlot {
+	position: relative;
+	z-index: 2;
+	display: flex;
 }

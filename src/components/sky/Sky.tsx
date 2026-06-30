@@ -7,6 +7,7 @@ import { skyAt } from "../../lib/skymath";
 import { Planet } from "./Planet";
 import { SunLayer } from "./SunLayer";
 import { Clouds } from "./Clouds";
+import { Aura } from "./Aura";
 import styles from "./Sky.module.scss";
 
 export function Sky(props: {
@@ -61,21 +62,25 @@ export function Sky(props: {
         gameSec={props.gameSec}
         visible={props.showSun}
       />
-      <Clouds
-        animSec={props.animSec}
-        gameSec={props.gameSec}
-        cx={() => 0}
-        cy={() => 0}
-        planetSize={planetSize}
-        zBehind={1}
-        zFront={4}
-      />
-      <Planet
-        gameSec={props.gameSec}
-        running={props.running}
-        onToggle={props.onTogglePlay}
-        auraColor={() => sky().bot}
-      />
+      <div class={styles.auraClouds} data-testid="aura-clouds">
+        <Aura color={() => sky().bot} scaleUp={1.5} transparencyStart={60} />
+        <Clouds
+          animSec={props.animSec}
+          gameSec={props.gameSec}
+          cx={() => 0}
+          cy={() => 0}
+          planetSize={planetSize}
+          zBehind={1}
+          zFront={3}
+        />
+        <div class={styles.planetSlot}>
+          <Planet
+            gameSec={props.gameSec}
+            running={props.running}
+            onToggle={props.onTogglePlay}
+          />
+        </div>
+      </div>
     </div>
   );
 }

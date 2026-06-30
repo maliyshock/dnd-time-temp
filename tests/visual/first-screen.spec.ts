@@ -63,6 +63,17 @@ test("planet — component baseline", async ({ page }) => {
   await expect(planet).toHaveScreenshot("planet.png");
 });
 
+// Aura + clouds (C2): orbiting clouds and sky-coloured aura wrapping the planet.
+// Clip includes the planet — the layers interleave by z-index.
+test("aura-clouds — component baseline", async ({ page }) => {
+  await freeze(page);
+  await page.goto("/");
+  const auraClouds = page.getByTestId("aura-clouds");
+  await auraClouds.waitFor();
+  await settle(page);
+  await expect(auraClouds).toHaveScreenshot("aura-clouds.png");
+});
+
 // Component clip so neighbouring (not-yet-migrated) layers stay out of frame.
 test("header — component baseline", async ({ page }) => {
   await freeze(page);
