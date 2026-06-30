@@ -16,7 +16,6 @@ import { playPauseDrop, uiClick } from "./audio/sfx";
 import { applyConsent } from "./analytics";
 import { Header } from "./components/Header";
 import { ClockBlock } from "./components/ClockBlock";
-import { StepsPanel } from "./components/StepsPanel";
 import { Sky } from "./components/sky/Sky";
 import { Timeline } from "./components/timeline/Timeline";
 import { EventDialog } from "./components/dialogs/EventDialog";
@@ -204,6 +203,8 @@ export default function App() {
             date={() => formatDateLong(nowSec())}
             running={() => store.running()}
             night={night}
+            highlight={stepsVisible}
+            onStep={(d) => store.stepTime(d)}
           />
         </section>
         <section class={styles.worldContainer}>
@@ -215,9 +216,6 @@ export default function App() {
             onTogglePlay={togglePlay}
           />
         </section>
-        <Show when={stepsVisible()}>
-          <StepsPanel onStep={(d) => store.stepTime(d)} />
-        </Show>
       </div>
 
       <Timeline
