@@ -1,10 +1,9 @@
 .app {
 	position: relative;
 	isolation: isolate;
-	height: 100%;
+	min-height: 100dvh;
 	display: flex;
 	flex-direction: column;
-	overflow: hidden;
 	background: var(--sky-gradient);
 }
 
@@ -16,11 +15,52 @@
 	pointer-events: none;
 }
 
-// Flexible middle row; position:relative anchors the ⌘ steps panel.
-.skyBand {
+$tablet-landscape: 900px;
+
+// First-screen body: clocks above planet on phones, side by side (50/50) from
+// tablet-landscape up. position:relative anchors the ⌘ steps panel.
+.body {
 	position: relative;
-	flex: 1;
-	min-height: 0;
+	flex-grow: 1;
+	width: 100%;
 	display: flex;
 	flex-direction: column;
+	justify-content: center;
+
+	@media (min-width: $tablet-landscape) {
+		flex-direction: row;
+		align-content: center;
+	}
+}
+
+.clocksContainer {
+	flex-shrink: 0;
+	position: relative;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	width: 100%;
+	margin-top: auto;
+	margin-bottom: auto;
+
+	@media (min-width: $tablet-landscape) {
+		width: 50%;
+		justify-content: flex-end;
+	}
+}
+
+.worldContainer {
+	flex-shrink: 0;
+	position: relative;
+	z-index: var(--layout-main);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	margin-top: auto;
+
+	@media (min-width: $tablet-landscape) {
+		margin-top: unset;
+		width: 50%;
+	}
 }

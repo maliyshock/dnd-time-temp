@@ -11,7 +11,7 @@ import { DAY_START, skyAt, starAlphaAt } from "./lib/skymath";
 import { formatClock, formatDateLong, SEC_PER_DAY } from "./lib/calendar";
 import { getTimeByUnit } from "./lib/getTimeByUnit";
 import { StarField } from "./components/sky/StarField";
-import { isSoundEnabled, setPausedEffect, setSoundEnabled } from "./audio/engine";
+import { setPausedEffect } from "./audio/engine";
 import { playPauseDrop, uiClick } from "./audio/sfx";
 import { applyConsent } from "./analytics";
 import { Header } from "./components/Header";
@@ -89,7 +89,7 @@ export default function App() {
   const [cookieVisible, setCookieVisible] = createSignal(store.consent() === null);
   const [addMode, setAddMode] = createSignal(false);
   const [stepsVisible, setStepsVisible] = createSignal(false);
-  const [soundOn, setSoundOn] = createSignal(false);
+  const [soundOn] = createSignal(false);
 
   const anyModalOpen = () =>
     eventDlg() !== null ||
@@ -123,20 +123,20 @@ export default function App() {
     if (wasRunningBeforePicker) store.play();
   };
 
-  // ---- sound toggle (§4.5.5) ----
-  const toggleSound = () => {
-    const next = !isSoundEnabled();
-    if (next) {
-      setSoundEnabled(true);
-      // Let the master gain ramp up first so the feedback click is audible.
-      setTimeout(() => uiClick(), 250);
-    } else {
-      // Click first so it rides the fade-out.
-      uiClick();
-      setSoundEnabled(false);
-    }
-    setSoundOn(next);
-  };
+  // // ---- sound toggle (§4.5.5) ----
+  // const toggleSound = () => {
+  //   const next = !isSoundEnabled();
+  //   if (next) {
+  //     setSoundEnabled(true);
+  //     // Let the master gain ramp up first so the feedback click is audible.
+  //     setTimeout(() => uiClick(), 250);
+  //   } else {
+  //     // Click first so it rides the fade-out.
+  //     uiClick();
+  //     setSoundEnabled(false);
+  //   }
+  //   setSoundOn(next);
+  // };
 
   // ---- hotkeys (§4.6) ----
   const onKeyDown = (e: KeyboardEvent) => {
@@ -188,29 +188,33 @@ export default function App() {
         soundOn={soundOn}
         onOpenWorlds={() => setWorldsOpen(true)}
         onOpenDatePicker={openDateDlg}
-        onToggleSound={toggleSound}
+        onToggleSound={() => {}}
         onOpenSettings={() => {
           uiClick();
           setSettingsOpen(true);
         }}
       />
 
-      {/* Sky band; position:relative wrapper anchors the ⌘ steps panel. */}
-      <div class={styles.skyBand}>
-        <Sky
-          gameSec={nowSec}
-          animSec={ticker.animSec}
-          running={() => store.running()}
-          showSun={() => store.settings.showSun}
-          onTogglePlay={togglePlay}
-        >
+      {/* First-screen body: clocks left, planet right (time-tracker layout).
+          position:relative on .body anchors the ⌘ steps panel. */}
+      <div class={styles.body}>
+        <section class={styles.clocksContainer}>
           <ClockBlock
             clock={() => formatClock(nowSec(), store.settings.timeFormat)}
             date={() => formatDateLong(nowSec())}
             running={() => store.running()}
             night={night}
           />
-        </Sky>
+        </section>
+        <section class={styles.worldContainer}>
+          <Sky
+            gameSec={nowSec}
+            animSec={ticker.animSec}
+            running={() => store.running()}
+            showSun={() => store.settings.showSun}
+            onTogglePlay={togglePlay}
+          />
+        </section>
         <Show when={stepsVisible()}>
           <StepsPanel onStep={(d) => store.stepTime(d)} />
         </Show>
@@ -257,7 +261,7 @@ export default function App() {
         }
       />
 
-      {/* ---- overlays ---- */}
+
       <Show when={eventDlg()} keyed>
         {(dlg) => (
           <EventDialog

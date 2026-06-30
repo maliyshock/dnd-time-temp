@@ -1,16 +1,6 @@
-// Sky.tsx — the world visualization band (spec §4.4): sun, clouds and the
-// rotating planet, with a slot for the clock block. The day-cycle gradient and
-// the full-screen star field live in App, behind this (transparent) band.
-// Composition ported from planet-demo-app.jsx; the planet + clock layout
-// follows SkyMock in design/project/mock-shared.jsx (centered flex row, gap 56).
-// Sun orbit and cloud orbits are centered on the measured planet center.
-
 import {
-  createEffect,
   createMemo,
   createSignal,
-  onCleanup,
-  onMount,
   type JSX,
 } from "solid-js";
 import { skyAt } from "../../lib/skymath";
@@ -25,16 +15,14 @@ export function Sky(props: {
   running: () => boolean;
   showSun: () => boolean;
   onTogglePlay: () => void;
-  children?: JSX.Element;
 }): JSX.Element {
-  let containerRef: HTMLDivElement | undefined;
-  let planetWrapRef: HTMLDivElement | undefined;
-  let childrenWrapRef: HTMLDivElement | undefined;
-
-  const [w, setW] = createSignal(0);
-  const [h, setH] = createSignal(0);
-  const [cx, setCx] = createSignal(0);
-  const [cy, setCy] = createSignal(0);
+  // let containerRef: HTMLDivElement | undefined;
+  // let planetWrapRef: HTMLDivElement | undefined;
+  //
+  // const [w, setW] = createSignal(0);
+  const [h] = createSignal(0);
+  // const [cx, setCx] = createSignal(0);
+  // const [cy, setCy] = createSignal(0);
 
   const hourOfDay = () => (props.gameSec() % 86400) / 3600;
   const sky = createMemo(() => skyAt(hourOfDay()));
@@ -43,85 +31,51 @@ export function Sky(props: {
     Math.max(96, Math.min(192, Math.round((h() * 0.48) / 16) * 16)),
   );
 
-  const measure = () => {
-    if (!containerRef || !planetWrapRef) return;
-    const c = containerRef.getBoundingClientRect();
-    setW(containerRef.clientWidth);
-    setH(containerRef.clientHeight);
-    const p = planetWrapRef.getBoundingClientRect();
-    setCx(p.left + p.width / 2 - c.left);
-    setCy(p.top + p.height / 2 - c.top);
-  };
+  // const measure = () => {
+  //   if (!containerRef || !planetWrapRef) return;
+  //   const c = containerRef.getBoundingClientRect();
+  //   setW(containerRef.clientWidth);
+  //   setH(containerRef.clientHeight);
+  //   const p = planetWrapRef.getBoundingClientRect();
+  //   setCx(p.left + p.width / 2 - c.left);
+  //   setCy(p.top + p.height / 2 - c.top);
+  // };
 
-  onMount(() => {
-    const ro = new ResizeObserver(measure);
-    if (containerRef) ro.observe(containerRef);
-    if (planetWrapRef) ro.observe(planetWrapRef);
-    if (childrenWrapRef) ro.observe(childrenWrapRef);
-    onCleanup(() => ro.disconnect());
-  });
-
-  // Re-measure when the planet diameter changes (the flex row re-centers).
-  createEffect(() => {
-    planetSize();
-    measure();
-  });
+  // //
+  // createEffect(() => {
+  //   planetSize();
+  //   measure();
+  // });
 
   return (
     <div
-      ref={containerRef}
       data-testid="sky"
-      class={styles.root}
+      class={styles.sky}
       data-paused={!props.running() ? "true" : undefined}
     >
       <SunLayer
-        cx={cx}
-        cy={cy}
-        w={w}
-        h={h}
+        cx={() => 0}
+        cy={() => 0}
+        w={() => 0}
+        h={() => 0}
         gameSec={props.gameSec}
         visible={props.showSun}
       />
       <Clouds
         animSec={props.animSec}
         gameSec={props.gameSec}
-        cx={cx}
-        cy={cy}
+        cx={() => 0}
+        cy={() => 0}
         planetSize={planetSize}
         zBehind={1}
         zFront={4}
       />
-      {/* Planet + clock block: centered row. The row itself is click-through;
-          z-indices interleave with the cloud groups (behind 1 / front 4). */}
-      <div
-        style={{
-          position: "absolute",
-          inset: "0",
-          display: "flex",
-          "align-items": "center",
-          "justify-content": "center",
-          gap: "56px",
-          "pointer-events": "none",
-        }}
-      >
-        <div
-          ref={childrenWrapRef}
-          style={{ position: "relative", "z-index": "10", "pointer-events": "auto" }}
-        >
-          {props.children}
-        </div>
-        <div
-          ref={planetWrapRef}
-          style={{ position: "relative", "z-index": "3", "pointer-events": "auto" }}
-        >
-          <Planet
-            gameSec={props.gameSec}
-            running={props.running}
-            onToggle={props.onTogglePlay}
-            auraColor={() => sky().bot}
-          />
-        </div>
-      </div>
+      <Planet
+        gameSec={props.gameSec}
+        running={props.running}
+        onToggle={props.onTogglePlay}
+        auraColor={() => sky().bot}
+      />
     </div>
   );
 }

@@ -1,8 +1,7 @@
-// Sky band container. Transparent: App paints the background gradient, and the
-// full-screen star layer sits behind the band and shows through it.
-.root {
+.sky {
 	position: relative;
-	flex: 1;
-	overflow: hidden;
+	display: flex;
+	align-items: center;
+	justify-content: center;
 	user-select: none;
 }
