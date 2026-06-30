@@ -74,6 +74,17 @@ test("aura-clouds — component baseline", async ({ page }) => {
   await expect(auraClouds).toHaveScreenshot("aura-clouds.png");
 });
 
+// Sun (D1): disk, glow and crown on the day arc. Clipped to the sun body; the
+// daytime demo seed (11:42) keeps the disk position deterministic.
+test("sun — component baseline", async ({ page }) => {
+  await freeze(page);
+  await page.goto("/");
+  const sun = page.getByTestId("sun-layer");
+  await sun.waitFor();
+  await settle(page);
+  await expect(sun).toHaveScreenshot("sun.png");
+});
+
 // Component clip so neighbouring (not-yet-migrated) layers stay out of frame.
 test("header — component baseline", async ({ page }) => {
   await freeze(page);

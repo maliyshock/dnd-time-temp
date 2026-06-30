@@ -190,6 +190,51 @@ export function sunFire(): void {
   crackle.stop(t + dur);
 }
 
+/** Sun easter egg — a harsh detuned-saw "scream" gliding downward, ~1.2 s. */
+export function scream(): void {
+  const a = audio();
+  if (!a) return;
+  const { ctx, sfxGain } = a;
+  const t = ctx.currentTime;
+  const rate = getRate();
+  const dur = 1.2 / rate;
+
+  // Vibrato shared by the saw cluster.
+  const vibrato = ctx.createOscillator();
+  vibrato.type = "sine";
+  vibrato.frequency.value = 7 * rate;
+  const vibratoDepth = ctx.createGain();
+  vibratoDepth.gain.value = 18 * rate;
+  vibrato.connect(vibratoDepth);
+
+  const bp = ctx.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.frequency.value = 1400 * rate;
+  bp.Q.value = 3;
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0, t);
+  env.gain.linearRampToValueAtTime(0.32, t + 0.06 / rate);
+  env.gain.setValueAtTime(0.3, t + dur * 0.7);
+  env.gain.linearRampToValueAtTime(0.0001, t + dur);
+  bp.connect(env);
+  env.connect(sfxGain);
+
+  for (const detune of [-25, 0, 30]) {
+    const osc = ctx.createOscillator();
+    osc.type = "sawtooth";
+    const base = 900 * cents(detune);
+    osc.frequency.setValueAtTime(base * rate, t);
+    osc.frequency.exponentialRampToValueAtTime(320 * rate, t + dur);
+    vibratoDepth.connect(osc.frequency);
+    osc.connect(bp);
+    registerSource(osc, base);
+    osc.start(t);
+    osc.stop(t + dur + 0.05);
+  }
+  vibrato.start(t);
+  vibrato.stop(t + dur + 0.05);
+}
+
 /** Star pitches (§4.5.3) — in C major pentatonic, the key of the theme. */
 const STAR_MIDI: Record<Exclude<StarTypeKey, "broken">, number> = {
   white: 72, // C5

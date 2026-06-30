@@ -13,6 +13,7 @@
 
 .auraClouds {
 	position: relative;
+	z-index: var(--world-layer);
 	display: flex;
 }
 

@@ -1,13 +1,13 @@
-// SunLayer.tsx — the sun on its day arc (spec §4.4.3), ported from
-// design/project/planet-viz.jsx:193-209. The orbit is an ellipse centered on
-// the planet: rx hugs the sky width, ry is capped so the zenith clears the
-// top of the band. Clicking the sun plays the "fire" sound (spec §4.5.2).
+import { createMemo, createSignal, onCleanup, Show, type JSX } from "solid-js";
+import { skyAt, sunStateAt } from "../../lib/skymath";
+import { scream, sunFire } from "../../audio/sfx";
+import { SunCrownIcon, SunSpikeIcon } from "../ui/icons";
+import { Aura } from "./Aura";
+import styles from "./SunLayer.module.scss";
 
-import { createMemo, Show, type JSX } from "solid-js";
-import { sunStateAt } from "../../lib/skymath";
-import { sunFire } from "../../audio/sfx";
-
-const SUN_SIZE = 58;
+const FACE_CLICKS = 30;
+const FACE_DURATION_MS = 5000;
+const COUNTER_RESET_MS = 2000;
 
 export function SunLayer(props: {
   cx: () => number;
@@ -17,37 +17,60 @@ export function SunLayer(props: {
   gameSec: () => number;
   visible: () => boolean;
 }): JSX.Element {
-  const state = createMemo(() => sunStateAt((props.gameSec() % 86400) / 3600));
+  const hourOfDay = () => (props.gameSec() % 86400) / 3600;
+  const state = createMemo(() => sunStateAt(hourOfDay()));
+  const auraColor = createMemo(() => skyAt(hourOfDay()).bot);
 
-  const pos = createMemo(() => {
-    const rad = (state().alpha * Math.PI) / 180;
-    const rx = 0.4 * props.w();
-    const ry = Math.max(60, props.cy() - 70);
-    return {
-      x: props.cx() + rx * Math.sin(rad),
-      y: props.cy() - ry * Math.cos(rad),
-    };
+  const [showFace, setShowFace] = createSignal(false);
+  let clickCount = 0;
+  let faceTimer: ReturnType<typeof setTimeout> | undefined;
+  let resetTimer: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => {
+    clearTimeout(faceTimer);
+    clearTimeout(resetTimer);
   });
+
+  const handleClick = () => {
+    sunFire();
+    clickCount += 1;
+    clearTimeout(resetTimer);
+    if (clickCount > FACE_CLICKS) {
+      clickCount = 0;
+      setShowFace(true);
+      scream();
+      clearTimeout(faceTimer);
+      faceTimer = setTimeout(() => setShowFace(false), FACE_DURATION_MS);
+      return;
+    }
+    resetTimer = setTimeout(() => {
+      clickCount = 0;
+    }, COUNTER_RESET_MS);
+  };
 
   return (
     <Show when={props.visible() && state().opacity > 0}>
       <div
-        onClick={() => sunFire()}
+        class={styles.orbit}
         style={{
-          position: "absolute",
-          left: `${pos().x - SUN_SIZE / 2}px`,
-          top: `${pos().y - SUN_SIZE / 2}px`,
-          width: `${SUN_SIZE}px`,
-          height: `${SUN_SIZE}px`,
-          "border-radius": "50%",
-          background: "#FFD66B",
+          "--sun-angle": `${state().alpha}deg`,
           opacity: String(state().opacity),
-          "box-shadow": "0 0 52px 20px rgba(255,214,107,0.5)",
-          "pointer-events": "auto",
-          cursor: "pointer",
-          "z-index": "1",
         }}
-      />
+      >
+        <div data-testid="sun-layer" class={styles.body} onMouseDown={handleClick}>
+          <div class={styles.crown}>
+            <div class={styles.crownContainer}>
+              <SunSpikeIcon class={styles.crownSpikes} />
+              <SunCrownIcon class={styles.starCrown} />
+            </div>
+            <div class={styles.crownContainer}>
+              <SunSpikeIcon class={styles.crownSpikes} />
+              <SunCrownIcon class={styles.starCrown} />
+            </div>
+          </div>
+          <div classList={{ [styles.yolk]: true, [styles.face]: showFace() }} />
+          <Aura color={auraColor} scaleUp={10} />
+        </div>
+      </div>
     </Show>
   );
 }

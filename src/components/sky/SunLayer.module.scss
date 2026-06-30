@@ -1,0 +1,152 @@
+.orbit {
+  --sun-size: 70px;
+  --sun-orbit-radius: 210px;
+
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  z-index: var(--sun-layer, 10);
+  pointer-events: none;
+  // Day arc: the bar pivots on the planet centre; the body hangs at its end.
+  transform: rotate(var(--sun-angle, 0deg));
+
+  @media (min-width: 600px) {
+    --sun-orbit-radius: 320px;
+  }
+}
+
+.body {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--sun-size);
+  height: var(--sun-size);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transform: translate(-50%, -50%) translateY(calc(-1 * var(--sun-orbit-radius)));
+}
+
+.crown {
+  position: absolute;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transform-origin: 50% 50%;
+  transform: scale(2.5);
+  opacity: 0.3;
+
+  & > * {
+    position: absolute;
+  }
+}
+
+.crownContainer {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  animation: sun-spin-reverse 100s infinite linear;
+  animation-play-state: var(--anim-state, running);
+
+  & > * {
+    position: absolute;
+  }
+
+  &:nth-child(1) {
+    animation-duration: 120s;
+  }
+}
+
+.crownSpikes,
+.starCrown {
+  width: 100%;
+  height: 100%;
+  animation-play-state: var(--anim-state, running);
+}
+
+.crownSpikes {
+  color: #ffc900;
+  animation: sun-pulse-spike 5s infinite ease;
+}
+
+.starCrown {
+  color: orange;
+  animation: sun-pulse-crown 7s infinite ease;
+}
+
+.crownContainer:nth-child(1) .starCrown {
+  color: #ffe07b;
+  animation: sun-pulse-crown-2 4s infinite ease;
+}
+
+.crownContainer:nth-child(1) .crownSpikes {
+  color: #ff8a58;
+  animation: sun-pulse-spike-2 5s infinite ease;
+}
+
+.yolk {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  pointer-events: all;
+
+  border-radius: 50%;
+  background-color: orange;
+  background-image: url("../../assets/face.png");
+  background-size: 80%;
+  background-repeat: no-repeat;
+  background-position: 300px center;
+  box-shadow: 0 0 35px 5px yellow, 0 0 25px 10px yellow inset;
+
+  transition: background-position 3s, transform 0.1s;
+  // Counter-rotate so the face stays upright as the orbit turns.
+  transform: rotate(calc(-1 * var(--sun-angle, 0deg))) scale(var(--sun-press, 1));
+
+  &:active {
+    --sun-press: 0.95;
+  }
+}
+
+.face {
+  background-position: center center;
+}
+
+@keyframes sun-spin-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@mixin sun-pulse($name, $min, $max, $opacity) {
+  @keyframes #{$name} {
+    0% {
+      opacity: 1;
+      transform: scale($max);
+    }
+    50% {
+      opacity: $opacity;
+      transform: scale($min);
+    }
+    100% {
+      opacity: 1;
+      transform: scale($max);
+    }
+  }
+}
+
+@include sun-pulse(sun-pulse-spike, 0.7, 1, 0.3);
+@include sun-pulse(sun-pulse-crown, 0.8, 0.9, 0.6);
+@include sun-pulse(sun-pulse-crown-2, 0.6, 0.9, 0.6);
+@include sun-pulse(sun-pulse-spike-2, 0.4, 1, 0.6);
