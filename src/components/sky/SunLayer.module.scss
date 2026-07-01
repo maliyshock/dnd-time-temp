@@ -26,7 +26,13 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  transform: translate(-50%, -50%) translateY(calc(-1 * var(--sun-orbit-radius)));
+  transform: translate(-50%, -50%) translateY(calc(-1 * var(--sun-orbit-radius)))
+    scale(var(--sun-press, 1));
+  transition: transform 0.1s;
+
+  &:active {
+    --sun-press: 0.95;
+  }
 }
 
 .crown {
@@ -107,13 +113,9 @@
   background-position: 300px center;
   box-shadow: 0 0 35px 5px yellow, 0 0 25px 10px yellow inset;
 
-  transition: background-position 3s, transform 0.1s;
+  transition: background-position 3s, transform 1s;
   // Counter-rotate so the face stays upright as the orbit turns.
-  transform: rotate(calc(-1 * var(--sun-angle, 0deg))) scale(var(--sun-press, 1));
-
-  &:active {
-    --sun-press: 0.95;
-  }
+  transform: rotate(calc(-1 * var(--sun-angle, 0deg)));
 }
 
 .face {

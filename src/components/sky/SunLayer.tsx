@@ -54,6 +54,9 @@ export function SunLayer(props: {
         style={{
           "--sun-angle": `${state().alpha}deg`,
           opacity: String(state().opacity),
+          // Disable the sweep near the angle wrap (225°≡-135° at dawn) so the
+          // sun never spins a full circle across the sky.
+          transition: state().alpha <= -115 || state().alpha >= 205 ? "unset" : "transform 1s",
         }}
       >
         <div data-testid="sun-layer" class={styles.body} onMouseDown={handleClick}>
