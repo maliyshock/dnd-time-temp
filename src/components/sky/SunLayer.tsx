@@ -1,5 +1,5 @@
 import { createMemo, createSignal, onCleanup, Show, type JSX } from "solid-js";
-import { skyAt, sunStateAt } from "../../lib/skymath";
+import { calculateSunAngle, skyAt } from "../../lib/skymath";
 import { scream, sunFire } from "../../audio/sfx";
 import { SunCrownIcon, SunSpikeIcon } from "../ui/icons";
 import { Aura } from "./Aura";
@@ -9,17 +9,36 @@ const FACE_CLICKS = 30;
 const FACE_DURATION_MS = 5000;
 const COUNTER_RESET_MS = 2000;
 
+const toRadians = (deg: number): number => (deg * Math.PI) / 180;
+
+function useLandscape(): () => boolean {
+  const query = () =>
+    typeof window !== "undefined" &&
+    typeof window.matchMedia !== "undefined" &&
+    window.matchMedia("(orientation: landscape)").matches;
+  const [landscape, setLandscape] = createSignal(query());
+  if (typeof window !== "undefined" && typeof window.matchMedia !== "undefined") {
+    const mql = window.matchMedia("(orientation: landscape)");
+    const update = () => setLandscape(mql.matches);
+    mql.addEventListener("change", update);
+    onCleanup(() => mql.removeEventListener("change", update));
+  }
+  return landscape;
+}
+
 export function SunLayer(props: {
-  cx: () => number;
-  cy: () => number;
-  w: () => number;
-  h: () => number;
   gameSec: () => number;
   visible: () => boolean;
 }): JSX.Element {
+  const angle = createMemo(() => calculateSunAngle(props.gameSec()));
   const hourOfDay = () => (props.gameSec() % 86400) / 3600;
-  const state = createMemo(() => sunStateAt(hourOfDay()));
   const auraColor = createMemo(() => skyAt(hourOfDay()).bot);
+
+  const landscape = useLandscape();
+  const cos = createMemo(() => Math.cos(toRadians(angle())));
+  const sin = createMemo(() => Math.sin(toRadians(angle())));
+  // On desktop the vertical elevator follows the orientation-major axis.
+  const amplitude = createMemo(() => (landscape() ? cos() : sin()));
 
   const [showFace, setShowFace] = createSignal(false);
   let clickCount = 0;
@@ -48,30 +67,36 @@ export function SunLayer(props: {
   };
 
   return (
-    <Show when={props.visible() && state().opacity > 0}>
+    <Show when={props.visible()}>
       <div
         class={styles.orbit}
         style={{
-          "--sun-angle": `${state().alpha}deg`,
-          opacity: String(state().opacity),
-          // Disable the sweep near the angle wrap (225°≡-135° at dawn) so the
-          // sun never spins a full circle across the sky.
-          transition: state().alpha <= -115 || state().alpha >= 205 ? "unset" : "transform 1s",
+          "--sun-angle": `${angle()}deg`,
+          // Disable the sweep near the angle wrap (dawn/midnight) so the sun
+          // never spins a full circle across the sky.
+          transition: angle() <= 20 || angle() >= 330 ? "unset" : "transform 1s",
         }}
       >
-        <div data-testid="sun-layer" class={styles.body} onMouseDown={handleClick}>
-          <div class={styles.crown}>
-            <div class={styles.crownContainer}>
-              <SunSpikeIcon class={styles.crownSpikes} />
-              <SunCrownIcon class={styles.starCrown} />
+        <div class={styles.container} style={{ transform: `translateX(${sin() * 100}%)` }}>
+          <div
+            class={styles.elevator}
+            style={{ "--radiants": cos(), "--amplitude": amplitude() }}
+          >
+            <div data-testid="sun-layer" class={styles.body} onMouseDown={handleClick}>
+              <div class={styles.crown}>
+                <div class={styles.crownContainer}>
+                  <SunSpikeIcon class={styles.crownSpikes} />
+                  <SunCrownIcon class={styles.starCrown} />
+                </div>
+                <div class={styles.crownContainer}>
+                  <SunSpikeIcon class={styles.crownSpikes} />
+                  <SunCrownIcon class={styles.starCrown} />
+                </div>
+              </div>
+              <div classList={{ [styles.yolk]: true, [styles.face]: showFace() }} />
             </div>
-            <div class={styles.crownContainer}>
-              <SunSpikeIcon class={styles.crownSpikes} />
-              <SunCrownIcon class={styles.starCrown} />
-            </div>
+            <Aura color={auraColor} scaleUp={10} />
           </div>
-          <div classList={{ [styles.yolk]: true, [styles.face]: showFace() }} />
-          <Aura color={auraColor} scaleUp={10} />
         </div>
       </div>
     </Show>

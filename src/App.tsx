@@ -53,10 +53,64 @@ export default function App() {
   const nowSec = createMemo(() => store.currentSecAt(ticker.nowMs()));
   const hourOfDay = () => (nowSec() % 86400) / 3600;
   const night = createMemo(() => starAlphaAt(hourOfDay()) > 0.5);
-  const gradient = createMemo(() => {
-    const colors = skyAt(hourOfDay());
-    return `linear-gradient(${colors.ang}deg, ${colors.top} 0%, ${colors.bot} 100%)`;
+
+  interface SkyColors {
+    top: number[];
+    bot: number[];
+    ang: number;
+  }
+  const skyTarget = createMemo<SkyColors>(() => {
+    const s = skyAt(hourOfDay());
+    const rgb = (c: string) => c.match(/\d+/g)!.map(Number);
+    return { top: rgb(s.top), bot: rgb(s.bot), ang: s.ang };
   });
+
+  // Cross-fade the sky toward the target colour, easing over ~2s like
+  // time-tracker's Background motion transition. Crucially it eases on EVERY
+  // change, however small: the previous absolute settle threshold snapped small
+  // deltas instantly, so scrubbing within the calm evening/night showed no
+  // transition at all. Ticked every frame (even while paused) via nowMs.
+  const TAU = 0.6;
+  const [displaySky, setDisplaySky] = createSignal<SkyColors>(skyTarget());
+  {
+    let disp = skyTarget();
+    let lastMs = performance.now();
+    createEffect(() => {
+      ticker.nowMs();
+      const tgt = skyTarget();
+      const now = performance.now();
+      const dt = Math.min((now - lastMs) / 1000, 0.1);
+      lastMs = now;
+      // Idle only once essentially arrived, so a tiny epsilon still lets slow
+      // night changes animate rather than snap.
+      const arrived =
+        Math.abs(disp.ang - tgt.ang) < 0.01 &&
+        disp.top.every((v, i) => Math.abs(v - tgt.top[i]) < 0.02) &&
+        disp.bot.every((v, i) => Math.abs(v - tgt.bot[i]) < 0.02);
+      if (arrived) {
+        if (disp !== tgt) {
+          disp = tgt;
+          setDisplaySky(tgt);
+        }
+        return;
+      }
+      const k = 1 - Math.exp(-dt / TAU);
+      const ease = (a: number[], b: number[]) => a.map((v, i) => v + (b[i] - v) * k);
+      disp = {
+        top: ease(disp.top, tgt.top),
+        bot: ease(disp.bot, tgt.bot),
+        ang: disp.ang + (tgt.ang - disp.ang) * k,
+      };
+      setDisplaySky(disp);
+    });
+  }
+
+  const gradient = createMemo(() => {
+    const d = displaySky();
+    const rgb = (c: number[]) => `rgb(${Math.round(c[0])}, ${Math.round(c[1])}, ${Math.round(c[2])})`;
+    return `linear-gradient(${d.ang}deg, ${rgb(d.top)} 0%, ${rgb(d.bot)} 100%)`;
+  });
+
   const starAlpha = createMemo(() => starAlphaAt(hourOfDay()));
   // In-game day index with a 06:00 (DAY_START) boundary: it ticks over during
   // daytime when stars are hidden, serving as the field regeneration key.

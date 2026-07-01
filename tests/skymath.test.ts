@@ -2,11 +2,11 @@
 import { describe, expect, it } from "vitest";
 import {
   SKY_KEYS,
+  calculateSunAngle,
   clamp01,
   hexLerp,
   skyAt,
   starAlphaAt,
-  sunStateAt,
 } from "../src/lib/skymath";
 
 describe("hexLerp", () => {
@@ -72,28 +72,26 @@ describe("starAlphaAt", () => {
   it("is 1 after the dusk ramp (h=20)", () => expect(starAlphaAt(20)).toBe(1));
 });
 
-describe("sunStateAt", () => {
-  it("starts the day arc at alpha −135 (h=5.5)", () => {
-    expect(sunStateAt(5.5).alpha).toBe(-135);
+describe("calculateSunAngle", () => {
+  const H = 3600;
+
+  it("is 0° at midnight", () => {
+    expect(calculateSunAngle(0)).toBe(0);
   });
 
-  it("is at zenith alpha 0 at h=12.25", () => {
-    expect(sunStateAt(12.25).alpha).toBe(0);
+  it("starts the fast day arc at ~36.67° (05:30)", () => {
+    expect(calculateSunAngle(5.5 * H)).toBeCloseTo(36.6667, 3);
   });
 
-  it("ends the day arc at alpha 135 (h=19)", () => {
-    expect(sunStateAt(19).alpha).toBe(135);
+  it("ends the fast day arc at ~306.67° (19:00)", () => {
+    expect(calculateSunAngle(19 * H)).toBeCloseTo(306.6667, 3);
   });
 
-  it("is invisible at midnight", () => {
-    expect(sunStateAt(0).opacity).toBe(0);
+  it("sweeps 270° across the day arc (05:30→19:00)", () => {
+    expect(calculateSunAngle(19 * H) - calculateSunAngle(5.5 * H)).toBeCloseTo(270, 6);
   });
 
-  it("is fully visible at noon", () => {
-    expect(sunStateAt(12).opacity).toBe(1);
-  });
-
-  it("is quarter-faded right at the dawn edge (h=5.5)", () => {
-    expect(sunStateAt(5.5).opacity).toBeCloseTo(0.25, 10);
+  it("wraps by the day and is periodic", () => {
+    expect(calculateSunAngle(12 * H + 86400)).toBeCloseTo(calculateSunAngle(12 * H), 6);
   });
 });

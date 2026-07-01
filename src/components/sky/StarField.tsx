@@ -1,4 +1,4 @@
-import { createMemo, For, untrack, type JSX } from "solid-js";
+import { createEffect, createMemo, createSignal, For, untrack, type JSX } from "solid-js";
 import { createStar, getStarsAmount, starGlow, type Star } from "../../lib/stars";
 import { mulberry32 } from "../../lib/rng";
 import styles from "./StarField.module.scss";
@@ -47,10 +47,28 @@ export function StarField(props: {
   // itself changes per day, so each day gets a fresh yet deterministic field.
   const seedBase = Math.floor(Math.random() * 0x7fffffff);
   const hasSize = createMemo(() => props.w() > 0 && props.h() > 0);
+
+  // The field is only ever rebuilt while it is fully faded out, so a time jump
+  // (e.g. 05:00 -> 12:00) can't swap the visible star pattern mid-fade. JS alpha
+  // snaps to 0 instantly, but the CSS opacity keeps transitioning, so `hidden`
+  // is driven by the actual opacity transitionend rather than the alpha value.
+  const [hidden, setHidden] = createSignal(untrack(props.alpha) <= 0);
+  const [renderDay, setRenderDay] = createSignal(untrack(props.day));
+  createEffect(() => {
+    if (props.alpha() > 0) setHidden(false);
+  });
+  createEffect(() => {
+    const day = props.day();
+    if (hidden()) setRenderDay(day);
+  });
+  const onOpacityEnd = (e: TransitionEvent) => {
+    if (e.propertyName === "opacity" && untrack(props.alpha) <= 0) setHidden(true);
+  };
+
   // The field regenerates once per in-game day (boundary at 06:00, when stars
   // are hidden). Resize does not regenerate — sizes are read untracked, as in TT.
   const stars = createMemo<Star[]>(() => {
-    const random = mulberry32(seedBase ^ props.day());
+    const random = mulberry32(seedBase ^ renderDay());
     if (!hasSize()) return [];
     return untrack(() => {
       const amount = getStarsAmount(props.w(), props.h());
@@ -64,6 +82,7 @@ export function StarField(props: {
     <div
       data-testid="star-field"
       class={styles.root}
+      onTransitionEnd={onOpacityEnd}
       data-paused={!props.running() ? "true" : undefined}
       style={{ "--alpha": String(props.alpha()), "--field-size": `${fieldSize()}px` }}
     >

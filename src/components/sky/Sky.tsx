@@ -54,14 +54,7 @@ export function Sky(props: {
       class={styles.sky}
       data-paused={!props.running() ? "true" : undefined}
     >
-      <SunLayer
-        cx={() => 0}
-        cy={() => 0}
-        w={() => 0}
-        h={() => 0}
-        gameSec={props.gameSec}
-        visible={props.showSun}
-      />
+      <SunLayer gameSec={props.gameSec} visible={props.showSun} />
       <div class={styles.auraClouds} data-testid="aura-clouds">
         <Aura color={() => sky().bot} scaleUp={1.5} transparencyStart={60} />
         <Clouds

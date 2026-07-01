@@ -82,19 +82,23 @@ export function starAlphaAt(h: number): number {
   return 1;
 }
 
-// Sun: 05:30–19:00 covers 270° of orbit (fast), night covers the remaining 90° (slow).
-// Angle α: 0 = zenith, negative = east (left), positive = west (right).
-export function sunStateAt(h: number): { alpha: number; opacity: number } {
-  let alpha: number;
-  if (h >= 5.5 && h <= 19) {
-    const u = (h - 5.5) / 13.5;
-    alpha = -135 + 270 * u;
-  } else {
-    const since = h > 19 ? h - 19 : h + 5; // hours since 19:00
-    const u = since / 10.5;
-    alpha = 135 + 90 * u; // 135 → 225 (== -135)
-  }
-  // visible only by day, with a short fade at the edges
-  const vis = clamp01((h - 5.4) / 0.4) * (1 - clamp01((h - 18.85) / 0.4));
-  return { alpha, opacity: vis };
+// Sun orbit angle in degrees, matching time-tracker's calculateSunAngle. The
+// day arc (05:30–19:00) sweeps 270° fast; the night sweeps the rest slow. The
+// CSS positions the sun from this single angle (see SunLayer), so the sun rises
+// and sets against the bottom-of-screen horizon rather than orbiting the planet.
+const DAWN_SEC = 5.5 * SEC_PER_HOUR;
+const NIGHT_START_SEC = 19 * SEC_PER_HOUR;
+const DAY_ARC_SEC = NIGHT_START_SEC - DAWN_SEC;
+const DAY_ANGLE_PER_SEC = 270 / DAY_ARC_SEC;
+const NIGHT_ANGLE_PER_SEC = 90 / DAY_ARC_SEC;
+
+export function calculateSunAngle(sec: number): number {
+  const t = ((sec % 86400) + 86400) % 86400;
+  if (t < DAWN_SEC) return t * NIGHT_ANGLE_PER_SEC;
+  if (t < NIGHT_START_SEC) return DAWN_SEC * NIGHT_ANGLE_PER_SEC + (t - DAWN_SEC) * DAY_ANGLE_PER_SEC;
+  return (
+    DAWN_SEC * NIGHT_ANGLE_PER_SEC +
+    DAY_ARC_SEC * DAY_ANGLE_PER_SEC +
+    (t - DAWN_SEC - DAY_ARC_SEC) * NIGHT_ANGLE_PER_SEC
+  );
 }
