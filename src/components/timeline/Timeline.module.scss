@@ -1,7 +1,10 @@
-// Timeline shell (E1a): panel container, frosted backdrop, editor caркас,
-// tab-chrome toolbar and footer. Ruler/rows (E1b) and events/cursor (E1c) still
-// live as inline styles inside .editorWrapper. Theme colors come from the
-// --tl-* tokens (tokens.scss); the panel root carries data-tl-theme.
+// Timeline (E1a shell + E1b ruler/grid/rows): panel container, frosted backdrop,
+// editor caркас, tab-chrome toolbar, footer, date rail, hour ruler, chart grid
+// and track-label column. Events/cursor (E1c) still live as inline styles inside
+// the scroll area. Dynamic geometry is passed in via CSS custom properties
+// (--label-w, --ruler-h, --row-h, --px-per-hour, --grid-offset, --x, --y…).
+// Theme colors come from the --tl-* tokens (tokens.scss); the panel root carries
+// data-tl-theme.
 
 .panel {
 	position: relative;
@@ -175,4 +178,205 @@
 .footerPlus {
 	font-size: 18px;
 	line-height: 1;
+}
+
+// ---- date rail (day/date labels; time-tracker CursorHolder date-traveler) ----
+
+.dateRail {
+	position: relative;
+	margin-left: var(--label-w);
+	height: var(--rail-h);
+}
+
+.dateRailClip {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+}
+
+.railLabel {
+	position: absolute;
+	top: 2px;
+	left: var(--x);
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.6px;
+	text-transform: uppercase;
+	color: var(--tl-text);
+}
+
+.railLabelDim {
+	opacity: 0.6;
+}
+
+.addHint {
+	position: absolute;
+	right: 0;
+	top: 4px;
+	white-space: nowrap;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.6px;
+	text-transform: uppercase;
+	color: var(--tl-text);
+}
+
+// ---- labels column + scroll area (ruler & chart share the clip box) ----
+
+.chartRow {
+	position: relative;
+	display: flex;
+}
+
+.labelColumn {
+	width: var(--label-w);
+	flex-shrink: 0;
+	box-sizing: border-box;
+	padding-top: var(--ruler-h);
+}
+
+// Track label — time-tracker TrackName: frosted surface strip with a right
+// divider, editable on hover (pencil fades in). Icon/hidden modes collapse it.
+.trackLabel {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	box-sizing: border-box;
+	height: var(--row-h);
+	padding: 0 16px;
+	border-top: 1px solid var(--tl-line);
+	border-right: 1px solid var(--tl-line);
+	border-radius: 10px 0 0 10px;
+	background-color: color-mix(in srgb, var(--tl-surface) 80%, transparent);
+	backdrop-filter: blur(2px);
+	color: var(--tl-text);
+	font-family: var(--font-display);
+	overflow: hidden;
+	cursor: pointer;
+	transition:
+		background-color 0.15s ease,
+		max-width 0.2s ease,
+		padding 0.2s ease;
+
+	&:hover {
+		background-color: color-mix(in srgb, var(--tl-accent) 8%, var(--tl-surface));
+	}
+}
+
+.trackLabelIcon {
+	justify-content: center;
+	padding: 0;
+}
+
+.trackLabelHidden {
+	padding: 0;
+	cursor: default;
+}
+
+.trackIcon {
+	flex-shrink: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.trackName {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 1.25;
+}
+
+.trackPencil {
+	flex-shrink: 0;
+	display: flex;
+	opacity: 0;
+	transition: opacity 0.2s ease;
+
+	.trackLabel:hover & {
+		opacity: 1;
+	}
+}
+
+.scrollArea {
+	position: relative;
+	width: var(--chart-w);
+	height: calc(var(--ruler-h) + var(--chart-h));
+	overflow: hidden;
+}
+
+// ---- hour ruler (time-tracker TimeRuler + TimeUnit) ----
+
+.ruler {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: var(--ruler-h);
+}
+
+// One hour cell: value on the left edge, tick marks distributed across the hour.
+.rulerUnit {
+	position: absolute;
+	top: 0;
+	left: var(--x);
+	width: var(--px-per-hour);
+	height: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.rulerValue {
+	color: var(--tl-text);
+	font-family: var(--font-display);
+	font-weight: 400;
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+}
+
+.rulerTick {
+	width: 2px;
+	height: 4px;
+	border-radius: 1px;
+	background-color: var(--tl-text);
+}
+
+.rulerTickMed {
+	height: 6px;
+}
+
+.rulerTickFaint {
+	opacity: 0.5;
+}
+
+// ---- chart grid + row dividers ----
+
+.chart {
+	position: absolute;
+	left: 0;
+	top: var(--ruler-h);
+	width: 100%;
+	height: var(--chart-h);
+	background-image:
+		repeating-linear-gradient(to right, var(--tl-line) 0 1px, transparent 1px var(--px-per-hour)),
+		repeating-linear-gradient(
+			to right,
+			color-mix(in srgb, var(--tl-text), transparent 90%) 0 1px,
+			transparent 1px calc(var(--px-per-hour) / 12)
+		);
+	background-position-x: var(--grid-offset);
+}
+
+.rowDivider {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: var(--y);
+	height: 1px;
+	background-color: var(--tl-line);
 }

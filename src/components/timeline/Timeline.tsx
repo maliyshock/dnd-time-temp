@@ -75,9 +75,13 @@ const LABEL_W: Record<TrackLabelMode, number> = { full: 184, icon: 64, hidden: 2
 const STICKY_PUSH = 240;
 const CENTER_MS = 250;
 const CULL_PAD = 200;
-const ROW_BORDER = "rgba(110,165,200,0.22)";
-const GRID_MINOR = "rgba(110,165,200,0.10)";
 const GHOST_DASH = "#E8A93C";
+/** Hour subdivisions in the ruler (time-tracker DEFAULT_SCALE_SPLIT_COUNT: 12 = 5 min). */
+const RULER_SPLIT = 12;
+/** Nudge each hour cell slightly left so the value reads centered on its tick. */
+const RULER_SHIFT = 4;
+/** Tick slots between the hour value (slot 0) and the next hour (trailing slot). */
+const RULER_TICK_SLOTS = Array.from({ length: RULER_SPLIT - 1 }, (_, index) => index + 1);
 
 export interface TimelineProps {
   nowSec: () => number; // reactive current game time
@@ -97,16 +101,12 @@ export interface TimelineProps {
   onAddTrack: () => void; // "+" under the track labels → create dialog
 }
 
-const railLabelStyle: JSX.CSSProperties = {
-  position: "absolute",
-  top: "2px",
-  "font-size": "12px",
-  "font-weight": "600",
-  color: FP.sub,
-  "letter-spacing": "0.6px",
-  "text-transform": "uppercase",
-  "white-space": "nowrap",
-};
+/** Per-index tick style inside an hour cell (index 0 is the hour value). */
+function tickClass(index: number): string {
+  if (index === Math.floor(RULER_SPLIT / 2)) return `${styles.rulerTick} ${styles.rulerTickMed}`;
+  if (index % 3 === 0) return styles.rulerTick;
+  return `${styles.rulerTick} ${styles.rulerTickFaint}`;
+}
 
 export function Timeline(props: TimelineProps): JSX.Element {
   let panelEl: HTMLDivElement | undefined;
@@ -245,22 +245,16 @@ export function Timeline(props: TimelineProps): JSX.Element {
   /** Pinned label sits at 0, pushed left by the approaching next boundary. */
   const pinnedLeft = () => Math.min(0, xOf(currentDayStart() + SEC_PER_DAY) - STICKY_PUSH);
 
-  const rulerHours = createMemo<{ x: number; text: string }[]>(() => {
-    const out: { x: number; text: string }[] = [];
+  const rulerHours = createMemo<{ x: number; value: number }[]>(() => {
+    const out: { x: number; value: number }[] = [];
     const first = Math.max(0, Math.floor(viewStartSec() / SEC_PER_HOUR));
     const last = Math.ceil(viewEndSec() / SEC_PER_HOUR);
-    for (let h = first; h <= last; h++) {
-      if (h % 2 !== 0) continue;
-      out.push({ x: xOf(h * SEC_PER_HOUR), text: String(h % 24).padStart(2, "0") });
+    for (let hour = first; hour <= last; hour++) {
+      out.push({ x: xOf(hour * SEC_PER_HOUR) - RULER_SHIFT, value: hour % 24 });
     }
     return out;
   });
 
-  const gridBg = () =>
-    [
-      `repeating-linear-gradient(to right, ${FP.line} 0 1px, transparent 1px ${pxPerHour()}px)`,
-      `repeating-linear-gradient(to right, ${GRID_MINOR} 0 1px, transparent 1px ${pxPerHour() / 12}px)`,
-    ].join(", ");
   const gridOffset = () => -((viewStartSec() % SEC_PER_HOUR) / SEC_PER_HOUR) * pxPerHour();
 
   const cursorX = () => xOf(props.nowSec());
@@ -332,193 +326,101 @@ export function Timeline(props: TimelineProps): JSX.Element {
           <div class={styles.editorBody} classList={{ [styles.addCursor]: props.addMode() }}>
             <div class={styles.editorWrapper}>
               {/* ---- date rail ---- */}
-              <div
-                style={{ "margin-left": `${labelW()}px`, height: `${RAIL_H}px`, position: "relative" }}
-              >
-        <div style={{ position: "absolute", inset: "0", overflow: "hidden" }}>
-          <div style={{ ...railLabelStyle, left: `${pinnedLeft()}px` }}>
-            {formatDateLong(currentDayStart())}
-          </div>
-          <For each={dayBoundaries()}>
-            {(sec) => (
-              <div style={{ ...railLabelStyle, left: `${xOf(sec)}px`, opacity: "0.6" }}>
-                {formatDateLong(sec)}
-              </div>
-            )}
-          </For>
-        </div>
-        <Show when={props.addMode()}>
-          <div
-            style={{
-              position: "absolute",
-              right: "0",
-              top: "4px",
-              "font-size": "11px",
-              "font-weight": "700",
-              color: FP.sub,
-              "letter-spacing": "0.6px",
-              "text-transform": "uppercase",
-              "white-space": "nowrap",
-            }}
-          >
-            add mode on — esc to cancel
-          </div>
-        </Show>
-      </div>
-
-      {/* ---- labels column + scroll area (ruler & chart share the clip box) ---- */}
-      <div style={{ display: "flex", position: "relative" }}>
-        <div
-          style={{
-            width: `${labelW()}px`,
-            "flex-shrink": "0",
-            "box-sizing": "border-box",
-            "padding-top": `${RULER_H}px`,
-          }}
-        >
-          <For each={props.tracks()}>
-            {(tr) => (
-              <div
-                onClick={() => {
-                  if (props.trackLabelMode() !== "hidden") props.onTrackClick(tr.id);
-                }}
-                title={props.trackLabelMode() !== "hidden" ? "Edit track" : undefined}
-                style={{
-                  height: `${ROW_H}px`,
-                  "box-sizing": "border-box",
-                  display: "flex",
-                  "align-items": "center",
-                  "justify-content": props.trackLabelMode() === "icon" ? "center" : "flex-start",
-                  gap: "10px",
-                  "padding-right": props.trackLabelMode() === "full" ? "16px" : "0",
-                  "border-top": `1px solid ${ROW_BORDER}`,
-                  cursor: props.trackLabelMode() !== "hidden" ? "pointer" : "default",
-                  "border-radius": "10px",
-                  transition: "background 0.15s ease",
-                }}
-                onMouseEnter={(e) => {
-                  if (props.trackLabelMode() !== "hidden")
-                    e.currentTarget.style.background = "rgba(110,165,200,0.08)";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = "transparent";
-                }}
-              >
-                <Show when={props.trackLabelMode() !== "hidden"}>
-                  <div
-                    style={{
-                      width: "28px",
-                      height: "28px",
-                      "border-radius": "10px",
-                      "flex-shrink": "0",
-                      background: FP.chip,
-                      display: "flex",
-                      "align-items": "center",
-                      "justify-content": "center",
-                    }}
-                  >
-                    <Show when={tr.icon !== null}>
-                      <Icon kind={tr.icon!} color={FP.primary} size={15} />
-                    </Show>
+              <div class={styles.dateRail} style={{ "--label-w": `${labelW()}px`, "--rail-h": `${RAIL_H}px` }}>
+                <div class={styles.dateRailClip}>
+                  <div class={styles.railLabel} style={{ "--x": `${pinnedLeft()}px` }}>
+                    {formatDateLong(currentDayStart())}
                   </div>
-                </Show>
-                <Show when={props.trackLabelMode() === "full"}>
-                  <div
-                    style={{
-                      "font-size": "13px",
-                      "font-weight": "600",
-                      color: FP.ink,
-                      "line-height": "1.25",
-                      flex: "1",
-                      overflow: "hidden",
-                    }}
-                  >
-                    {tr.name}
-                  </div>
+                  <For each={dayBoundaries()}>
+                    {(sec) => (
+                      <div
+                        class={`${styles.railLabel} ${styles.railLabelDim}`}
+                        style={{ "--x": `${xOf(sec)}px` }}
+                      >
+                        {formatDateLong(sec)}
+                      </div>
+                    )}
+                  </For>
+                </div>
+                <Show when={props.addMode()}>
+                  <div class={styles.addHint}>add mode on — esc to cancel</div>
                 </Show>
               </div>
-            )}
-          </For>
-        </div>
 
-        <div
-          ref={scrollEl}
-          onPointerMove={onAreaPointerMove}
-          onPointerLeave={onAreaPointerLeave}
-          onClick={onAreaClick}
-          style={{
-            position: "relative",
-            width: `${chartW()}px`,
-            height: `${RULER_H + chartH()}px`,
-            overflow: "hidden",
-          }}
-        >
-          {/* hour ruler */}
-          <div
-            style={{
-              position: "absolute",
-              left: "0",
-              top: "0",
-              width: "100%",
-              height: `${RULER_H}px`,
-            }}
-          >
-            <Index each={rulerHours()}>
-              {(item) => (
+              {/* ---- labels column + scroll area (ruler & chart share the clip box) ---- */}
+              <div class={styles.chartRow}>
+                <div class={styles.labelColumn} style={{ "--label-w": `${labelW()}px`, "--ruler-h": `${RULER_H}px` }}>
+                  <For each={props.tracks()}>
+                    {(tr) => (
+                      <div
+                        class={styles.trackLabel}
+                        classList={{
+                          [styles.trackLabelIcon]: props.trackLabelMode() === "icon",
+                          [styles.trackLabelHidden]: props.trackLabelMode() === "hidden",
+                        }}
+                        style={{ "--row-h": `${ROW_H}px` }}
+                        onClick={() => {
+                          if (props.trackLabelMode() !== "hidden") props.onTrackClick(tr.id);
+                        }}
+                        title={props.trackLabelMode() !== "hidden" ? "Edit track" : undefined}
+                      >
+                        <Show when={props.trackLabelMode() !== "hidden" && tr.icon !== null}>
+                          <div class={styles.trackIcon}>
+                            <Icon kind={tr.icon!} color="var(--tl-text)" size={20} />
+                          </div>
+                        </Show>
+                        <Show when={props.trackLabelMode() === "full"}>
+                          <div class={styles.trackName}>{tr.name}</div>
+                          <div class={styles.trackPencil}>
+                            <Icon kind="pencil" color="var(--tl-text)" size={16} />
+                          </div>
+                        </Show>
+                      </div>
+                    )}
+                  </For>
+                </div>
+
                 <div
+                  ref={scrollEl}
+                  onPointerMove={onAreaPointerMove}
+                  onPointerLeave={onAreaPointerLeave}
+                  onClick={onAreaClick}
+                  class={styles.scrollArea}
                   style={{
-                    position: "absolute",
-                    left: `${item().x}px`,
-                    top: "4px",
-                    transform: "translateX(-50%)",
-                    "font-size": "11px",
-                    color: FP.sub,
-                    "font-variant-numeric": "tabular-nums",
+                    "--chart-w": `${chartW()}px`,
+                    "--ruler-h": `${RULER_H}px`,
+                    "--chart-h": `${chartH()}px`,
                   }}
                 >
-                  {item().text}
-                </div>
-              )}
-            </Index>
-            <div
-              style={{
-                position: "absolute",
-                left: "0",
-                right: "0",
-                bottom: "0",
-                height: "8px",
-                "background-image": `repeating-linear-gradient(to right, ${FP.line} 0 1px, transparent 1px ${pxPerHour()}px)`,
-                "background-position-x": `${gridOffset()}px`,
-              }}
-            />
-          </div>
+                  {/* hour ruler — value + tick marks per hour (time-tracker TimeUnit) */}
+                  <div class={styles.ruler} style={{ "--ruler-h": `${RULER_H}px` }}>
+                    <Index each={rulerHours()}>
+                      {(item) => (
+                        <div
+                          class={styles.rulerUnit}
+                          style={{ "--x": `${item().x}px`, "--px-per-hour": `${pxPerHour()}px` }}
+                        >
+                          <div class={styles.rulerValue}>{item().value}</div>
+                          <For each={RULER_TICK_SLOTS}>{(slot) => <span class={tickClass(slot)} />}</For>
+                          <div />
+                        </div>
+                      )}
+                    </Index>
+                  </div>
 
-          {/* chart */}
-          <div
-            style={{
-              position: "absolute",
-              left: "0",
-              top: `${RULER_H}px`,
-              width: "100%",
-              height: `${chartH()}px`,
-              "background-image": gridBg(),
-              "background-position-x": `${gridOffset()}px`,
-            }}
-          >
-            <Index each={props.tracks()}>
-              {(_, i) => (
-                <div
-                  style={{
-                    position: "absolute",
-                    left: "0",
-                    right: "0",
-                    top: `${i * ROW_H}px`,
-                    height: "1px",
-                    background: ROW_BORDER,
-                  }}
-                />
-              )}
-            </Index>
+                  {/* chart */}
+                  <div
+                    class={styles.chart}
+                    style={{
+                      "--ruler-h": `${RULER_H}px`,
+                      "--chart-h": `${chartH()}px`,
+                      "--px-per-hour": `${pxPerHour()}px`,
+                      "--grid-offset": `${gridOffset()}px`,
+                    }}
+                  >
+                    <Index each={props.tracks()}>
+                      {(_, i) => <div class={styles.rowDivider} style={{ "--y": `${i * ROW_H}px` }} />}
+                    </Index>
 
             {/* past wash up to the cursor (§4.3.6) */}
             <Show when={pastW() > 0}>
