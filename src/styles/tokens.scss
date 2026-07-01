@@ -55,13 +55,21 @@ $event-palette: (
 	// (time-tracker parity). Dark is the current default; the `light` scope
 	// below is ready for the planned time-of-day theme switch — flip via the
 	// `data-tl-theme` attribute on the panel root. Consumed by Timeline.module.scss.
+	// Body ink / chrome ink / accent / line map 1:1 to time-tracker timeline
+	// tokens: --timeline-bg, --timeline-seccondary, --primary-foreground (dark),
+	// --timeline-accent, --timeline-line (dark).
 	--tl-bg: rgba(255, 255, 255, 0.04);
 	--tl-surface: rgba(255, 255, 255, 0.08);
 	--tl-text: #a6d5ff;
 	--tl-text-strong: #eaf6ff;
-	--tl-accent: #3d9be0;
-	--tl-line: color-mix(in srgb, #a6d5ff, transparent 80%);
+	// Chrome controls (toolbar toggles, "add new track") — near-white, distinct
+	// from the bluish body ink.
+	--tl-ink-chrome: oklch(0.885 0 89.876);
+	--tl-accent: #006ed3;
+	--tl-line: color-mix(in srgb, #a6d5ff, transparent 90%);
 	--tl-radius: 16px;
+	// Event bar corner — time-tracker rounded-xs (--radius-xs = 4px).
+	--tl-event-radius: 4px;
 	--tl-blur: 8px;
 
 	// Event palette → --ev-<name>-bg / --ev-<name>-text (mirrors EVENT_PALETTE).
@@ -78,8 +86,10 @@ $event-palette: (
 	--tl-surface: rgba(255, 255, 255, 0.94);
 	--tl-text: var(--fp-ink);
 	--tl-text-strong: var(--fp-primary-deep);
+	--tl-ink-chrome: var(--fp-primary-deep);
 	--tl-accent: var(--fp-primary);
 	--tl-line: var(--fp-line);
 	--tl-radius: 16px;
+	--tl-event-radius: 4px;
 	--tl-blur: 10px;
 }

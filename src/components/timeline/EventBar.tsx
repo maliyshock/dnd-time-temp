@@ -1,5 +1,6 @@
-// One event bar on the timeline (spec §4.3.2, §4.3.4; styling per
-// design/project/mock-shared.jsx:441-465 and design-spec §4).
+// One event bar on the timeline (spec §4.3.2, §4.3.4). Shape/typography follow
+// time-tracker TimeElement (EventBar.module.scss); geometry is shared via
+// ./geometry.
 //
 // Pointer-event drag with capture and a 3px threshold separating click
 // (→ edit dialog) from drag. Grab zones: within 8px of the left/right edge →
@@ -13,12 +14,10 @@
 import { createEffect, createMemo, createSignal, onCleanup, Show, type JSX } from "solid-js";
 import type { TimeElement, TimeFormat, Track } from "../../state/types";
 import { SEC_PER_HOUR, SEC_PER_MIN } from "../../lib/calendar";
-import { swatchOf } from "../../styles/tokens";
+import { BAR_H, BAR_TOP, ROW_H } from "./geometry";
 import { Tooltip } from "./Tooltip";
+import styles from "./EventBar.module.scss";
 
-const ROW_H = 70;
-const BAR_H = 36;
-const BAR_TOP = 17;
 const MIN_BAR_W = 14;
 const EDGE_ZONE = 8;
 const DRAG_THRESHOLD = 3;
@@ -74,7 +73,6 @@ export function EventBar(props: EventBarProps): JSX.Element {
   const w = () => Math.max((durSec() / SEC_PER_HOUR) * props.pxPerHour(), MIN_BAR_W);
   const top = () => props.trackIndex() * ROW_H + BAR_TOP;
   const past = createMemo(() => startSec() + durSec() < props.nowSec());
-  const sw = createMemo(() => swatchOf(props.event.color));
   const showTitle = () => w() > 64;
 
   const zoneAt = (clientX: number): DragMode => {
@@ -217,6 +215,8 @@ export function EventBar(props: EventBarProps): JSX.Element {
     <>
       <div
         ref={barEl}
+        class={styles.bar}
+        classList={{ [styles.barPast]: past() }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -227,41 +227,18 @@ export function EventBar(props: EventBarProps): JSX.Element {
           if (drag() === null) setHoverZone("move");
         }}
         style={{
-          position: "absolute",
           left: `${x()}px`,
           top: `${top()}px`,
           width: `${w()}px`,
           height: `${BAR_H}px`,
-          "box-sizing": "border-box",
-          "border-radius": "999px",
-          background: sw().bg,
-          "box-shadow": past() ? "none" : "0 2px 0 rgba(40,110,160,0.18)",
-          opacity: past() ? "0.45" : "1",
-          filter: past() ? "saturate(0.5)" : "none",
-          display: "flex",
-          "align-items": "center",
-          padding: showTitle() ? "0 10px" : "0",
-          overflow: "hidden",
+          "--ev-bg": `var(--ev-${props.event.color}-bg)`,
+          "--ev-text": `var(--ev-${props.event.color}-text)`,
           cursor: cursor(),
-          "user-select": "none",
-          "touch-action": "none",
           "pointer-events": props.addMode() ? "none" : "auto",
-          "z-index": "1",
         }}
       >
         <Show when={showTitle()}>
-          <span
-            style={{
-              "font-size": "12px",
-              "font-weight": "600",
-              color: sw().text,
-              "white-space": "nowrap",
-              overflow: "hidden",
-              "text-overflow": "ellipsis",
-            }}
-          >
-            {props.event.title}
-          </span>
+          <span class={styles.title}>{props.event.title}</span>
         </Show>
       </div>
       <Show when={tipVisible()}>

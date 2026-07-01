@@ -22,7 +22,15 @@ export type IconKind =
   | "dice"
   | "chev-l"
   | "chev-r"
-  | "warn";
+  | "warn"
+  | "eye-off"
+  | "ellipsis-v"
+  | "list"
+  | "signpost"
+  | "plus";
+
+// lucide-sourced glyphs are authored on a 24×24 grid with 2px strokes.
+const LUCIDE_KINDS = new Set<IconKind>(["eye-off", "ellipsis-v", "list", "signpost", "plus"]);
 
 export function Icon(props: { kind: IconKind; color?: string; size?: number }) {
   const c = () => props.color ?? FP.sub;
@@ -168,11 +176,60 @@ export function Icon(props: { kind: IconKind; color?: string; size?: number }) {
             <circle cx="8" cy="11.2" r="0.9" fill={c()} stroke="none" />
           </g>
         );
+      // ---- lucide set: 24×24 grid, 2px stroke, round caps + joins ----
+      case "eye-off":
+        return (
+          <g stroke={c()} stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m15 18-.722-3.25" />
+            <path d="M2 8a10.645 10.645 0 0 0 20 0" />
+            <path d="m20 15-1.726-2.05" />
+            <path d="m4 15 1.726-2.05" />
+            <path d="m9 18 .722-3.25" />
+          </g>
+        );
+      case "ellipsis-v":
+        return (
+          <g stroke={c()} stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="1" />
+            <circle cx="12" cy="5" r="1" />
+            <circle cx="12" cy="19" r="1" />
+          </g>
+        );
+      case "list":
+        return (
+          <g stroke={c()} stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 5h.01" />
+            <path d="M3 12h.01" />
+            <path d="M3 19h.01" />
+            <path d="M8 5h13" />
+            <path d="M8 12h13" />
+            <path d="M8 19h13" />
+          </g>
+        );
+      case "signpost":
+        return (
+          <g stroke={c()} stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 13v8" />
+            <path d="M12 3v3" />
+            <path d="M18 6a2 2 0 0 1 1.387.56l2.307 2.22a1 1 0 0 1 0 1.44l-2.307 2.22A2 2 0 0 1 18 13H6a2 2 0 0 1-1.387-.56l-2.306-2.22a1 1 0 0 1 0-1.44l2.306-2.22A2 2 0 0 1 6 6z" />
+          </g>
+        );
+      case "plus":
+        return (
+          <g stroke={c()} stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14" />
+            <path d="M12 5v14" />
+          </g>
+        );
     }
   };
 
   return (
-    <svg width={props.size ?? 15} height={props.size ?? 15} viewBox="0 0 16 16">
+    <svg
+      width={props.size ?? 15}
+      height={props.size ?? 15}
+      viewBox={LUCIDE_KINDS.has(props.kind) ? "0 0 24 24" : "0 0 16 16"}
+    >
       {shape()}
     </svg>
   );

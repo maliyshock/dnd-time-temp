@@ -32,12 +32,18 @@ import {
   formatDateShort,
 } from "../../lib/calendar";
 import { FP } from "../../styles/tokens";
-import { Icon } from "../ui/icons";
-import { Segmented } from "../ui/Segmented";
+import { Icon, type IconKind } from "../ui/icons";
 import { EventBar } from "./EventBar";
+import { ROW_H } from "./geometry";
 import styles from "./Timeline.module.scss";
 
-const TRACK_LABEL_MODES: TrackLabelMode[] = ["full", "icon", "hidden"];
+// Toolbar label-mode toggles, in time-tracker header order (EyeClosed →
+// EllipsisVertical → List).
+const LABEL_MODE_TOGGLES: { mode: TrackLabelMode; icon: IconKind; label: string }[] = [
+  { mode: "hidden", icon: "eye-off", label: "Hide labels" },
+  { mode: "icon", icon: "ellipsis-v", label: "Auto labels" },
+  { mode: "full", icon: "list", label: "Show labels" },
+];
 
 // Concave quarter-circle that fills the notch between a rounded toolbar tab and
 // the flat frosted body, so the tab reads as chrome attached to the panel.
@@ -63,14 +69,15 @@ function Toolbar(props: { children: JSX.Element }): JSX.Element {
   );
 }
 
-const PANEL_H = 470;
 const PAD_X = 24;
-const RAIL_H = 26;
+/** time-tracker .cursor-holder height (spacing×6). */
+const RAIL_H = 24;
 const RULER_H = 30;
-const ROW_H = 70;
 const MIN_BAR_W = 14;
-/** Label column width per track-label mode (design-spec §4). */
-const LABEL_W: Record<TrackLabelMode, number> = { full: 184, icon: 64, hidden: 24 };
+/** Fixed hour width — time-tracker DEFAULT_SCALE_SPLIT_COUNT (12) × DEFAULT_DELIMETER_SIZE (20). */
+const HOUR_W = 240;
+/** Label column width per mode — time-tracker trackLabelModeVariants (max-w-64/14/0). */
+const LABEL_W: Record<TrackLabelMode, number> = { full: 256, icon: 56, hidden: 0 };
 /** The pinned current-day label gets pushed left when the next boundary is this close. */
 const STICKY_PUSH = 240;
 const CENTER_MS = 250;
@@ -114,7 +121,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
 
   const [panelW, setPanelW] = createSignal(1440);
   const [viewStartSec, setViewStartSec] = createSignal(
-    Math.max(0, props.nowSec() - 12 * SEC_PER_HOUR),
+    Math.max(0, props.nowSec() - 6 * SEC_PER_HOUR),
   );
   // Add-mode pointer state.
   const [ghostSec, setGhostSec] = createSignal<number | null>(null);
@@ -126,8 +133,10 @@ export function Timeline(props: TimelineProps): JSX.Element {
   // ---- geometry ----
 
   const labelW = () => LABEL_W[props.trackLabelMode()];
-  const chartW = () => Math.max(1, panelW() - PAD_X * 2 - labelW());
-  const pxPerHour = () => chartW() / 24;
+  // Ruler/rail/chart span the full content width; track labels overlay the left
+  // as a sticky-style column (time-tracker). Hour width is fixed, not viewport-fit.
+  const chartW = () => Math.max(1, panelW() - PAD_X * 2);
+  const pxPerHour = () => HOUR_W;
   const chartH = () => props.tracks().length * ROW_H;
   const xOf = (sec: number): number => ((sec - viewStartSec()) / SEC_PER_HOUR) * pxPerHour();
   const secOfX = (x: number): number => viewStartSec() + (x / pxPerHour()) * SEC_PER_HOUR;
@@ -176,6 +185,9 @@ export function Timeline(props: TimelineProps): JSX.Element {
     const el = panelEl;
     if (el === undefined) return;
     setPanelW(el.offsetWidth);
+    // Center "now" once the real width is known (fixed hour width → the seed
+    // view start would otherwise leave "now" off-screen).
+    setViewStartSec(Math.max(0, props.nowSec() - (chartW() / 2 / pxPerHour()) * SEC_PER_HOUR));
     const ro = new ResizeObserver(() => setPanelW(el.offsetWidth));
     ro.observe(el);
     onCleanup(() => ro.disconnect());
@@ -292,16 +304,28 @@ export function Timeline(props: TimelineProps): JSX.Element {
   });
 
   return (
-    <div ref={panelEl} data-testid="timeline" data-tl-theme="dark" class={styles.panel} style={{ height: `${PANEL_H}px` }}>
+    <div ref={panelEl} data-testid="timeline" data-tl-theme="dark" class={styles.panel}>
       {/* ---- toolbar row: label-mode + add-mode (tab chrome) ---- */}
       <header class={styles.toolbarRow}>
         <Toolbar>
-          <Segmented
-            options={TRACK_LABEL_MODES}
-            value={props.trackLabelMode()}
-            onChange={(v) => props.onSetTrackLabelMode(v as TrackLabelMode)}
-            small
-          />
+          <For each={LABEL_MODE_TOGGLES}>
+            {(item) => (
+              <button
+                type="button"
+                aria-label={item.label}
+                aria-pressed={props.trackLabelMode() === item.mode}
+                title={item.label}
+                onClick={() => props.onSetTrackLabelMode(item.mode)}
+                class={styles.toolBtn}
+                classList={{
+                  [styles.toolBtnLabel]: true,
+                  [styles.toolBtnActive]: props.trackLabelMode() === item.mode,
+                }}
+              >
+                <Icon kind={item.icon} color="currentColor" size={16} />
+              </button>
+            )}
+          </For>
         </Toolbar>
         <Toolbar>
           <button
@@ -313,7 +337,16 @@ export function Timeline(props: TimelineProps): JSX.Element {
             class={styles.toolBtn}
             classList={{ [styles.toolBtnActive]: props.addMode() }}
           >
-            <span class={styles.toolBtnPlus}>+</span>
+            <Icon kind="plus" color="currentColor" size={16} />
+          </button>
+          <button
+            type="button"
+            aria-label="Center timeline on current time"
+            title="Center on now"
+            onClick={centerOnNow}
+            class={styles.toolBtn}
+          >
+            <Icon kind="signpost" color="currentColor" size={16} />
           </button>
         </Toolbar>
       </header>
@@ -323,42 +356,8 @@ export function Timeline(props: TimelineProps): JSX.Element {
         <div class={styles.editor}>
           <div class={styles.editorBody} classList={{ [styles.addCursor]: props.addMode() }}>
             <div class={styles.editorWrapper}>
-              {/* ---- labels column + scroll area (ruler, date rail & chart share the clip box) ---- */}
+              {/* ---- full-width scroll area (ruler, date rail & chart) with the track-label column overlaid on the left ---- */}
               <div class={styles.chartRow}>
-                <div
-                  class={styles.labelColumn}
-                  style={{ "--label-w": `${labelW()}px`, "--ruler-h": `${RULER_H}px`, "--rail-h": `${RAIL_H}px` }}
-                >
-                  <For each={props.tracks()}>
-                    {(tr) => (
-                      <div
-                        class={styles.trackLabel}
-                        classList={{
-                          [styles.trackLabelIcon]: props.trackLabelMode() === "icon",
-                          [styles.trackLabelHidden]: props.trackLabelMode() === "hidden",
-                        }}
-                        style={{ "--row-h": `${ROW_H}px` }}
-                        onClick={() => {
-                          if (props.trackLabelMode() !== "hidden") props.onTrackClick(tr.id);
-                        }}
-                        title={props.trackLabelMode() !== "hidden" ? "Edit track" : undefined}
-                      >
-                        <Show when={props.trackLabelMode() !== "hidden" && tr.icon !== null}>
-                          <div class={styles.trackIcon}>
-                            <Icon kind={tr.icon!} color="var(--tl-text)" size={20} />
-                          </div>
-                        </Show>
-                        <Show when={props.trackLabelMode() === "full"}>
-                          <div class={styles.trackName}>{tr.name}</div>
-                          <div class={styles.trackPencil}>
-                            <Icon kind="pencil" color="var(--tl-text)" size={16} />
-                          </div>
-                        </Show>
-                      </div>
-                    )}
-                  </For>
-                </div>
-
                 <div
                   ref={scrollEl}
                   onPointerMove={onAreaPointerMove}
@@ -395,10 +394,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
                     </div>
                     <For each={dayBoundaries()}>
                       {(sec) => (
-                        <div
-                          class={`${styles.railLabel} ${styles.railLabelDim}`}
-                          style={{ "--x": `${xOf(sec)}px` }}
-                        >
+                        <div class={styles.railLabel} style={{ "--x": `${xOf(sec)}px` }}>
                           {formatDateLong(sec)}
                         </div>
                       )}
@@ -617,6 +613,40 @@ export function Timeline(props: TimelineProps): JSX.Element {
             </div>
           </Show>
         </div>
+
+                <div
+                  class={styles.labelColumn}
+                  style={{ "--label-w": `${labelW()}px`, "--ruler-h": `${RULER_H}px`, "--rail-h": `${RAIL_H}px` }}
+                >
+                  <For each={props.tracks()}>
+                    {(tr) => (
+                      <div
+                        class={styles.trackLabel}
+                        classList={{
+                          [styles.trackLabelIcon]: props.trackLabelMode() === "icon",
+                          [styles.trackLabelHidden]: props.trackLabelMode() === "hidden",
+                        }}
+                        style={{ "--row-h": `${ROW_H}px` }}
+                        onClick={() => {
+                          if (props.trackLabelMode() !== "hidden") props.onTrackClick(tr.id);
+                        }}
+                        title={props.trackLabelMode() !== "hidden" ? "Edit track" : undefined}
+                      >
+                        <Show when={props.trackLabelMode() !== "hidden" && tr.icon !== null}>
+                          <div class={styles.trackIcon}>
+                            <Icon kind={tr.icon!} color="var(--tl-text)" size={20} />
+                          </div>
+                        </Show>
+                        <Show when={props.trackLabelMode() === "full"}>
+                          <div class={styles.trackName}>{tr.name}</div>
+                          <div class={styles.trackPencil}>
+                            <Icon kind="pencil" color="var(--tl-text)" size={16} />
+                          </div>
+                        </Show>
+                      </div>
+                    )}
+                  </For>
+                </div>
               </div>
             </div>
           </div>

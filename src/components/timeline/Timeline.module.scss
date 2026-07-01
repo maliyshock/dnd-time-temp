@@ -75,15 +75,15 @@
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	gap: 6px;
-	min-width: 30px;
-	height: 30px;
-	padding: 0 9px;
-	border-radius: 8px;
+	gap: 8px;
+	min-width: 36px;
+	height: 36px;
+	padding: 0;
+	border-radius: 6px;
 	background: transparent;
-	color: var(--tl-text);
+	color: var(--tl-ink-chrome);
 	font-family: var(--fp-font);
-	font-size: 13px;
+	font-size: 14px;
 	font-weight: 600;
 	transition:
 		background-color 0.15s ease,
@@ -94,18 +94,20 @@
 	}
 }
 
-.toolBtnActive {
-	background-color: var(--tl-accent);
-	color: #ffffff;
-
-	&:hover {
-		background-color: var(--tl-accent);
-	}
+// time-tracker ToggleGroupItem overrides the square icon size with w-auto + px-3,
+// so the label-mode toggles are a touch wider than the square add/center buttons.
+.toolBtnLabel {
+	padding: 0 12px;
 }
 
-.toolBtnPlus {
-	font-size: 17px;
-	line-height: 1;
+// time-tracker ghost toggle, active state: translucent whitish fill (accent/10),
+// glyph keeps the same colour as idle (chrome ink) — no solid accent.
+.toolBtnActive {
+	background-color: color-mix(in srgb, var(--tl-text-strong) 10%, transparent);
+
+	&:hover {
+		background-color: color-mix(in srgb, var(--tl-text-strong) 20%, transparent);
+	}
 }
 
 // ---- frosted body: backdrop + editor caркас + footer ----
@@ -164,9 +166,9 @@
 	padding: 12px;
 	border-radius: 12px;
 	background: transparent;
-	color: var(--tl-text);
+	color: var(--tl-ink-chrome);
 	font-family: var(--font-display);
-	font-size: 15px;
+	font-size: 14px;
 	font-weight: 400;
 	transition: background-color 0.15s ease;
 
@@ -182,7 +184,8 @@
 
 // ---- date rail (day/date labels; time-tracker CursorHolder date-traveler) ----
 
-// Date rail band: sits under the hour ruler, inside the scroll clip.
+// Date rail band: sits under the hour ruler, inside the scroll clip. Subtle
+// whitish wash mirrors time-tracker .cursor-holder (bg-accent/5).
 .dateBand {
 	position: absolute;
 	left: 0;
@@ -190,21 +193,33 @@
 	width: 100%;
 	height: var(--rail-h);
 	overflow: hidden;
+	background-color: color-mix(in srgb, var(--tl-text-strong) 5%, transparent);
 }
 
+// Each date label carries a small day-boundary tick to its left, mirroring
+// .cursor-holder__date-traveler::before (2×8, timeline-line, 16px gap).
 .railLabel {
 	position: absolute;
 	top: 50%;
 	left: var(--x);
 	transform: translateY(-50%);
+	display: flex;
+	align-items: center;
+	gap: 16px;
 	white-space: nowrap;
-	font-size: 13px;
-	font-weight: 500;
+	font-size: 16px;
+	font-weight: 400;
 	color: var(--tl-text);
-}
 
-.railLabelDim {
-	opacity: 0.6;
+	&::before {
+		content: "";
+		display: block;
+		flex-shrink: 0;
+		width: 2px;
+		height: 8px;
+		border-radius: 2px;
+		background-color: var(--tl-line);
+	}
 }
 
 .addHint {
@@ -223,14 +238,18 @@
 
 .chartRow {
 	position: relative;
-	display: flex;
 }
 
+// Track labels overlay the left of the scrolling chart (time-tracker sticky
+// TrackName): pinned at left:0, below the ruler + date rail.
 .labelColumn {
+	position: absolute;
+	left: 0;
+	top: calc(var(--ruler-h) + var(--rail-h));
+	z-index: 1;
 	width: var(--label-w);
-	flex-shrink: 0;
 	box-sizing: border-box;
-	padding-top: calc(var(--ruler-h) + var(--rail-h));
+	overflow: hidden;
 }
 
 // Track label — time-tracker TrackName: frosted surface strip with a right
@@ -283,8 +302,8 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	font-size: 14px;
-	font-weight: 500;
+	font-size: 16px;
+	font-weight: 400;
 	line-height: 1.25;
 }
 
@@ -301,6 +320,7 @@
 
 .scrollArea {
 	position: relative;
+	z-index: 0;
 	width: var(--chart-w);
 	height: calc(var(--ruler-h) + var(--rail-h) + var(--chart-h));
 	overflow: hidden;
@@ -332,7 +352,7 @@
 	color: var(--tl-text);
 	font-family: var(--font-display);
 	font-weight: 400;
-	font-size: 12px;
+	font-size: 16px;
 	font-variant-numeric: tabular-nums;
 }
 
