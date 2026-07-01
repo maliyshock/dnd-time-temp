@@ -1,10 +1,10 @@
-// Timeline (E1a shell + E1b ruler/grid/rows): panel container, frosted backdrop,
-// editor caркас, tab-chrome toolbar, footer, date rail, hour ruler, chart grid
-// and track-label column. Events/cursor (E1c) still live as inline styles inside
-// the scroll area. Dynamic geometry is passed in via CSS custom properties
-// (--label-w, --ruler-h, --row-h, --px-per-hour, --grid-offset, --x, --y…).
-// Theme colors come from the --tl-* tokens (tokens.scss); the panel root carries
-// data-tl-theme.
+// Timeline (E1a shell + E1b ruler/rows): panel container, frosted backdrop,
+// editor caркас, tab-chrome toolbar, footer, hour ruler, date rail, chart with
+// day-boundary dividers and track-label column. Events/cursor (E1c) still live as
+// inline styles inside the scroll area. Dynamic geometry is passed in via CSS
+// custom properties (--label-w, --ruler-h, --rail-h, --row-h, --px-per-hour,
+// --x, --y…). Theme colors come from the --tl-* tokens (tokens.scss); the panel
+// root carries data-tl-theme.
 
 .panel {
 	position: relative;
@@ -182,27 +182,24 @@
 
 // ---- date rail (day/date labels; time-tracker CursorHolder date-traveler) ----
 
-.dateRail {
-	position: relative;
-	margin-left: var(--label-w);
-	height: var(--rail-h);
-}
-
-.dateRailClip {
+// Date rail band: sits under the hour ruler, inside the scroll clip.
+.dateBand {
 	position: absolute;
-	inset: 0;
+	left: 0;
+	top: var(--ruler-h);
+	width: 100%;
+	height: var(--rail-h);
 	overflow: hidden;
 }
 
 .railLabel {
 	position: absolute;
-	top: 2px;
+	top: 50%;
 	left: var(--x);
+	transform: translateY(-50%);
 	white-space: nowrap;
-	font-size: 12px;
-	font-weight: 600;
-	letter-spacing: 0.6px;
-	text-transform: uppercase;
+	font-size: 13px;
+	font-weight: 500;
 	color: var(--tl-text);
 }
 
@@ -233,7 +230,7 @@
 	width: var(--label-w);
 	flex-shrink: 0;
 	box-sizing: border-box;
-	padding-top: var(--ruler-h);
+	padding-top: calc(var(--ruler-h) + var(--rail-h));
 }
 
 // Track label — time-tracker TrackName: frosted surface strip with a right
@@ -247,8 +244,8 @@
 	padding: 0 16px;
 	border-top: 1px solid var(--tl-line);
 	border-right: 1px solid var(--tl-line);
-	border-radius: 10px 0 0 10px;
 	background-color: color-mix(in srgb, var(--tl-surface) 80%, transparent);
+	box-shadow: 5px 0 4px rgba(0, 0, 0, 0.1);
 	backdrop-filter: blur(2px);
 	color: var(--tl-text);
 	font-family: var(--font-display);
@@ -305,7 +302,7 @@
 .scrollArea {
 	position: relative;
 	width: var(--chart-w);
-	height: calc(var(--ruler-h) + var(--chart-h));
+	height: calc(var(--ruler-h) + var(--rail-h) + var(--chart-h));
 	overflow: hidden;
 }
 
@@ -359,17 +356,20 @@
 .chart {
 	position: absolute;
 	left: 0;
-	top: var(--ruler-h);
+	top: calc(var(--ruler-h) + var(--rail-h));
 	width: 100%;
 	height: var(--chart-h);
-	background-image:
-		repeating-linear-gradient(to right, var(--tl-line) 0 1px, transparent 1px var(--px-per-hour)),
-		repeating-linear-gradient(
-			to right,
-			color-mix(in srgb, var(--tl-text), transparent 90%) 0 1px,
-			transparent 1px calc(var(--px-per-hour) / 12)
-		);
-	background-position-x: var(--grid-offset);
+}
+
+// Vertical delimiter at each day boundary (time-tracker cursor-holder rail).
+.dayDivider {
+	position: absolute;
+	left: var(--x);
+	top: 0;
+	bottom: 0;
+	width: 2px;
+	background-color: var(--tl-line);
+	pointer-events: none;
 }
 
 .rowDivider {

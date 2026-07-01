@@ -4,9 +4,9 @@
 //
 // Viewport-relative rendering: `viewStartSec` is the game-time at the chart's
 // left edge (clamped ≥ 0); the scale is fixed at 24 visible hours
-// (pxPerHour = chartW / 24). Wheel pans (deltaX + deltaY), the grid scrolls
-// via background-position-x, day/hour labels and event bars are placed with
-// xOf(). The now-cursor spans ruler + chart; when it leaves the viewport an
+// (pxPerHour = chartW / 24). Wheel pans (deltaX + deltaY); day/hour labels,
+// day-boundary dividers and event bars are placed with xOf(). Header bands stack
+// ruler → date rail → chart. The now-cursor spans them; when it leaves the viewport an
 // edge pill appears and clicking it animates the view to center on "now"
 // (§4.3.5/§4.3.6). Add mode (§4.3.3): a 5-min-snapped dashed ghost follows the
 // pointer, the hovered row is highlighted, click → onAddAt, Esc cancels.
@@ -210,7 +210,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
     const r = scrollEl.getBoundingClientRect();
     const sec = secOfX(e.clientX - r.left);
     setGhostSec(Math.max(0, Math.round(sec / 300) * 300)); // snap to 5 min
-    const y = e.clientY - r.top - RULER_H;
+    const y = e.clientY - r.top - (RULER_H + RAIL_H);
     const row = Math.floor(y / ROW_H);
     setHoverRow(y >= 0 && row >= 0 && row < props.tracks().length ? row : null);
   };
@@ -255,8 +255,6 @@ export function Timeline(props: TimelineProps): JSX.Element {
     return out;
   });
 
-  const gridOffset = () => -((viewStartSec() % SEC_PER_HOUR) / SEC_PER_HOUR) * pxPerHour();
-
   const cursorX = () => xOf(props.nowSec());
   const pastW = () => Math.min(cursorX(), chartW());
   const chipText = () =>
@@ -274,7 +272,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
 
   const edgePillStyle = (): JSX.CSSProperties => ({
     position: "absolute",
-    top: `${RULER_H + chartH() / 2}px`,
+    top: `${RULER_H + RAIL_H + chartH() / 2}px`,
     transform: "translateY(-50%)",
     display: "inline-flex",
     "align-items": "center",
@@ -325,31 +323,12 @@ export function Timeline(props: TimelineProps): JSX.Element {
         <div class={styles.editor}>
           <div class={styles.editorBody} classList={{ [styles.addCursor]: props.addMode() }}>
             <div class={styles.editorWrapper}>
-              {/* ---- date rail ---- */}
-              <div class={styles.dateRail} style={{ "--label-w": `${labelW()}px`, "--rail-h": `${RAIL_H}px` }}>
-                <div class={styles.dateRailClip}>
-                  <div class={styles.railLabel} style={{ "--x": `${pinnedLeft()}px` }}>
-                    {formatDateLong(currentDayStart())}
-                  </div>
-                  <For each={dayBoundaries()}>
-                    {(sec) => (
-                      <div
-                        class={`${styles.railLabel} ${styles.railLabelDim}`}
-                        style={{ "--x": `${xOf(sec)}px` }}
-                      >
-                        {formatDateLong(sec)}
-                      </div>
-                    )}
-                  </For>
-                </div>
-                <Show when={props.addMode()}>
-                  <div class={styles.addHint}>add mode on — esc to cancel</div>
-                </Show>
-              </div>
-
-              {/* ---- labels column + scroll area (ruler & chart share the clip box) ---- */}
+              {/* ---- labels column + scroll area (ruler, date rail & chart share the clip box) ---- */}
               <div class={styles.chartRow}>
-                <div class={styles.labelColumn} style={{ "--label-w": `${labelW()}px`, "--ruler-h": `${RULER_H}px` }}>
+                <div
+                  class={styles.labelColumn}
+                  style={{ "--label-w": `${labelW()}px`, "--ruler-h": `${RULER_H}px`, "--rail-h": `${RAIL_H}px` }}
+                >
                   <For each={props.tracks()}>
                     {(tr) => (
                       <div
@@ -389,6 +368,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
                   style={{
                     "--chart-w": `${chartW()}px`,
                     "--ruler-h": `${RULER_H}px`,
+                    "--rail-h": `${RAIL_H}px`,
                     "--chart-h": `${chartH()}px`,
                   }}
                 >
@@ -408,16 +388,39 @@ export function Timeline(props: TimelineProps): JSX.Element {
                     </Index>
                   </div>
 
+                  {/* date rail — day/date labels under the ruler (time-tracker CursorHolder) */}
+                  <div class={styles.dateBand} style={{ "--ruler-h": `${RULER_H}px`, "--rail-h": `${RAIL_H}px` }}>
+                    <div class={styles.railLabel} style={{ "--x": `${pinnedLeft()}px` }}>
+                      {formatDateLong(currentDayStart())}
+                    </div>
+                    <For each={dayBoundaries()}>
+                      {(sec) => (
+                        <div
+                          class={`${styles.railLabel} ${styles.railLabelDim}`}
+                          style={{ "--x": `${xOf(sec)}px` }}
+                        >
+                          {formatDateLong(sec)}
+                        </div>
+                      )}
+                    </For>
+                    <Show when={props.addMode()}>
+                      <div class={styles.addHint}>add mode on — esc to cancel</div>
+                    </Show>
+                  </div>
+
                   {/* chart */}
                   <div
                     class={styles.chart}
                     style={{
                       "--ruler-h": `${RULER_H}px`,
+                      "--rail-h": `${RAIL_H}px`,
                       "--chart-h": `${chartH()}px`,
-                      "--px-per-hour": `${pxPerHour()}px`,
-                      "--grid-offset": `${gridOffset()}px`,
                     }}
                   >
+                    {/* day-boundary vertical dividers (time-tracker rail delimiters) */}
+                    <For each={dayBoundaries()}>
+                      {(sec) => <div class={styles.dayDivider} style={{ "--x": `${xOf(sec)}px` }} />}
+                    </For>
                     <Index each={props.tracks()}>
                       {(_, i) => <div class={styles.rowDivider} style={{ "--y": `${i * ROW_H}px` }} />}
                     </Index>
@@ -535,7 +538,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
               style={{
                 position: "absolute",
                 left: "0",
-                top: `${RULER_H}px`,
+                top: `${RULER_H + RAIL_H}px`,
                 height: `${chartH()}px`,
                 width: "56px",
                 background: "linear-gradient(90deg, rgba(255,138,112,0.18), transparent)",
@@ -559,7 +562,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
               style={{
                 position: "absolute",
                 right: "0",
-                top: `${RULER_H}px`,
+                top: `${RULER_H + RAIL_H}px`,
                 height: `${chartH()}px`,
                 width: "56px",
                 background: "linear-gradient(270deg, rgba(255,138,112,0.18), transparent)",
