@@ -1,0 +1,178 @@
+// Timeline shell (E1a): panel container, frosted backdrop, editor caркас,
+// tab-chrome toolbar and footer. Ruler/rows (E1b) and events/cursor (E1c) still
+// live as inline styles inside .editorWrapper. Theme colors come from the
+// --tl-* tokens (tokens.scss); the panel root carries data-tl-theme.
+
+.panel {
+	position: relative;
+	// Above the first-screen world layer (--layout-main): the planet image
+	// overflows down over the timeline top and would otherwise swallow clicks on
+	// the toolbar. Mirrors the time-tracker root (z-index: 30).
+	z-index: 30;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	font-family: var(--fp-font);
+	color: var(--tl-text);
+}
+
+// ---- toolbar row (tabs sit on top of the frosted body) ----
+
+.toolbarRow {
+	position: relative;
+	z-index: 2;
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	padding: 0 16px;
+}
+
+.toolbarWrap {
+	display: inline-flex;
+	align-items: flex-end;
+}
+
+.corner {
+	display: block;
+	width: 12px;
+	height: 12px;
+	color: var(--tl-bg);
+
+	svg {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+}
+
+.cornerFlip {
+	transform: scaleX(-1);
+}
+
+.toolbar {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 6px 8px 4px;
+	background-color: var(--tl-bg);
+	border-top-left-radius: 12px;
+	border-top-right-radius: 12px;
+	backdrop-filter: blur(var(--tl-blur));
+
+	// Re-theme the reused Segmented control for the dark glass surface.
+	--seg-track-bg: var(--tl-surface);
+	--seg-thumb-bg: var(--tl-accent);
+	--seg-thumb-ink: #ffffff;
+	--seg-thumb-shadow: none;
+	--seg-ink: var(--tl-text);
+}
+
+.toolBtn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-width: 30px;
+	height: 30px;
+	padding: 0 9px;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--tl-text);
+	font-family: var(--fp-font);
+	font-size: 13px;
+	font-weight: 600;
+	transition:
+		background-color 0.15s ease,
+		color 0.15s ease;
+
+	&:hover {
+		background-color: var(--tl-surface);
+	}
+}
+
+.toolBtnActive {
+	background-color: var(--tl-accent);
+	color: #ffffff;
+
+	&:hover {
+		background-color: var(--tl-accent);
+	}
+}
+
+.toolBtnPlus {
+	font-size: 17px;
+	line-height: 1;
+}
+
+// ---- frosted body: backdrop + editor caркас + footer ----
+
+.body {
+	position: relative;
+	z-index: 1;
+	flex: 1;
+}
+
+.backdropOverlay {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	background-color: var(--tl-bg);
+	border-radius: var(--tl-radius);
+	backdrop-filter: blur(var(--tl-blur));
+}
+
+.editor {
+	position: relative;
+	z-index: 2;
+	width: 100%;
+	display: flex;
+	flex-direction: column;
+	user-select: none;
+}
+
+// demo keeps its own wheel-pan model — no native scroll here.
+.editorBody {
+	position: relative;
+	width: 100%;
+
+	&.addCursor {
+		cursor: copy;
+	}
+}
+
+.editorWrapper {
+	position: relative;
+	padding: 16px 24px 0;
+}
+
+.footer {
+	position: relative;
+	z-index: 2;
+	padding: 8px;
+}
+
+.footerBtn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	width: 100%;
+	padding: 12px;
+	border-radius: 12px;
+	background: transparent;
+	color: var(--tl-text);
+	font-family: var(--font-display);
+	font-size: 15px;
+	font-weight: 400;
+	transition: background-color 0.15s ease;
+
+	&:hover {
+		background-color: var(--tl-surface);
+	}
+}
+
+.footerPlus {
+	font-size: 18px;
+	line-height: 1;
+}

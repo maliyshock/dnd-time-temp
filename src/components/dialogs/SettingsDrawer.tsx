@@ -3,7 +3,7 @@
 // mode, Close button and a "Cookie settings" link.
 
 import { Show, type JSX } from "solid-js";
-import type { Settings, TimeFormat, TrackLabelMode } from "../../state/types";
+import type { Settings, TimeFormat } from "../../state/types";
 import { FP } from "../../styles/tokens";
 import { formatClockShort } from "../../lib/calendar";
 import { Modal } from "../ui/Modal";
@@ -84,15 +84,6 @@ export function SettingsDrawer(props: {
 
         <Row label="Show sun">
           <Toggle on={props.settings.showSun} onChange={(v) => props.onSet("showSun", v)} />
-        </Row>
-
-        <Row label="Track labels" hint="How timeline track names are shown.">
-          <Segmented
-            options={["full", "icon", "hidden"]}
-            value={props.settings.trackLabelMode}
-            onChange={(v) => props.onSet("trackLabelMode", v as TrackLabelMode)}
-            small
-          />
         </Row>
 
         <div style={{ flex: "1" }} />

@@ -224,6 +224,7 @@ export default function App() {
         events={() => store.activeWorld().events}
         timeFormat={() => store.settings.timeFormat}
         trackLabelMode={() => store.settings.trackLabelMode}
+        onSetTrackLabelMode={(mode) => store.setSetting("trackLabelMode", mode)}
         cursorShowsDate={() => store.settings.cursorShowsDate}
         onToggleCursorDate={() =>
           store.setSetting("cursorShowsDate", !store.settings.cursorShowsDate)

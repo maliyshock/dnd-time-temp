@@ -15,8 +15,15 @@
 zustand/interactjs не тащим.
 
 ## Источник (time-tracker)
-- `src/components/timeline/components/time-ruler/` — линейка дни/часы.
-- `src/components/timeline/components/tracks/Tracks.tsx` — строки/лейблы треков.
+- `src/components/timeline/components/time-ruler/` — линейка **часов** (только часы:
+  `TimeUnit value = index % DAY_HOURS`; дни здесь НЕ рендерятся).
+- `src/components/timeline/components/CursorHolder.tsx` + `cursor-holder.scss` —
+  **date-rail: подписи дней/дат** (`date-traveler`, `dateToString`) и sticky-день.
+  В demo этому соответствует верхний date-rail-блок `Timeline.tsx` (`pinnedLeft`,
+  `dayBoundaries`). Edge-подсветки `CursorHolder` (off-screen градиенты) — не здесь,
+  а в **E1c**.
+- `src/components/timeline/components/tracks/Tracks.tsx` + `Track.tsx`/`TrackName.tsx`
+  — строки/лейблы треков.
 - `src/components/timeline/timeline.scss` + стили под-компонентов.
 
 ## Цель-файлы (этот проект)

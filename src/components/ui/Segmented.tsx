@@ -1,5 +1,8 @@
 // Segmented control — ported from FSegmented (design/project/final-ui.jsx:206-223),
 // each option a real <button>; selected option is a white pill with shadow.
+// Colors read from --seg-* custom properties (with the light defaults as
+// fallback) so the control re-themes on a dark surface — e.g. the timeline
+// toolbar sets them to the frosted-glass palette.
 
 import { For } from "solid-js";
 import { FP } from "../../styles/tokens";
@@ -14,7 +17,7 @@ export function Segmented(props: {
     <div
       style={{
         display: "inline-flex",
-        background: FP.chip,
+        background: `var(--seg-track-bg, ${FP.chip})`,
         "border-radius": "999px",
         padding: "3px",
         "font-family": FP.font,
@@ -31,9 +34,10 @@ export function Segmented(props: {
               "font-size": props.small ? "12px" : "13px",
               "font-weight": "600",
               "font-family": "inherit",
-              background: o === props.value ? "#FFFFFF" : "transparent",
-              color: o === props.value ? FP.primaryDeep : FP.sub,
-              "box-shadow": o === props.value ? "0 1px 3px rgba(40,90,140,0.25)" : "none",
+              background: o === props.value ? "var(--seg-thumb-bg, #FFFFFF)" : "transparent",
+              color: o === props.value ? `var(--seg-thumb-ink, ${FP.primaryDeep})` : `var(--seg-ink, ${FP.sub})`,
+              "box-shadow":
+                o === props.value ? "var(--seg-thumb-shadow, 0 1px 3px rgba(40,90,140,0.25))" : "none",
             }}
           >
             {o}

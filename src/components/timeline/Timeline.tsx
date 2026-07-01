@@ -33,7 +33,35 @@ import {
 } from "../../lib/calendar";
 import { FP } from "../../styles/tokens";
 import { Icon } from "../ui/icons";
+import { Segmented } from "../ui/Segmented";
 import { EventBar } from "./EventBar";
+import styles from "./Timeline.module.scss";
+
+const TRACK_LABEL_MODES: TrackLabelMode[] = ["full", "icon", "hidden"];
+
+// Concave quarter-circle that fills the notch between a rounded toolbar tab and
+// the flat frosted body, so the tab reads as chrome attached to the panel.
+function RoundCorner(props: { flip?: boolean }): JSX.Element {
+  return (
+    <span class={styles.corner} classList={{ [styles.cornerFlip]: props.flip }} aria-hidden="true">
+      <svg viewBox="0 0 25 25" fill="none">
+        <path fill="currentColor" d="M25 25H0c13.807 0 25-11.193 25-25v25Z" />
+      </svg>
+    </span>
+  );
+}
+
+function Toolbar(props: { children: JSX.Element }): JSX.Element {
+  return (
+    <div class={styles.toolbarWrap}>
+      <RoundCorner />
+      <div class={styles.toolbar} role="toolbar">
+        {props.children}
+      </div>
+      <RoundCorner flip />
+    </div>
+  );
+}
 
 const PANEL_H = 470;
 const PAD_X = 24;
@@ -57,6 +85,7 @@ export interface TimelineProps {
   events: () => TimeElement[];
   timeFormat: () => TimeFormat;
   trackLabelMode: () => TrackLabelMode; // "full" | "icon" | "hidden"
+  onSetTrackLabelMode: (mode: TrackLabelMode) => void; // toolbar label-mode switch
   cursorShowsDate: () => boolean;
   onToggleCursorDate: () => void;
   addMode: () => boolean;
@@ -271,20 +300,41 @@ export function Timeline(props: TimelineProps): JSX.Element {
   });
 
   return (
-    <div
-      ref={panelEl}
-      style={{
-        position: "relative",
-        height: `${PANEL_H}px`,
-        "box-sizing": "border-box",
-        background: FP.panel,
-        "border-top": `4px solid ${FP.yellow}`,
-        padding: `16px ${PAD_X}px 0`,
-        "font-family": FP.font,
-      }}
-    >
-      {/* ---- date rail ---- */}
-      <div style={{ "margin-left": `${labelW()}px`, height: `${RAIL_H}px`, position: "relative" }}>
+    <div ref={panelEl} data-testid="timeline" data-tl-theme="dark" class={styles.panel} style={{ height: `${PANEL_H}px` }}>
+      {/* ---- toolbar row: label-mode + add-mode (tab chrome) ---- */}
+      <header class={styles.toolbarRow}>
+        <Toolbar>
+          <Segmented
+            options={TRACK_LABEL_MODES}
+            value={props.trackLabelMode()}
+            onChange={(v) => props.onSetTrackLabelMode(v as TrackLabelMode)}
+            small
+          />
+        </Toolbar>
+        <Toolbar>
+          <button
+            type="button"
+            aria-label="Add event"
+            aria-pressed={props.addMode()}
+            title="Add event"
+            onClick={() => props.onSetAddMode(!props.addMode())}
+            class={styles.toolBtn}
+            classList={{ [styles.toolBtnActive]: props.addMode() }}
+          >
+            <span class={styles.toolBtnPlus}>+</span>
+          </button>
+        </Toolbar>
+      </header>
+
+      <div class={styles.body}>
+        <div class={styles.backdropOverlay} />
+        <div class={styles.editor}>
+          <div class={styles.editorBody} classList={{ [styles.addCursor]: props.addMode() }}>
+            <div class={styles.editorWrapper}>
+              {/* ---- date rail ---- */}
+              <div
+                style={{ "margin-left": `${labelW()}px`, height: `${RAIL_H}px`, position: "relative" }}
+              >
         <div style={{ position: "absolute", inset: "0", overflow: "hidden" }}>
           <div style={{ ...railLabelStyle, left: `${pinnedLeft()}px` }}>
             {formatDateLong(currentDayStart())}
@@ -301,7 +351,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
           <div
             style={{
               position: "absolute",
-              right: "118px",
+              right: "0",
               top: "4px",
               "font-size": "11px",
               "font-weight": "700",
@@ -314,33 +364,6 @@ export function Timeline(props: TimelineProps): JSX.Element {
             add mode on — esc to cancel
           </div>
         </Show>
-        <button
-          type="button"
-          onClick={() => props.onSetAddMode(!props.addMode())}
-          style={{
-            position: "absolute",
-            right: "0",
-            top: "-6px",
-            display: "inline-flex",
-            "align-items": "center",
-            gap: "6px",
-            padding: "6px 14px",
-            border: "none",
-            "border-radius": "999px",
-            background: FP.yellow,
-            color: FP.yellowInk,
-            "font-size": "12.5px",
-            "font-weight": "700",
-            "font-family": FP.font,
-            "box-shadow": FP.shadow,
-            "white-space": "nowrap",
-            cursor: "pointer",
-            "z-index": "2",
-          }}
-        >
-          <span style={{ "font-size": "14px", "line-height": "1" }}>+</span>
-          <span>Add event</span>
-        </button>
       </div>
 
       {/* ---- labels column + scroll area (ruler & chart share the clip box) ---- */}
@@ -416,47 +439,6 @@ export function Timeline(props: TimelineProps): JSX.Element {
               </div>
             )}
           </For>
-          {/* add-track (approved scope addition; small + under the labels) */}
-          <div
-            style={{
-              height: "34px",
-              display: "flex",
-              "align-items": "center",
-              "justify-content": props.trackLabelMode() === "full" ? "flex-start" : "center",
-              "border-top": `1px solid ${ROW_BORDER}`,
-            }}
-          >
-            <button
-              type="button"
-              title="Add a track"
-              onClick={() => props.onAddTrack()}
-              style={{
-                display: "inline-flex",
-                "align-items": "center",
-                gap: "6px",
-                padding: "3px 10px",
-                "border-radius": "999px",
-                color: FP.sub,
-                "font-family": FP.font,
-                "font-size": "11.5px",
-                "font-weight": "700",
-                background: "transparent",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = FP.chip;
-                e.currentTarget.style.color = FP.primaryDeep;
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = "transparent";
-                e.currentTarget.style.color = FP.sub;
-              }}
-            >
-              <span style={{ "font-size": "14px", "line-height": "1" }}>+</span>
-              <Show when={props.trackLabelMode() === "full"}>
-                <span>Add track</span>
-              </Show>
-            </button>
-          </div>
         </div>
 
         <div
@@ -730,6 +712,17 @@ export function Timeline(props: TimelineProps): JSX.Element {
             </div>
           </Show>
         </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class={styles.footer}>
+          <button type="button" onClick={() => props.onAddTrack()} class={styles.footerBtn}>
+            <span class={styles.footerPlus}>+</span>
+            <span>Add new track</span>
+          </button>
+        </footer>
       </div>
     </div>
   );

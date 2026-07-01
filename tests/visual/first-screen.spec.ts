@@ -85,6 +85,22 @@ test("sun — component baseline", async ({ page }) => {
   await expect(sun).toHaveScreenshot("sun.png");
 });
 
+// Timeline shell (E1a): panel, frosted backdrop, tab-chrome toolbar and footer.
+// Below the fold — scroll it into view before clipping. Re-recorded across E1b/E1c.
+test("timeline — panel shell baseline", async ({ page }) => {
+  await freeze(page);
+  await page.goto("/");
+  const timeline = page.getByTestId("timeline");
+  await timeline.waitFor();
+  // Fresh storage shows the cookie banner, then a dismiss toast — both overlap
+  // the footer. Dismiss the banner and wait for the toast to auto-clear.
+  await page.getByRole("button", { name: "Cast it out" }).click();
+  await page.getByText("shadow realm").waitFor({ state: "detached" });
+  await timeline.scrollIntoViewIfNeeded();
+  await settle(page);
+  await expect(timeline).toHaveScreenshot("timeline.png");
+});
+
 // Component clip so neighbouring (not-yet-migrated) layers stay out of frame.
 test("header — component baseline", async ({ page }) => {
   await freeze(page);

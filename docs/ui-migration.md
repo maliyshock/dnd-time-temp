@@ -165,7 +165,7 @@ C2/D1/D2**, иначе sky-golden зафиксирует обрезанную п
 - [C2 — Аура + облака](./ui-migration/C2-aura-clouds.md)
 - [D1 — Солнце](./ui-migration/D1-sun.md)
 - [D2 — Часы](./ui-migration/D2-clocks.md)
-- [E1a — Таймлайн: панель + тулбар](./ui-migration/E1a-timeline-panel-toolbar.md)
+- [E1a — Таймлайн: панель + тело (shell) + тулбар + footer](./ui-migration/E1a-timeline-panel-toolbar.md)
 - [E1b — Таймлайн: линейка + сетка + строки](./ui-migration/E1b-timeline-ruler-rows.md)
 - [E1c — Таймлайн: события + курсор + тултип](./ui-migration/E1c-timeline-events-cursor.md)
 - [F1 — Зачистка инлайн-стилей и Tailwind](./ui-migration/F1-deinline-cleanup.md)

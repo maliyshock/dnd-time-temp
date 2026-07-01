@@ -51,9 +51,35 @@ $event-palette: (
 	--fp-font: "Fredoka", sans-serif;
 	--font-display: "DynaPuff", "Fredoka", sans-serif;
 
+	// Timeline theme tokens. The timeline is frosted glass over the sky
+	// (time-tracker parity). Dark is the current default; the `light` scope
+	// below is ready for the planned time-of-day theme switch — flip via the
+	// `data-tl-theme` attribute on the panel root. Consumed by Timeline.module.scss.
+	--tl-bg: rgba(255, 255, 255, 0.04);
+	--tl-surface: rgba(255, 255, 255, 0.08);
+	--tl-text: #a6d5ff;
+	--tl-text-strong: #eaf6ff;
+	--tl-accent: #3d9be0;
+	--tl-line: color-mix(in srgb, #a6d5ff, transparent 80%);
+	--tl-radius: 16px;
+	--tl-blur: 8px;
+
 	// Event palette → --ev-<name>-bg / --ev-<name>-text (mirrors EVENT_PALETTE).
 	@each $name, $pair in $event-palette {
 		--ev-#{$name}-bg: #{list.nth($pair, 1)};
 		--ev-#{$name}-text: #{list.nth($pair, 2)};
 	}
+}
+
+// Light timeline theme (daytime). Not wired to a source yet; a later change will
+// drive `data-tl-theme` from the time of day. See tokens above.
+[data-tl-theme="light"] {
+	--tl-bg: rgba(255, 255, 255, 0.82);
+	--tl-surface: rgba(255, 255, 255, 0.94);
+	--tl-text: var(--fp-ink);
+	--tl-text-strong: var(--fp-primary-deep);
+	--tl-accent: var(--fp-primary);
+	--tl-line: var(--fp-line);
+	--tl-radius: 16px;
+	--tl-blur: 10px;
 }
