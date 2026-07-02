@@ -1,0 +1,20 @@
+@use "../../styles/mixins" as mx;
+
+.field {
+	font-family: var(--fp-font);
+}
+
+.textarea {
+	@include mx.field-surface;
+	display: block;
+	width: 100%;
+	box-sizing: border-box;
+	padding: 10px 13px;
+	min-height: 58px;
+	font-size: 13.5px;
+	line-height: 1.45;
+	font-weight: 500;
+	color: var(--fp-ink);
+	font-family: inherit;
+	resize: none;
+}

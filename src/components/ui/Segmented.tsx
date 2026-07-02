@@ -1,11 +1,5 @@
-// Segmented control — ported from FSegmented (design/project/final-ui.jsx:206-223),
-// each option a real <button>; selected option is a white pill with shadow.
-// Colors read from --seg-* custom properties (with the light defaults as
-// fallback) so the control re-themes on a dark surface — e.g. the timeline
-// toolbar sets them to the frosted-glass palette.
-
 import { For } from "solid-js";
-import { FP } from "../../styles/tokens";
+import styles from "./Segmented.module.scss";
 
 export function Segmented(props: {
   options: string[];
@@ -14,33 +8,16 @@ export function Segmented(props: {
   small?: boolean;
 }) {
   return (
-    <div
-      style={{
-        display: "inline-flex",
-        background: `var(--seg-track-bg, ${FP.chip})`,
-        "border-radius": "999px",
-        padding: "3px",
-        "font-family": FP.font,
-      }}
-    >
+    <div class={styles.track}>
       <For each={props.options}>
-        {(o) => (
+        {(option) => (
           <button
             type="button"
-            onClick={() => props.onChange(o)}
-            style={{
-              padding: props.small ? "4px 12px" : "6px 16px",
-              "border-radius": "999px",
-              "font-size": props.small ? "12px" : "13px",
-              "font-weight": "600",
-              "font-family": "inherit",
-              background: o === props.value ? "var(--seg-thumb-bg, #FFFFFF)" : "transparent",
-              color: o === props.value ? `var(--seg-thumb-ink, ${FP.primaryDeep})` : `var(--seg-ink, ${FP.sub})`,
-              "box-shadow":
-                o === props.value ? "var(--seg-thumb-shadow, 0 1px 3px rgba(40,90,140,0.25))" : "none",
-            }}
+            class={styles.option}
+            classList={{ [styles.small]: props.small, [styles.selected]: option === props.value }}
+            onClick={() => props.onChange(option)}
           >
-            {o}
+            {option}
           </button>
         )}
       </For>

@@ -1,0 +1,32 @@
+@use "../../styles/mixins" as mx;
+
+.field {
+	font-family: var(--fp-font);
+}
+
+.wrap {
+	position: relative;
+}
+
+.select {
+	@include mx.field-surface;
+	width: 100%;
+	appearance: none;
+	// FSelect box is padding 9px 13px with an inline 12px chevron + 8px gap; the
+	// chevron is overlaid here, so reserve 13+12+8 on the right.
+	padding: 9px 33px 9px 13px;
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--fp-ink);
+	font-family: inherit;
+	cursor: pointer;
+}
+
+.chevron {
+	position: absolute;
+	right: 13px;
+	top: 50%;
+	transform: translateY(-50%);
+	pointer-events: none;
+	stroke: var(--fp-sub);
+}

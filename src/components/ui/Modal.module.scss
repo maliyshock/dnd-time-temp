@@ -1,0 +1,26 @@
+.scrim {
+	position: fixed;
+	inset: 0;
+	z-index: 1000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(20, 50, 80, 0.35);
+	animation: scrim-fade 0.18s ease;
+}
+
+.content {
+	display: flex;
+	align-items: center;
+	animation: dialog-pop 0.18s ease;
+}
+
+.right {
+	align-items: stretch;
+	justify-content: flex-end;
+
+	.content {
+		align-items: stretch;
+		animation: drawer-slide 0.2s ease;
+	}
+}

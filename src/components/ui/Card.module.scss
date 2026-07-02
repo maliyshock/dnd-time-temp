@@ -1,0 +1,46 @@
+.card {
+	display: flex;
+	flex-direction: column;
+	width: var(--card-width);
+	// Never outgrow the viewport: header/footer stay put, body scrolls.
+	max-height: calc(100vh - 56px);
+	background: var(--fp-panel);
+	border-radius: 24px;
+	box-shadow: var(--fp-shadow-float);
+	font-family: var(--fp-font);
+	overflow: hidden;
+	box-sizing: border-box;
+}
+
+.header {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 18px 22px 0;
+	flex-shrink: 0;
+}
+
+.title {
+	flex: 1;
+	font-size: 18px;
+	font-weight: 600;
+	color: var(--fp-ink);
+}
+
+.body {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding: 16px 22px 20px;
+	overflow-y: auto;
+	min-height: 0;
+}
+
+.footer {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 14px 22px 18px;
+	border-top: 1px solid var(--fp-line-soft);
+	flex-shrink: 0;
+}

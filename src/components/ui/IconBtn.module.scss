@@ -1,0 +1,10 @@
+.iconBtn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 30px;
+	border-radius: 999px;
+	background: var(--fp-chip);
+	flex-shrink: 0;
+}

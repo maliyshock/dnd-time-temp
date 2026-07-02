@@ -1,0 +1,64 @@
+@use "../../styles/mixins" as mx;
+
+.field {
+	font-family: var(--fp-font);
+}
+
+.label {
+	margin-bottom: 6px;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.7px;
+	text-transform: uppercase;
+	color: var(--fp-sub);
+	font-family: var(--fp-font);
+}
+
+.box {
+	@include mx.field-surface;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 9px 13px;
+}
+
+.clickable {
+	cursor: pointer;
+}
+
+.error {
+	background: var(--fp-chip-coral);
+	border-color: var(--fp-coral);
+}
+
+.input {
+	flex: 1;
+	min-width: 0;
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--fp-ink);
+	background: transparent;
+	border: none;
+	padding: 0;
+	font-family: inherit;
+	cursor: inherit;
+}
+
+.suffix {
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--fp-sub-soft);
+}
+
+.errorRow {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	margin-top: 5px;
+}
+
+.errorText {
+	font-size: 11.5px;
+	font-weight: 600;
+	color: var(--fp-coral-ink);
+}

@@ -66,6 +66,16 @@ select {
 	font-family: inherit;
 }
 
+/* Shared native form-field reset (class applied by Input/Select/Textarea). */
+.ui-field {
+	outline: none;
+}
+
+.ui-field::placeholder {
+	color: var(--fp-sub-soft);
+	opacity: 1;
+}
+
 /* Number fields render like the design's plain inputs (suffix ▾, no spinners). */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {

@@ -168,7 +168,11 @@ C2/D1/D2**, иначе sky-golden зафиксирует обрезанную п
 - [E1a — Таймлайн: панель + тело (shell) + тулбар + footer](./ui-migration/E1a-timeline-panel-toolbar.md)
 - [E1b — Таймлайн: линейка + сетка + строки](./ui-migration/E1b-timeline-ruler-rows.md)
 - [E1c — Таймлайн: события + курсор + тултип](./ui-migration/E1c-timeline-events-cursor.md)
-- [F1 — Зачистка инлайн-стилей и Tailwind](./ui-migration/F1-deinline-cleanup.md)
+- [F1 — Зачистка инлайн-стилей и Tailwind](ui-migration/F1-cleanup.md)
+- [F2 — Удалить звук и пасхалку солнца](ui-migration/F2-remove-audio-and-sun-easter-egg.md)
+- [F3 — Часы на интервале, уход от rAF](ui-migration/F3-interval-clock-drop-raf.md)
+- [F4 — Де-инлайн стилей в диалогах и формах](ui-migration/F4-dialogs-deinline.md)
+- [F5 — Запрет двух модалок поверх друг друга](ui-migration/F5-no-stacked-modals.md)
 
 ## Definition of done (общий для каждого таска)
 

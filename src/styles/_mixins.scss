@@ -34,3 +34,10 @@ $font-size-base: 16px;
 @function rem($px) {
 	@return math.div(math.div($px, $px * 0 + 1), math.div($font-size-base, $font-size-base * 0 + 1)) * 1rem;
 }
+
+// Native form-field surface shared by Input / Select / Textarea.
+@mixin field-surface {
+	background: var(--fp-input-bg);
+	border: 1.5px solid var(--fp-line);
+	border-radius: 12px;
+}

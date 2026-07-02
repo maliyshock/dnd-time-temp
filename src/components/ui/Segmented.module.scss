@@ -1,0 +1,31 @@
+// Colors read from --seg-* custom properties (with the light defaults as
+// fallback) so the control re-themes on a dark surface — e.g. the timeline
+// toolbar sets them to the frosted-glass palette.
+.track {
+	display: inline-flex;
+	padding: 3px;
+	border-radius: 999px;
+	background: var(--seg-track-bg, var(--fp-chip));
+	font-family: var(--fp-font);
+}
+
+.option {
+	padding: 6px 16px;
+	border-radius: 999px;
+	font-size: 13px;
+	font-weight: 600;
+	font-family: inherit;
+	background: transparent;
+	color: var(--seg-ink, var(--fp-sub));
+}
+
+.small {
+	padding: 4px 12px;
+	font-size: 12px;
+}
+
+.selected {
+	background: var(--seg-thumb-bg, #ffffff);
+	color: var(--seg-thumb-ink, var(--fp-primary-deep));
+	box-shadow: var(--seg-thumb-shadow, 0 1px 3px rgba(40, 90, 140, 0.25));
+}
