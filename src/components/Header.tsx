@@ -1,6 +1,6 @@
 import type { JSX } from "solid-js";
 import { Icon, type IconKind } from "./ui/icons";
-import { Sound, Gear } from "./ui/header-icons";
+import { Gear } from "./ui/header-icons";
 import styles from "./Header.module.scss";
 
 const ICON_COLOR = "#FFFFFF";
@@ -9,10 +9,8 @@ export function Header(props: {
   worldName: () => string;
   dateText: () => string;
   night: () => boolean;
-  soundOn: () => boolean;
   onOpenWorlds: () => void;
   onOpenDatePicker: () => void;
-  onToggleSound: () => void;
   onOpenSettings: () => void;
 }): JSX.Element {
   const pill = (
@@ -42,15 +40,6 @@ export function Header(props: {
       </h1>
 
       <div role="toolbar" aria-label="Main actions" class={styles.actions}>
-        <button
-          type="button"
-          classList={{ [styles.button]: true, [styles.transparent]: !props.soundOn() }}
-          aria-label={`turn sound ${props.soundOn() ? "off" : "on"}`}
-          onClick={() => props.onToggleSound()}
-        >
-          <Sound />
-        </button>
-
         <button
           type="button"
           classList={{ [styles.button]: true, [styles.transparent]: true }}

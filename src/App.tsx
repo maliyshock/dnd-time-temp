@@ -11,8 +11,6 @@ import { DAY_START, skyAt, starAlphaAt } from "./lib/skymath";
 import { formatClock, formatDateLong, SEC_PER_DAY } from "./lib/calendar";
 import { getTimeByUnit } from "./lib/getTimeByUnit";
 import { StarField } from "./components/sky/StarField";
-import { setPausedEffect } from "./audio/engine";
-import { playPauseDrop, uiClick } from "./audio/sfx";
 import { applyConsent } from "./analytics";
 import { Header } from "./components/Header";
 import { ClockBlock } from "./components/ClockBlock";
@@ -142,7 +140,6 @@ export default function App() {
   const [cookieVisible, setCookieVisible] = createSignal(store.consent() === null);
   const [addMode, setAddMode] = createSignal(false);
   const [stepsVisible, setStepsVisible] = createSignal(false);
-  const [soundOn] = createSignal(false);
 
   const anyModalOpen = () =>
     eventDlg() !== null ||
@@ -155,11 +152,7 @@ export default function App() {
   // ---- time control ----
   const togglePlay = () => {
     store.toggleRunning();
-    playPauseDrop();
   };
-
-  // Audio "frozen world" effect follows the running state (§4.5.4).
-  createEffect(() => setPausedEffect(!store.running()));
 
   // Analytics consent gating (§4.7.3).
   createEffect(() => applyConsent(store.consent()));
@@ -175,21 +168,6 @@ export default function App() {
     setDateDlgOpen(false);
     if (wasRunningBeforePicker) store.play();
   };
-
-  // // ---- sound toggle (§4.5.5) ----
-  // const toggleSound = () => {
-  //   const next = !isSoundEnabled();
-  //   if (next) {
-  //     setSoundEnabled(true);
-  //     // Let the master gain ramp up first so the feedback click is audible.
-  //     setTimeout(() => uiClick(), 250);
-  //   } else {
-  //     // Click first so it rides the fade-out.
-  //     uiClick();
-  //     setSoundEnabled(false);
-  //   }
-  //   setSoundOn(next);
-  // };
 
   // ---- hotkeys (§4.6) ----
   const onKeyDown = (e: KeyboardEvent) => {
@@ -238,14 +216,9 @@ export default function App() {
         worldName={() => store.activeWorld().name}
         dateText={() => formatDateLong(nowSec())}
         night={night}
-        soundOn={soundOn}
         onOpenWorlds={() => setWorldsOpen(true)}
         onOpenDatePicker={openDateDlg}
-        onToggleSound={() => {}}
-        onOpenSettings={() => {
-          uiClick();
-          setSettingsOpen(true);
-        }}
+        onOpenSettings={() => setSettingsOpen(true)}
       />
 
       {/* First-screen body: clocks left, planet right (time-tracker layout).

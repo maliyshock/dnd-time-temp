@@ -1,13 +1,8 @@
 import { createMemo, createSignal, onCleanup, Show, type JSX } from "solid-js";
 import { calculateSunAngle, skyAt } from "../../lib/skymath";
-import { scream, sunFire } from "../../audio/sfx";
 import { SunCrownIcon, SunSpikeIcon } from "../ui/icons";
 import { Aura } from "./Aura";
 import styles from "./SunLayer.module.scss";
-
-const FACE_CLICKS = 30;
-const FACE_DURATION_MS = 5000;
-const COUNTER_RESET_MS = 2000;
 
 const toRadians = (deg: number): number => (deg * Math.PI) / 180;
 
@@ -40,32 +35,6 @@ export function SunLayer(props: {
   // On desktop the vertical elevator follows the orientation-major axis.
   const amplitude = createMemo(() => (landscape() ? cos() : sin()));
 
-  const [showFace, setShowFace] = createSignal(false);
-  let clickCount = 0;
-  let faceTimer: ReturnType<typeof setTimeout> | undefined;
-  let resetTimer: ReturnType<typeof setTimeout> | undefined;
-  onCleanup(() => {
-    clearTimeout(faceTimer);
-    clearTimeout(resetTimer);
-  });
-
-  const handleClick = () => {
-    sunFire();
-    clickCount += 1;
-    clearTimeout(resetTimer);
-    if (clickCount > FACE_CLICKS) {
-      clickCount = 0;
-      setShowFace(true);
-      scream();
-      clearTimeout(faceTimer);
-      faceTimer = setTimeout(() => setShowFace(false), FACE_DURATION_MS);
-      return;
-    }
-    resetTimer = setTimeout(() => {
-      clickCount = 0;
-    }, COUNTER_RESET_MS);
-  };
-
   return (
     <Show when={props.visible()}>
       <div
@@ -82,7 +51,7 @@ export function SunLayer(props: {
             class={styles.elevator}
             style={{ "--radiants": cos(), "--amplitude": amplitude() }}
           >
-            <div data-testid="sun-layer" class={styles.body} onMouseDown={handleClick}>
+            <div data-testid="sun-layer" class={styles.body}>
               <div class={styles.crown}>
                 <div class={styles.crownContainer}>
                   <SunSpikeIcon class={styles.crownSpikes} />
@@ -93,7 +62,7 @@ export function SunLayer(props: {
                   <SunCrownIcon class={styles.starCrown} />
                 </div>
               </div>
-              <div classList={{ [styles.yolk]: true, [styles.face]: showFace() }} />
+              <div class={styles.yolk} />
             </div>
             <Aura color={auraColor} scaleUp={10} />
           </div>

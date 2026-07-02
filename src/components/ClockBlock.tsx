@@ -1,6 +1,5 @@
 import { createMemo, For, Show, type JSX } from "solid-js";
 import { SEC_PER_HOUR, SEC_PER_MIN } from "../lib/calendar";
-import { timeBeep } from "../audio/sfx";
 import styles from "./ClockBlock.module.scss";
 
 type Segment = "hours" | "minutes" | "seconds";
@@ -132,10 +131,7 @@ export function ClockBlock(props: {
     return { hours, minutes, seconds, meridiem };
   });
 
-  const step = (deltaSec: number) => {
-    props.onStep(deltaSec);
-    timeBeep();
-  };
+  const step = (deltaSec: number) => props.onStep(deltaSec);
 
   return (
     <div class={styles.clocks} data-testid="clock-block">

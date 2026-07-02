@@ -1,7 +1,6 @@
 import { createEffect, createSignal, For, type JSX } from "solid-js";
 import { mulberry32 } from "../../lib/rng";
 import { clamp01 } from "../../lib/skymath";
-import { cloudClick } from "../../audio/sfx";
 import styles from "./Clouds.module.scss";
 import cloud0 from "../../assets/clouds/cloud_0/default.png";
 import cloud1 from "../../assets/clouds/cloud_1/default.png";
@@ -72,7 +71,6 @@ function CloudSprite(props: { cloud: Cloud; animSec: () => number }): JSX.Elemen
           alt="cloud"
           draggable={false}
           decoding="async"
-          onMouseDown={() => cloudClick()}
         />
       </div>
     </div>
