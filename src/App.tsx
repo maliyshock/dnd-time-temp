@@ -3,7 +3,7 @@
 // sky band (flex) / timeline 470, with the day-cycle gradient on the root so
 // the translucent header blends over it (as in the design mocks).
 
-import { createEffect, createMemo, createSignal, onCleanup, onMount, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, onCleanup, onMount, Show, untrack } from "solid-js";
 import { createAppStore, secOf } from "./state/store";
 import { createTicker } from "./state/ticker";
 import { uid } from "./state/persistence";
@@ -45,12 +45,18 @@ interface TrackDlgState {
 
 export default function App() {
   const store = createAppStore();
-  const ticker = createTicker(() => store.running());
+  const ticker = createTicker();
   onCleanup(() => ticker.dispose());
 
   const nowSec = createMemo(() => store.currentSecAt(ticker.nowMs()));
-  const hourOfDay = () => (nowSec() % 86400) / 3600;
-  const night = createMemo(() => starAlphaAt(hourOfDay()) > 0.5);
+  // Sky, sun and stars only need ~1-minute colour resolution (the reference's
+  // generateColors builds a per-minute map), so they key off the in-game minute
+  // instead of the raw second. This is what lets the full-screen gradient repaint
+  // on minute changes rather than every tick.
+  const gameMinute = createMemo(() => Math.floor(nowSec() / 60));
+  const minuteHour = () => ((gameMinute() * 60) % 86400) / 3600;
+  const minuteSec = createMemo(() => gameMinute() * 60);
+  const night = createMemo(() => starAlphaAt(minuteHour()) > 0.5);
 
   interface SkyColors {
     top: number[];
@@ -58,48 +64,57 @@ export default function App() {
     ang: number;
   }
   const skyTarget = createMemo<SkyColors>(() => {
-    const s = skyAt(hourOfDay());
+    const s = skyAt(minuteHour());
     const rgb = (c: string) => c.match(/\d+/g)!.map(Number);
-    return { top: rgb(s.top), bot: rgb(s.bot), ang: s.ang };
+    // Quantise the angle too: at rest the gradient string must be stable, not
+    // jitter on sub-degree deltas.
+    return { top: rgb(s.top), bot: rgb(s.bot), ang: Math.round(s.ang) };
   });
 
-  // Cross-fade the sky toward the target colour, easing over ~2s like
-  // time-tracker's Background motion transition. Crucially it eases on EVERY
-  // change, however small: the previous absolute settle threshold snapped small
-  // deltas instantly, so scrubbing within the calm evening/night showed no
-  // transition at all. Ticked every frame (even while paused) via nowMs.
-  const TAU = 0.6;
+  // The gradient can't be CSS-transitioned, so on each minute change tween it in
+  // JS over ~2s (like time-tracker's Background motion transition) and then idle.
+  // The rAF here is transient — it self-terminates when the tween completes, so
+  // there is no per-frame repaint between minutes. Under reduced motion the sky
+  // snaps instead of tweening.
+  const TWEEN_MS = 2000;
+  const reducedMotion =
+    typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const [displaySky, setDisplaySky] = createSignal<SkyColors>(skyTarget());
   {
-    let disp = skyTarget();
-    let lastMs = performance.now();
+    let from = skyTarget();
+    let to = from;
+    let startMs = 0;
+    let raf: number | null = null;
+    const frame = (now: number): void => {
+      const k = Math.min(1, (now - startMs) / TWEEN_MS);
+      const ease = 1 - Math.pow(1 - k, 3);
+      const lerp = (a: number[], b: number[]) => a.map((v, i) => v + (b[i] - v) * ease);
+      setDisplaySky({
+        top: lerp(from.top, to.top),
+        bot: lerp(from.bot, to.bot),
+        ang: from.ang + (to.ang - from.ang) * ease,
+      });
+      raf = k < 1 ? requestAnimationFrame(frame) : null;
+    };
+    let first = true;
     createEffect(() => {
-      ticker.nowMs();
-      const tgt = skyTarget();
-      const now = performance.now();
-      const dt = Math.min((now - lastMs) / 1000, 0.1);
-      lastMs = now;
-      // Idle only once essentially arrived, so a tiny epsilon still lets slow
-      // night changes animate rather than snap.
-      const arrived =
-        Math.abs(disp.ang - tgt.ang) < 0.01 &&
-        disp.top.every((v, i) => Math.abs(v - tgt.top[i]) < 0.02) &&
-        disp.bot.every((v, i) => Math.abs(v - tgt.bot[i]) < 0.02);
-      if (arrived) {
-        if (disp !== tgt) {
-          disp = tgt;
-          setDisplaySky(tgt);
-        }
+      const target = skyTarget();
+      if (first) {
+        first = false;
+        setDisplaySky(target);
         return;
       }
-      const k = 1 - Math.exp(-dt / TAU);
-      const ease = (a: number[], b: number[]) => a.map((v, i) => v + (b[i] - v) * k);
-      disp = {
-        top: ease(disp.top, tgt.top),
-        bot: ease(disp.bot, tgt.bot),
-        ang: disp.ang + (tgt.ang - disp.ang) * k,
-      };
-      setDisplaySky(disp);
+      if (reducedMotion) {
+        setDisplaySky(target);
+        return;
+      }
+      from = untrack(displaySky);
+      to = target;
+      startMs = performance.now();
+      if (raf == null) raf = requestAnimationFrame(frame);
+    });
+    onCleanup(() => {
+      if (raf != null) cancelAnimationFrame(raf);
     });
   }
 
@@ -109,7 +124,7 @@ export default function App() {
     return `linear-gradient(${d.ang}deg, ${rgb(d.top)} 0%, ${rgb(d.bot)} 100%)`;
   });
 
-  const starAlpha = createMemo(() => starAlphaAt(hourOfDay()));
+  const starAlpha = createMemo(() => starAlphaAt(minuteHour()));
   // In-game day index with a 06:00 (DAY_START) boundary: it ticks over during
   // daytime when stars are hidden, serving as the field regeneration key.
   const starsDay = createMemo(() =>
@@ -236,8 +251,7 @@ export default function App() {
         </section>
         <section class={styles.worldContainer}>
           <Sky
-            gameSec={nowSec}
-            animSec={ticker.animSec}
+            gameSec={minuteSec}
             running={() => store.running()}
             showSun={() => store.settings.showSun}
             onTogglePlay={togglePlay}

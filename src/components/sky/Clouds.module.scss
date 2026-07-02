@@ -34,6 +34,7 @@
 .cloud {
   position: relative;
   text-align: center;
+  transition: opacity 2s ease;
   animation-name: lift;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
@@ -50,6 +51,17 @@
   &:active {
     transform: scale(0.95);
     opacity: 0.9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit,
+  .cloud {
+    animation: none;
+  }
+
+  .cloud {
+    transition: none;
   }
 }
 

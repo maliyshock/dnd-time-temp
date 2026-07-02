@@ -1,6 +1,5 @@
-import { createEffect, createSignal, For, type JSX } from "solid-js";
+import { createEffect, createSignal, For, onCleanup, type JSX } from "solid-js";
 import { mulberry32 } from "../../lib/rng";
-import { clamp01 } from "../../lib/skymath";
 import styles from "./Clouds.module.scss";
 import cloud0 from "../../assets/clouds/cloud_0/default.png";
 import cloud1 from "../../assets/clouds/cloud_1/default.png";
@@ -12,6 +11,7 @@ import cloud6 from "../../assets/clouds/cloud_6/default.png";
 import cloud7 from "../../assets/clouds/cloud_7/default.png";
 
 const TARGET_ALIVE = 5;
+const FADE_MS = 2000;
 
 const CLOUD_SRCS = [cloud0, cloud1, cloud2, cloud3, cloud4, cloud5, cloud6, cloud7];
 
@@ -20,38 +20,40 @@ const CLOUD_BASE_WIDTHS = [185, 160, 61, 143, 186, 257, 228, 154];
 
 interface Cloud {
   id: number;
-  born: number;
-  life: number;
   variant: number;
   startAngle: number;
   isBefore: boolean;
   rotationSpeed: number;
   width: number;
+  lifeMs: number;
+  initial: boolean;
 }
 
-function spawnCloud(rng: () => number, animSec: number, id: number): Cloud {
+function buildCloud(rng: () => number, id: number, initial: boolean): Cloud {
   const variant = Math.floor(rng() * CLOUD_SRCS.length);
   return {
     id,
-    born: animSec,
-    life: 20 + rng() * 70,
     variant,
     startAngle: Math.round((rng() * 360) / 10) * 10,
     isBefore: rng() < 0.5,
     rotationSpeed: 90 + rng() * 110,
     width: Math.round(CLOUD_BASE_WIDTHS[variant] * (0.85 + rng() * 0.3)),
+    lifeMs: (20 + rng() * 70) * 1000,
+    initial,
   };
 }
 
-function cloudOpacity(cloud: Cloud, animSec: number): number {
-  const age = animSec - cloud.born;
-  const fadeIn = clamp01(age / 2);
-  const fadeOut = clamp01((cloud.life + 2 - age) / 2);
-  return Math.min(fadeIn, fadeOut);
-}
-
-function CloudSprite(props: { cloud: Cloud; animSec: () => number }): JSX.Element {
-  const cloud = props.cloud; // static per sprite — safe to capture
+// Pre-populated clouds start already faded in; respawns fade in via CSS. The
+// timer that flips this must run a tick after insertion so the 0→1 opacity
+// transition actually plays.
+function CloudSprite(props: { cloud: Cloud; fading: () => boolean }): JSX.Element {
+  const cloud = props.cloud;
+  const [shown, setShown] = createSignal(cloud.initial);
+  if (!cloud.initial) {
+    const id = setTimeout(() => setShown(true), 20);
+    onCleanup(() => clearTimeout(id));
+  }
+  const opacity = () => (props.fading() || !shown() ? 0 : 1);
   return (
     <div
       class={`${styles.orbit} ${styles[`orbit--start-${cloud.startAngle}`]}`}
@@ -59,10 +61,7 @@ function CloudSprite(props: { cloud: Cloud; animSec: () => number }): JSX.Elemen
     >
       <div
         class={styles.cloud}
-        style={{
-          opacity: String(cloudOpacity(cloud, props.animSec())),
-          "animation-duration": `${cloud.rotationSpeed / 2}s`,
-        }}
+        style={{ opacity: String(opacity()), "animation-duration": `${cloud.rotationSpeed / 2}s` }}
       >
         <img
           class={styles.cloudImage}
@@ -78,53 +77,90 @@ function CloudSprite(props: { cloud: Cloud; animSec: () => number }): JSX.Elemen
 }
 
 export function Clouds(props: {
-  animSec: () => number;
-  gameSec: () => number;
-  cx: () => number;
-  cy: () => number;
-  planetSize: () => number;
+  running: () => boolean;
   zBehind: number;
   zFront: number;
 }): JSX.Element {
   const rng = mulberry32(Date.now() % 100000);
   let nextId = 0;
-  let nextSpawn = 0;
+  const [clouds, setClouds] = createSignal<Cloud[]>([]);
+  const [fading, setFading] = createSignal<Set<number>>(new Set());
 
-  // Pre-populate ~5 clouds already faded in and scattered along their orbits so
-  // the sky isn't empty on first paint, even while paused.
-  const initial: Cloud[] = [];
-  {
-    const a = props.animSec();
-    for (let i = 0; i < TARGET_ALIVE; i++) {
-      const cloud = spawnCloud(rng, a, nextId++);
-      cloud.born = a - 2 - rng() * 30;
-      cloud.life = a - cloud.born + 20 + rng() * 70; // guarantee remaining lifetime
-      initial.push(cloud);
-    }
+  // Pause-safe timers (reference useTimer): each pending timeout tracks its
+  // remaining real time; one effect arms them while the world runs and freezes
+  // them on pause, so cloud lifecycles need no per-frame clock and never advance
+  // while paused.
+  interface PTimer {
+    cb: () => void;
+    remaining: number;
+    startedAt: number;
+    handle: ReturnType<typeof setTimeout> | null;
   }
-  const [clouds, setClouds] = createSignal<Cloud[]>(initial);
-
-  // Lifecycle: cull dead clouds, respawn after a 5–15 s delay. animSec is frozen
-  // on pause, so this effect simply stops re-running.
+  const timers = new Set<PTimer>();
+  const arm = (t: PTimer): void => {
+    t.startedAt = Date.now();
+    t.handle = setTimeout(() => {
+      t.handle = null;
+      timers.delete(t);
+      t.cb();
+    }, t.remaining);
+  };
+  const schedule = (delayMs: number, cb: () => void): void => {
+    const t: PTimer = { cb, remaining: Math.max(0, delayMs), startedAt: 0, handle: null };
+    timers.add(t);
+    if (props.running()) arm(t);
+  };
   createEffect(() => {
-    const a = props.animSec();
-    const prev = clouds();
-    const alive = prev.filter((cloud) => a - cloud.born <= cloud.life + 2);
-    let changed = alive.length !== prev.length;
-    if (alive.length < TARGET_ALIVE && a >= nextSpawn) {
-      alive.push(spawnCloud(rng, a, nextId++));
-      nextSpawn = a + 5 + rng() * 10;
-      changed = true;
+    const run = props.running();
+    for (const t of timers) {
+      if (run && t.handle == null) {
+        arm(t);
+      } else if (!run && t.handle != null) {
+        clearTimeout(t.handle);
+        t.handle = null;
+        t.remaining = Math.max(0, t.remaining - (Date.now() - t.startedAt));
+      }
     }
-    if (changed) setClouds(alive);
+  });
+  onCleanup(() => {
+    for (const t of timers) if (t.handle != null) clearTimeout(t.handle);
   });
 
-  const behind = () => clouds().filter((cloud) => cloud.isBefore);
-  const front = () => clouds().filter((cloud) => !cloud.isBefore);
+  const setFadeFlag = (id: number, on: boolean): void => {
+    setFading((s) => {
+      const next = new Set(s);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
+
+  const spawn = (initial: boolean): void => {
+    const cloud = buildCloud(rng, nextId++, initial);
+    setClouds((cs) => [...cs, cloud]);
+    schedule(cloud.lifeMs - FADE_MS, () => setFadeFlag(cloud.id, true));
+    schedule(cloud.lifeMs, () => {
+      setClouds((cs) => cs.filter((c) => c.id !== cloud.id));
+      setFadeFlag(cloud.id, false);
+      scheduleRespawn();
+    });
+  };
+  const scheduleRespawn = (): void => {
+    schedule(5000 + rng() * 10000, () => {
+      if (clouds().length < TARGET_ALIVE) spawn(false);
+    });
+  };
+
+  for (let i = 0; i < TARGET_ALIVE; i++) spawn(true);
+
+  const behind = () => clouds().filter((c) => c.isBefore);
+  const front = () => clouds().filter((c) => !c.isBefore);
 
   const group = (list: () => Cloud[], z: number): JSX.Element => (
     <div class={styles.layer} style={{ "z-index": String(z) }}>
-      <For each={list()}>{(cloud) => <CloudSprite cloud={cloud} animSec={props.animSec} />}</For>
+      <For each={list()}>
+        {(cloud) => <CloudSprite cloud={cloud} fading={() => fading().has(cloud.id)} />}
+      </For>
     </div>
   );
 
