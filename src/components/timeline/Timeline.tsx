@@ -26,10 +26,9 @@ import type { TimeElement, TimeFormat, Track, TrackLabelMode } from "../../state
 import {
   SEC_PER_DAY,
   SEC_PER_HOUR,
-  formatClock,
   formatClockShort,
   formatDateLong,
-  formatDateShort,
+  formatDateMedium,
 } from "../../lib/calendar";
 import { FP } from "../../styles/tokens";
 import { Icon, type IconKind } from "../ui/icons";
@@ -269,9 +268,6 @@ export function Timeline(props: TimelineProps): JSX.Element {
 
   const cursorX = () => xOf(props.nowSec());
   const pastW = () => Math.min(cursorX(), chartW());
-  const chipText = () =>
-    formatClock(props.nowSec(), props.timeFormat()) +
-    (props.cursorShowsDate() ? ` · ${formatDateShort(props.nowSec())}` : "");
 
   const trackIndexOf = createMemo<Map<string, number>>(() => {
     const m = new Map<string, number>();
@@ -453,6 +449,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
                       tracks={props.tracks}
                       xOf={xOf}
                       pxPerHour={pxPerHour}
+                      chartW={chartW}
                       nowSec={props.nowSec}
                       timeFormat={props.timeFormat}
                       addMode={props.addMode}
@@ -485,46 +482,31 @@ export function Timeline(props: TimelineProps): JSX.Element {
             </Show>
           </div>
 
-          {/* now-cursor spanning ruler + chart (§4.3.5) */}
+          {/* now-cursor (time-tracker Cursor): chip on the date rail with a
+              downward diamond at its foot; the accent line drops from the rail
+              into the chart and never rises into the ruler above. */}
           <Show when={cursorX() >= 0 && cursorX() <= chartW()}>
-            <div
-              style={{
-                position: "absolute",
-                left: `${cursorX()}px`,
-                top: "0",
-                bottom: "0",
-                width: "2px",
-                background: FP.coral,
-                "z-index": "3",
-                "pointer-events": "none",
-              }}
-            >
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  props.onToggleCursorDate();
-                }}
-                style={{
-                  position: "absolute",
-                  top: "2px",
-                  left: "6px",
-                  "white-space": "nowrap",
-                  "font-size": "11.5px",
-                  "font-weight": "700",
-                  "font-family": FP.font,
-                  "font-variant-numeric": "tabular-nums",
-                  background: FP.coral,
-                  color: "#FFFFFF",
-                  border: "none",
-                  padding: "3px 8px",
-                  "border-radius": "999px",
-                  cursor: "pointer",
-                  "pointer-events": "auto",
-                }}
-              >
-                {chipText()}
-              </button>
+            <div class={styles.cursor} style={{ left: `${cursorX()}px` }}>
+              <span class={styles.cursorLine} aria-hidden="true" />
+              <span class={styles.cursorDiamond} aria-hidden="true" />
+              <div class={styles.cursorBody}>
+                <span class={styles.cursorTail} aria-hidden="true" />
+                <button
+                  type="button"
+                  class={styles.cursorChip}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    props.onToggleCursorDate();
+                  }}
+                >
+                  <Show when={props.cursorShowsDate()}>
+                    <span>{formatDateMedium(props.nowSec())},&nbsp;</span>
+                  </Show>
+                  <span class={styles.cursorTime}>
+                    {formatClockShort(props.nowSec(), props.timeFormat())}
+                  </span>
+                </button>
+              </div>
             </div>
           </Show>
 

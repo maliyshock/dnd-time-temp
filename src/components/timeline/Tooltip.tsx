@@ -1,25 +1,46 @@
-// Event hover tooltip — ported from EventTooltip (design/project/final-ui.jsx:517-545).
-// Ink card with title / description / time range and a diamond tail, positioned
-// absolutely within the chart, above the bar (or below when the bar sits in the
-// top track row). Pointer-events are disabled: the tooltip is display-only.
-
-import { Show, type JSX } from "solid-js";
+import { onMount, Show, createSignal, type JSX } from "solid-js";
 import type { TimeElement, TimeFormat } from "../../state/types";
 import { formatClockShort, formatDuration } from "../../lib/calendar";
-import { FP } from "../../styles/tokens";
+import styles from "./Tooltip.module.scss";
+
+const EDGE_PAD = 8;
+const TAIL_INSET = 14;
 
 export interface TooltipProps {
   event: TimeElement;
   timeFormat: () => TimeFormat;
-  /** Anchor x within the chart (left edge of the card). */
-  x: () => number;
-  /** Anchor y within the chart: bar top for "above", bar bottom for "below". */
-  y: () => number;
+  /** Bar left / width in chart coords — the card centers on the bar. */
+  barX: () => number;
+  barW: () => number;
+  /** Bar top / bottom in chart coords — the anchor for above/below placement. */
+  barTop: () => number;
+  barBottom: () => number;
+  /** Chart width — the card is clamped to stay inside [0, chartW]. */
+  chartW: () => number;
   placement: () => "above" | "below";
 }
 
 export function Tooltip(props: TooltipProps): JSX.Element {
+  let cardEl: HTMLDivElement | undefined;
+  const [cardW, setCardW] = createSignal(0);
+
+  onMount(() => {
+    if (cardEl !== undefined) setCardW(cardEl.offsetWidth);
+  });
+
   const above = () => props.placement() === "above";
+  const barCenter = () => props.barX() + props.barW() / 2;
+
+  // Center the card on the bar, then clamp so a narrow bar near an edge never
+  // pushes it out of the chart; the diamond keeps pointing at the bar center.
+  const left = () => {
+    const width = cardW();
+    const maxLeft = Math.max(EDGE_PAD, props.chartW() - width - EDGE_PAD);
+    return Math.min(Math.max(barCenter() - width / 2, EDGE_PAD), maxLeft);
+  };
+  const tailLeft = () =>
+    Math.min(Math.max(barCenter() - left(), TAIL_INSET), Math.max(TAIL_INSET, cardW() - TAIL_INSET));
+
   const range = () =>
     `${formatClockShort(props.event.startSec, props.timeFormat())} → ${formatClockShort(
       props.event.startSec + props.event.durSec,
@@ -28,67 +49,26 @@ export function Tooltip(props: TooltipProps): JSX.Element {
 
   return (
     <div
+      ref={cardEl}
+      class={styles.card}
+      classList={{
+        [styles.above]: above(),
+        [styles.below]: !above(),
+        [styles.ready]: cardW() > 0,
+      }}
       style={{
-        position: "absolute",
-        left: `${props.x()}px`,
-        top: `${props.y()}px`,
-        width: "0px",
-        height: "0px",
-        "z-index": "6",
-        "pointer-events": "none",
+        left: `${left()}px`,
+        top: `${above() ? props.barTop() - 9 : props.barBottom() + 9}px`,
+        "--ev-bg": `var(--ev-${props.event.color}-bg)`,
+        "--ev-text": `var(--ev-${props.event.color}-text)`,
       }}
     >
-      <div
-        style={{
-          position: "absolute",
-          left: "0px",
-          ...(above() ? { bottom: "9px" } : { top: "9px" }),
-          width: "max-content",
-          "max-width": "250px",
-          background: FP.ink,
-          "border-radius": "14px",
-          padding: "10px 13px",
-          color: "#FFFFFF",
-          "font-family": FP.font,
-        }}
-      >
-        <div style={{ "font-size": "12.5px", "font-weight": "600" }}>{props.event.title}</div>
-        <Show when={props.event.description !== ""}>
-          <div
-            style={{
-              "font-size": "11.5px",
-              "line-height": "1.45",
-              opacity: "0.85",
-              "margin-top": "3px",
-            }}
-          >
-            {props.event.description}
-          </div>
-        </Show>
-        <div
-          style={{
-            "font-size": "10.5px",
-            opacity: "0.65",
-            "margin-top": "5px",
-            "font-variant-numeric": "tabular-nums",
-          }}
-        >
-          {range()}
-        </div>
-        {/* diamond tail */}
-        <div
-          style={{
-            position: "absolute",
-            left: "24px",
-            ...(above() ? { bottom: "-5px" } : { top: "-5px" }),
-            width: "10px",
-            height: "10px",
-            background: FP.ink,
-            transform: "rotate(45deg)",
-            "border-radius": "2px",
-          }}
-        />
-      </div>
+      <div class={styles.title}>{props.event.title}</div>
+      <Show when={props.event.description !== ""}>
+        <div class={styles.desc}>{props.event.description}</div>
+      </Show>
+      <div class={styles.range}>{range()}</div>
+      <div class={styles.tail} style={{ left: `${tailLeft() - 5}px` }} />
     </div>
   );
 }

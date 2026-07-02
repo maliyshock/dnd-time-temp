@@ -207,6 +207,9 @@
 	align-items: center;
 	gap: 16px;
 	white-space: nowrap;
+	// Neutral sans (time-tracker rail uses the default body font, not the rounded
+	// display font shared by the ruler/track labels).
+	font-family: "Inter", system-ui, sans-serif;
 	font-size: 16px;
 	font-weight: 400;
 	color: var(--tl-text);
@@ -220,6 +223,104 @@
 		border-radius: 2px;
 		background-color: var(--tl-line);
 	}
+}
+
+// ---- now-cursor (time-tracker Cursor): accent line + chip on the date rail ----
+
+// Zero-width anchor placed at the "now" x; children position against it.
+.cursor {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 0;
+	z-index: 3;
+	pointer-events: none;
+}
+
+// Chip wrapper (time-tracker .cursor__body): shrinks to the chip so the tail can
+// anchor to the chip's width. Right edge sits 60px past the line, so the line
+// emerges from the chip's right portion.
+.cursorBody {
+	position: absolute;
+	right: -60px;
+	top: var(--ruler-h);
+	height: var(--rail-h);
+	display: flex;
+	align-items: center;
+}
+
+// Gradient "comet" tail (time-tracker .cursor__body:after): its bright end sits
+// near the chip's left (right: 85% of the chip width) and streams left, so most
+// of the fade shows to the left of the chip rather than hiding under it.
+.cursorTail {
+	position: absolute;
+	right: 85%;
+	top: 0;
+	height: 100%;
+	width: 480px;
+	z-index: 1;
+	background: linear-gradient(
+		270deg,
+		var(--tl-accent) 0.05%,
+		var(--tl-accent) 12.55%,
+		rgba(0, 110, 211, 0) 46.72%
+	);
+	pointer-events: none;
+}
+
+// Accent line: drops from the date-rail top into the chart. It deliberately
+// starts at the rail (not the ruler above) — the chip covers its top, so it
+// reads as hanging from the chip.
+.cursorLine {
+	position: absolute;
+	left: -1px;
+	top: var(--ruler-h);
+	bottom: 0;
+	width: 2px;
+	background-color: var(--tl-accent);
+}
+
+// Diamond centered on the line at the rail's bottom; the chip (painted after it)
+// hides its upper half, leaving a downward point at the chip's foot.
+.cursorDiamond {
+	position: absolute;
+	left: 0;
+	top: calc(var(--ruler-h) + var(--rail-h));
+	width: 8px;
+	height: 8px;
+	border-radius: 1px;
+	background-color: var(--tl-accent);
+	transform: translate(-50%, -50%) rotate(45deg);
+}
+
+// Clickable chip on the date-rail band; its right edge sits just past the line
+// (time-tracker: label right-aligned in a 60px box anchored at the line) so the
+// line/diamond emerge from the chip's right portion. Click toggles the date.
+.cursorChip {
+	position: relative;
+	z-index: 10;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 116px;
+	height: var(--rail-h);
+	padding: 0 14px;
+	border: none;
+	border-radius: 999px;
+	background-color: var(--tl-accent);
+	color: var(--tl-text);
+	white-space: nowrap;
+	font-family: "Inter", system-ui, sans-serif;
+	font-size: 14px;
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+	pointer-events: auto;
+	cursor: pointer;
+}
+
+// Time reads in the display font (time-tracker font-dyna span).
+.cursorTime {
+	font-family: var(--font-display);
 }
 
 .addHint {

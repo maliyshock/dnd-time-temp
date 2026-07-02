@@ -1,0 +1,65 @@
+// Event hover tooltip (time-tracker parity). Colours inherit the event swatch
+// via --ev-bg / --ev-text (set per-instance in Tooltip.tsx); position/size are
+// dynamic and stay inline. The card is clamped inside the chart so narrow bars
+// near an edge never push it out of view.
+
+.card {
+	position: absolute;
+	z-index: 6;
+	width: max-content;
+	max-width: 250px;
+	padding: 10px 13px;
+	border-radius: 14px;
+	background: var(--ev-bg);
+	color: var(--ev-text);
+	font-family: var(--fp-font);
+	text-align: left;
+	pointer-events: none;
+	opacity: 0;
+}
+
+// Revealed only once measured, so the one-frame reposition after measuring the
+// card width is not visible.
+.ready {
+	opacity: 1;
+}
+
+.above {
+	transform: translateY(-100%);
+}
+
+.title {
+	font-size: 12.5px;
+	font-weight: 600;
+}
+
+.desc {
+	margin-top: 3px;
+	font-size: 11.5px;
+	line-height: 1.45;
+	opacity: 0.85;
+}
+
+.range {
+	margin-top: 5px;
+	font-size: 10.5px;
+	opacity: 0.65;
+	font-variant-numeric: tabular-nums;
+}
+
+.tail {
+	position: absolute;
+	width: 10px;
+	height: 10px;
+	background: var(--ev-bg);
+	border-radius: 2px;
+	transform: rotate(45deg);
+}
+
+.above .tail {
+	bottom: -5px;
+}
+
+.below .tail {
+	top: -5px;
+}

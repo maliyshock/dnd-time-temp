@@ -42,6 +42,8 @@ export interface EventBarProps {
   tracks: () => Track[];
   xOf: (sec: number) => number;
   pxPerHour: () => number;
+  /** Chart width — passed through to the tooltip so it can clamp itself. */
+  chartW: () => number;
   nowSec: () => number;
   timeFormat: () => TimeFormat;
   /** While add mode is on, bars ignore the pointer so chart clicks pass through. */
@@ -245,8 +247,11 @@ export function EventBar(props: EventBarProps): JSX.Element {
         <Tooltip
           event={props.event}
           timeFormat={props.timeFormat}
-          x={() => x() + 16}
-          y={() => (props.trackIndex() === 0 ? top() + BAR_H : top())}
+          barX={x}
+          barW={w}
+          barTop={top}
+          barBottom={() => top() + BAR_H}
+          chartW={props.chartW}
           placement={() => (props.trackIndex() === 0 ? "below" : "above")}
         />
       </Show>
