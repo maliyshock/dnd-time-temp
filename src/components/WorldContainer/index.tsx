@@ -6,9 +6,8 @@ import { Clouds } from "./Clouds";
 import { Aura } from "./Aura";
 import styles from "./Sky.module.scss";
 
-// TODO: rename it to PlanetContainer
-// replace magic numbers with
-export function Sky(props: {
+// TODO: replace magic numbers with verbose constants
+export function WorldContainer(props: {
   gameSec: () => number;
   running: () => boolean;
   showSun: () => boolean;

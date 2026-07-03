@@ -22,8 +22,8 @@
   и в самом баре [`EventBar.tsx` (~75)](../../src/components/timeline/EventBar.tsx).
   → хелпер `barWidth(durSec, pxPerHour)` в `geometry.ts`.
 - Строка `(gameSec() % 86400) / 3600` (час дня) повторяется в
-  [`Sky.tsx` (~15)](../../src/components/sky/Sky.tsx),
-  [`SunLayer.tsx` (~29)](../../src/components/sky/SunLayer.tsx) и вариантом в
+  [`Sky.tsx` (~15)](../../src/components/WorldContainer/index.tsx),
+  [`SunLayer.tsx` (~29)](../../src/components/WorldContainer/SunLayer.tsx) и вариантом в
   [`App.tsx` (~47)](../../src/App.tsx). → хелпер `hourOfDay(sec)` (в
   `lib/calendar.ts` или `skymath.ts`).
 
@@ -36,15 +36,15 @@
   - порог «прыжка» времени `< 60` — [`Timeline.tsx` (~176)](../../src/components/timeline/Timeline.tsx);
   - снап ghost-курсора `300` (5 мин) — [`Timeline.tsx` (~223)](../../src/components/timeline/Timeline.tsx);
   - показ заголовка бара `w() > 64` — [`EventBar.tsx` (~78)](../../src/components/timeline/EventBar.tsx);
-  - обрезка sweep солнца `angle <= 20 || angle >= 330` — [`SunLayer.tsx` (~46)](../../src/components/sky/SunLayer.tsx).
+  - обрезка sweep солнца `angle <= 20 || angle >= 330` — [`SunLayer.tsx` (~46)](../../src/components/WorldContainer/SunLayer.tsx).
 
 ### Лишние пересчёты
 - `starAlphaAt(minuteHour())` считается дважды за игровую минуту:
   [`App.tsx` (~49)](../../src/App.tsx) (`night`) и [`App.tsx` (~117)](../../src/App.tsx)
   (`starAlpha`). `night` вывести из мемо: `() => starAlpha() > NIGHT_ALPHA`.
 - `skyAt(hourOfDay())` считается в трёх компонентах независимо:
-  [`Sky.tsx` (~16)](../../src/components/sky/Sky.tsx),
-  [`SunLayer.tsx` (~30)](../../src/components/sky/SunLayer.tsx),
+  [`Sky.tsx` (~16)](../../src/components/WorldContainer/index.tsx),
+  [`SunLayer.tsx` (~30)](../../src/components/WorldContainer/SunLayer.tsx),
   [`App.tsx` (~57)](../../src/App.tsx). Мемоизировано (пересчёт раз в минуту), но это
   одна и та же работа — по возможности поднять цвет неба в один источник и передать
   вниз пропом.

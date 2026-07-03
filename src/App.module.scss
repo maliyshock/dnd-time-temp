@@ -7,14 +7,6 @@
 	background: var(--sky-gradient);
 }
 
-// Full-screen star layer: above the gradient, below all content.
-.starLayer {
-	position: absolute;
-	inset: 0;
-	z-index: -1;
-	pointer-events: none;
-}
-
 $tablet-landscape: 900px;
 
 // First-screen body: clocks above planet on phones, side by side (50/50) from
