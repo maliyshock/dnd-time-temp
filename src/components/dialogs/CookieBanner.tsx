@@ -51,7 +51,7 @@ const AFTERMATH: Record<"accepted" | "declined", string> = {
 };
 
 export function CookieBanner(props: {
-  onChoice: (c: "accepted" | "declined") => void;
+  onChoice: (choice: "accepted" | "declined") => void;
   onDismiss: () => void;
 }): JSX.Element {
   const variant = VARIANTS[Math.floor(Math.random() * VARIANTS.length)];
@@ -66,9 +66,9 @@ export function CookieBanner(props: {
   };
   onCleanup(clearDismiss);
 
-  const choose = (c: "accepted" | "declined") => {
-    props.onChoice(c);
-    setChoice(c);
+  const choose = (nextChoice: "accepted" | "declined") => {
+    props.onChoice(nextChoice);
+    setChoice(nextChoice);
     dismissTimer = window.setTimeout(() => props.onDismiss(), 4000);
   };
   const closeNow = () => {

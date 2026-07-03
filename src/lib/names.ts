@@ -45,13 +45,13 @@ const SECOND_WORDS = [
   "Fen",
 ] as const;
 
-function pick<T>(arr: readonly T[], rand: () => number): T {
-  return arr[Math.min(arr.length - 1, Math.floor(rand() * arr.length))];
+function pick<T>(items: readonly T[], random: () => number): T {
+  return items[Math.min(items.length - 1, Math.floor(random() * items.length))];
 }
 
-export function randomWorldName(rand: () => number = Math.random): string {
-  const prefix = pick(PREFIXES, rand);
+export function randomWorldName(random: () => number = Math.random): string {
+  const prefix = pick(PREFIXES, random);
   // Mostly fused single words ("Tumblewick"), sometimes two words ("Umbra Sigil").
-  if (rand() < 0.7) return prefix + pick(SUFFIXES, rand);
-  return `${prefix} ${pick(SECOND_WORDS, rand)}`;
+  if (random() < 0.7) return prefix + pick(SUFFIXES, random);
+  return `${prefix} ${pick(SECOND_WORDS, random)}`;
 }

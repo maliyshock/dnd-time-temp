@@ -101,7 +101,7 @@ export interface TimelineProps {
   addMode: () => boolean;
   onSetAddMode: (on: boolean) => void;
   onEventClick: (id: string) => void; // click without drag → edit dialog
-  onEventChange: (e: TimeElement) => void; // commit after drag move/resize/track transfer
+  onEventChange: (event: TimeElement) => void; // commit after drag move/resize/track transfer
   onAddAt: (trackId: string, startSec: number) => void; // add-mode placement click
   onTrackClick: (id: string) => void; // click on a track label → edit dialog
   onAddTrack: () => void; // "+" under the track labels → create dialog
@@ -153,13 +153,13 @@ export function Timeline(props: TimelineProps): JSX.Element {
   const centerOnNow = (): void => {
     cancelCenter();
     const from = viewStartSec();
-    const t0 = performance.now();
-    const step = (t: number): void => {
-      const k = Math.min(1, (t - t0) / CENTER_MS);
-      const ease = 1 - Math.pow(1 - k, 3);
+    const startMs = performance.now();
+    const step = (now: number): void => {
+      const progress = Math.min(1, (now - startMs) / CENTER_MS);
+      const ease = 1 - Math.pow(1 - progress, 3);
       const target = Math.max(0, props.nowSec() - (chartW() / 2 / pxPerHour()) * SEC_PER_HOUR);
       setViewStartSec(Math.max(0, from + (target - from) * ease));
-      centerRaf = k < 1 ? requestAnimationFrame(step) : 0;
+      centerRaf = progress < 1 ? requestAnimationFrame(step) : 0;
     };
     centerRaf = requestAnimationFrame(step);
   };
@@ -181,24 +181,24 @@ export function Timeline(props: TimelineProps): JSX.Element {
   // ---- panel measurement + wheel pan (passive: false) ----
 
   onMount(() => {
-    const el = panelEl;
-    if (el === undefined) return;
-    setPanelW(el.offsetWidth);
+    const panel = panelEl;
+    if (panel === undefined) return;
+    setPanelW(panel.offsetWidth);
     // Center "now" once the real width is known (fixed hour width → the seed
     // view start would otherwise leave "now" off-screen).
     setViewStartSec(Math.max(0, props.nowSec() - (chartW() / 2 / pxPerHour()) * SEC_PER_HOUR));
-    const ro = new ResizeObserver(() => setPanelW(el.offsetWidth));
-    ro.observe(el);
-    onCleanup(() => ro.disconnect());
+    const resizeObserver = new ResizeObserver(() => setPanelW(panel.offsetWidth));
+    resizeObserver.observe(panel);
+    onCleanup(() => resizeObserver.disconnect());
 
-    const onWheel = (e: WheelEvent): void => {
-      e.preventDefault();
+    const onWheel = (event: WheelEvent): void => {
+      event.preventDefault();
       cancelCenter();
-      const dSec = ((e.deltaX + e.deltaY) / pxPerHour()) * SEC_PER_HOUR;
-      setViewStartSec((v) => Math.max(0, v + dSec));
+      const deltaSec = ((event.deltaX + event.deltaY) / pxPerHour()) * SEC_PER_HOUR;
+      setViewStartSec((start) => Math.max(0, start + deltaSec));
     };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    onCleanup(() => el.removeEventListener("wheel", onWheel));
+    panel.addEventListener("wheel", onWheel, { passive: false });
+    onCleanup(() => panel.removeEventListener("wheel", onWheel));
   });
 
   // ---- add mode: Esc cancels; ghost cleared when the mode goes off ----
@@ -209,21 +209,21 @@ export function Timeline(props: TimelineProps): JSX.Element {
       setHoverRow(null);
       return;
     }
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === "Escape") props.onSetAddMode(false);
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === "Escape") props.onSetAddMode(false);
     };
     window.addEventListener("keydown", onKey);
     onCleanup(() => window.removeEventListener("keydown", onKey));
   });
 
-  const onAreaPointerMove = (e: PointerEvent): void => {
+  const onAreaPointerMove = (event: PointerEvent): void => {
     if (!props.addMode() || scrollEl === undefined) return;
-    const r = scrollEl.getBoundingClientRect();
-    const sec = secOfX(e.clientX - r.left);
+    const rect = scrollEl.getBoundingClientRect();
+    const sec = secOfX(event.clientX - rect.left);
     setGhostSec(Math.max(0, Math.round(sec / 300) * 300)); // snap to 5 min
-    const y = e.clientY - r.top - (RULER_H + RAIL_H);
-    const row = Math.floor(y / ROW_H);
-    setHoverRow(y >= 0 && row >= 0 && row < props.tracks().length ? row : null);
+    const offsetY = event.clientY - rect.top - (RULER_H + RAIL_H);
+    const row = Math.floor(offsetY / ROW_H);
+    setHoverRow(offsetY >= 0 && row >= 0 && row < props.tracks().length ? row : null);
   };
 
   const onAreaPointerLeave = (): void => {
@@ -247,32 +247,32 @@ export function Timeline(props: TimelineProps): JSX.Element {
   const currentDayStart = () => Math.floor(viewStartSec() / SEC_PER_DAY) * SEC_PER_DAY;
   /** Day boundaries strictly inside the viewport (the dim "next day" labels). */
   const dayBoundaries = createMemo<number[]>(() => {
-    const out: number[] = [];
+    const boundaries: number[] = [];
     const first = Math.floor(viewStartSec() / SEC_PER_DAY) + 1;
     const last = Math.floor(viewEndSec() / SEC_PER_DAY);
-    for (let k = first; k <= last; k++) out.push(k * SEC_PER_DAY);
-    return out;
+    for (let day = first; day <= last; day++) boundaries.push(day * SEC_PER_DAY);
+    return boundaries;
   });
   /** Pinned label sits at 0, pushed left by the approaching next boundary. */
   const pinnedLeft = () => Math.min(0, xOf(currentDayStart() + SEC_PER_DAY) - STICKY_PUSH);
 
   const rulerHours = createMemo<{ x: number; value: number }[]>(() => {
-    const out: { x: number; value: number }[] = [];
+    const hours: { x: number; value: number }[] = [];
     const first = Math.max(0, Math.floor(viewStartSec() / SEC_PER_HOUR));
     const last = Math.ceil(viewEndSec() / SEC_PER_HOUR);
     for (let hour = first; hour <= last; hour++) {
-      out.push({ x: xOf(hour * SEC_PER_HOUR) - RULER_SHIFT, value: hour % 24 });
+      hours.push({ x: xOf(hour * SEC_PER_HOUR) - RULER_SHIFT, value: hour % 24 });
     }
-    return out;
+    return hours;
   });
 
   const cursorX = () => xOf(props.nowSec());
   const pastW = () => Math.min(cursorX(), chartW());
 
   const trackIndexOf = createMemo<Map<string, number>>(() => {
-    const m = new Map<string, number>();
-    props.tracks().forEach((t, i) => m.set(t.id, i));
-    return m;
+    const indexByTrackId = new Map<string, number>();
+    props.tracks().forEach((track, index) => indexByTrackId.set(track.id, index));
+    return indexByTrackId;
   });
 
   /** Highlighted row: add-mode hover or an in-flight drag transfer target. */
@@ -414,7 +414,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
                       {(sec) => <div class={styles.dayDivider} style={{ "--x": `${xOf(sec)}px` }} />}
                     </For>
                     <Index each={props.tracks()}>
-                      {(_, i) => <div class={styles.rowDivider} style={{ "--y": `${i * ROW_H}px` }} />}
+                      {(_, index) => <div class={styles.rowDivider} style={{ "--y": `${index * ROW_H}px` }} />}
                     </Index>
 
             {/* past wash up to the cursor (§4.3.6) */}
@@ -434,18 +434,18 @@ export function Timeline(props: TimelineProps): JSX.Element {
 
             {/* event bars (culled outside viewport ± CULL_PAD) */}
             <For each={props.events()}>
-              {(ev) => {
-                const idx = () => trackIndexOf().get(ev.trackId) ?? 0;
+              {(event) => {
+                const trackIndex = () => trackIndexOf().get(event.trackId) ?? 0;
                 const visible = createMemo(() => {
-                  const x = xOf(ev.startSec);
-                  const w = Math.max((ev.durSec / SEC_PER_HOUR) * pxPerHour(), MIN_BAR_W);
-                  return x < chartW() + CULL_PAD && x + w > -CULL_PAD;
+                  const leftPx = xOf(event.startSec);
+                  const widthPx = Math.max((event.durSec / SEC_PER_HOUR) * pxPerHour(), MIN_BAR_W);
+                  return leftPx < chartW() + CULL_PAD && leftPx + widthPx > -CULL_PAD;
                 });
                 return (
                   <Show when={visible()}>
                     <EventBar
-                      event={ev}
-                      trackIndex={idx}
+                      event={event}
+                      trackIndex={trackIndex}
                       tracks={props.tracks}
                       xOf={xOf}
                       pxPerHour={pxPerHour}
@@ -494,8 +494,8 @@ export function Timeline(props: TimelineProps): JSX.Element {
                 <button
                   type="button"
                   class={styles.cursorChip}
-                  onClick={(e) => {
-                    e.stopPropagation();
+                  onClick={(event) => {
+                    event.stopPropagation();
                     props.onToggleCursorDate();
                   }}
                 >
@@ -525,8 +525,8 @@ export function Timeline(props: TimelineProps): JSX.Element {
             />
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
+              onClick={(event) => {
+                event.stopPropagation();
                 centerOnNow();
               }}
               style={{ ...edgePillStyle(), left: "10px" }}
@@ -549,8 +549,8 @@ export function Timeline(props: TimelineProps): JSX.Element {
             />
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
+              onClick={(event) => {
+                event.stopPropagation();
                 centerOnNow();
               }}
               style={{ ...edgePillStyle(), right: "10px" }}
@@ -601,7 +601,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
                   style={{ "--label-w": `${labelW()}px`, "--ruler-h": `${RULER_H}px`, "--rail-h": `${RAIL_H}px` }}
                 >
                   <For each={props.tracks()}>
-                    {(tr) => (
+                    {(track) => (
                       <div
                         class={styles.trackLabel}
                         classList={{
@@ -610,17 +610,17 @@ export function Timeline(props: TimelineProps): JSX.Element {
                         }}
                         style={{ "--row-h": `${ROW_H}px` }}
                         onClick={() => {
-                          if (props.trackLabelMode() !== "hidden") props.onTrackClick(tr.id);
+                          if (props.trackLabelMode() !== "hidden") props.onTrackClick(track.id);
                         }}
                         title={props.trackLabelMode() !== "hidden" ? "Edit track" : undefined}
                       >
-                        <Show when={props.trackLabelMode() !== "hidden" && tr.icon !== null}>
+                        <Show when={props.trackLabelMode() !== "hidden" && track.icon !== null}>
                           <div class={styles.trackIcon}>
-                            <Icon kind={tr.icon!} color="var(--tl-text)" size={20} />
+                            <Icon kind={track.icon!} color="var(--tl-text)" size={20} />
                           </div>
                         </Show>
                         <Show when={props.trackLabelMode() === "full"}>
-                          <div class={styles.trackName}>{tr.name}</div>
+                          <div class={styles.trackName}>{track.name}</div>
                           <div class={styles.trackPencil}>
                             <Icon kind="pencil" color="var(--tl-text)" size={16} />
                           </div>

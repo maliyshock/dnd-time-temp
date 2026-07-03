@@ -15,10 +15,10 @@ import { Toggle } from "../ui/Toggle";
 const LINK_CLASS = "sd-cookie-link";
 
 if (typeof document !== "undefined" && !document.getElementById("settings-drawer-styles")) {
-  const el = document.createElement("style");
-  el.id = "settings-drawer-styles";
-  el.textContent = `.${LINK_CLASS}:hover{text-decoration:underline;}`;
-  document.head.appendChild(el);
+  const styleEl = document.createElement("style");
+  styleEl.id = "settings-drawer-styles";
+  styleEl.textContent = `.${LINK_CLASS}:hover{text-decoration:underline;}`;
+  document.head.appendChild(styleEl);
 }
 
 function Row(props: { label: string; hint?: JSX.Element; children: JSX.Element }): JSX.Element {
@@ -40,7 +40,7 @@ function Row(props: { label: string; hint?: JSX.Element; children: JSX.Element }
 export function SettingsDrawer(props: {
   settings: Settings;
   nowSec: () => number;
-  onSet: <K extends keyof Settings>(k: K, v: Settings[K]) => void;
+  onSet: <K extends keyof Settings>(key: K, value: Settings[K]) => void;
   onCookieSettings: () => void;
   onClose: () => void;
 }): JSX.Element {
@@ -73,17 +73,17 @@ export function SettingsDrawer(props: {
           <Segmented
             options={["12h", "24h"]}
             value={props.settings.timeFormat}
-            onChange={(v) => props.onSet("timeFormat", v as TimeFormat)}
+            onChange={(value) => props.onSet("timeFormat", value as TimeFormat)}
             small
           />
         </Row>
 
         <Row label="Show stars" hint="Stars appear at night and fade by morning.">
-          <Toggle on={props.settings.showStars} onChange={(v) => props.onSet("showStars", v)} />
+          <Toggle on={props.settings.showStars} onChange={(value) => props.onSet("showStars", value)} />
         </Row>
 
         <Row label="Show sun">
-          <Toggle on={props.settings.showSun} onChange={(v) => props.onSet("showSun", v)} />
+          <Toggle on={props.settings.showSun} onChange={(value) => props.onSet("showSun", value)} />
         </Row>
 
         <div style={{ flex: "1" }} />

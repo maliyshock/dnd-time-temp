@@ -37,8 +37,8 @@ function StarSprite(props: { star: Star }): JSX.Element {
 }
 
 export function StarField(props: {
-  w: () => number;
-  h: () => number;
+  width: () => number;
+  height: () => number;
   alpha: () => number;
   running: () => boolean;
   day: () => number;
@@ -46,7 +46,7 @@ export function StarField(props: {
   // Seed base is fixed at mount (Math.random is pinned under freeze); the seed
   // itself changes per day, so each day gets a fresh yet deterministic field.
   const seedBase = Math.floor(Math.random() * 0x7fffffff);
-  const hasSize = createMemo(() => props.w() > 0 && props.h() > 0);
+  const hasSize = createMemo(() => props.width() > 0 && props.height() > 0);
 
   // The field is only ever rebuilt while it is fully faded out, so a time jump
   // (e.g. 05:00 -> 12:00) can't swap the visible star pattern mid-fade. JS alpha
@@ -61,8 +61,8 @@ export function StarField(props: {
     const day = props.day();
     if (hidden()) setRenderDay(day);
   });
-  const onOpacityEnd = (e: TransitionEvent) => {
-    if (e.propertyName === "opacity" && untrack(props.alpha) <= 0) setHidden(true);
+  const onOpacityEnd = (event: TransitionEvent) => {
+    if (event.propertyName === "opacity" && untrack(props.alpha) <= 0) setHidden(true);
   };
 
   // The field regenerates once per in-game day (boundary at 06:00, when stars
@@ -71,12 +71,12 @@ export function StarField(props: {
     const random = mulberry32(seedBase ^ renderDay());
     if (!hasSize()) return [];
     return untrack(() => {
-      const amount = getStarsAmount(props.w(), props.h());
+      const amount = getStarsAmount(props.width(), props.height());
       return Array.from({ length: amount }, (_, index) => createStar(index, random));
     });
   });
 
-  const fieldSize = createMemo(() => Math.hypot(props.w(), props.h()));
+  const fieldSize = createMemo(() => Math.hypot(props.width(), props.height()));
 
   return (
     <div

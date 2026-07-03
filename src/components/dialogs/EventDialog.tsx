@@ -33,9 +33,9 @@ const UNIT_MULT: Record<DurUnit, number> = {
   days: SEC_PER_DAY,
 };
 
-const UNIT_OPTIONS = (["seconds", "minutes", "hours", "days"] as DurUnit[]).map((u) => ({
-  value: u,
-  label: u,
+const UNIT_OPTIONS = (["seconds", "minutes", "hours", "days"] as DurUnit[]).map((unit) => ({
+  value: unit,
+  label: unit,
 }));
 
 /** Largest unit that divides durSec evenly. */
@@ -95,7 +95,7 @@ export function EventDialog(props: {
   tracks: Track[];
   timeFormat: TimeFormat;
   nowSec: number;
-  onSave: (e: TimeElement) => void;
+  onSave: (event: TimeElement) => void;
   onDelete?: (id: string) => void;
   onClose: () => void;
 }): JSX.Element {
@@ -113,8 +113,8 @@ export function EventDialog(props: {
 
   const handleSave = () => {
     let ok = true;
-    const t = title().trim();
-    if (!t) {
+    const trimmedTitle = title().trim();
+    if (!trimmedTitle) {
       setTitleError("Title can't be empty");
       ok = false;
     }
@@ -126,7 +126,7 @@ export function EventDialog(props: {
     if (!ok) return;
     props.onSave({
       ...props.initial,
-      title: t,
+      title: trimmedTitle,
       description: description(),
       startSec: Math.max(0, startSec()),
       durSec: dur,
@@ -161,8 +161,8 @@ export function EventDialog(props: {
         <Input
           label="Title"
           value={title()}
-          onInput={(v) => {
-            setTitle(v);
+          onInput={(value) => {
+            setTitle(value);
             setTitleError("");
           }}
           error={titleError() || undefined}
@@ -172,12 +172,12 @@ export function EventDialog(props: {
           <FieldBtn
             label="Starts at"
             text={formatDateMedium(startSec())}
-            onClick={() => setPickerOpen((o) => !o)}
+            onClick={() => setPickerOpen((open) => !open)}
           />
           <FieldBtn
             label={"\u00A0"}
             text={formatClockShort(startSec(), props.timeFormat)}
-            onClick={() => setPickerOpen((o) => !o)}
+            onClick={() => setPickerOpen((open) => !open)}
           />
         </div>
 
@@ -197,8 +197,8 @@ export function EventDialog(props: {
             label="Lasts for"
             type="number"
             value={durValue()}
-            onInput={(v) => {
-              setDurValue(v);
+            onInput={(value) => {
+              setDurValue(value);
               setDurError("");
             }}
             error={durError() || undefined}
@@ -207,8 +207,8 @@ export function EventDialog(props: {
             label={"\u00A0"}
             value={durUnit()}
             options={UNIT_OPTIONS}
-            onChange={(v) => {
-              setDurUnit(v as DurUnit);
+            onChange={(value) => {
+              setDurUnit(value as DurUnit);
               setDurError("");
             }}
           />
@@ -224,7 +224,7 @@ export function EventDialog(props: {
         <Select
           label="Track"
           value={trackId()}
-          options={props.tracks.map((t) => ({ value: t.id, label: t.name }))}
+          options={props.tracks.map((track) => ({ value: track.id, label: track.name }))}
           onChange={setTrackId}
         />
       </Card>

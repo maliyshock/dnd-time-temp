@@ -20,7 +20,7 @@ type EditState = { kind: "edit"; id: string } | { kind: "create" } | null;
 export function WorldsDialog(props: {
   worlds: () => World[];
   activeId: () => string;
-  liveSecOf: (w: World) => number;
+  liveSecOf: (world: World) => number;
   timeFormat: () => TimeFormat;
   onSwitch: (id: string) => void;
   onRename: (id: string, name: string) => boolean;
@@ -68,9 +68,12 @@ export function WorldsDialog(props: {
     setDraftName("");
   };
   const commitEdit = () => {
-    const e = edit();
-    if (!e) return;
-    const ok = e.kind === "create" ? props.onCreate(draftName()) : props.onRename(e.id, draftName());
+    const editState = edit();
+    if (!editState) return;
+    const ok =
+      editState.kind === "create"
+        ? props.onCreate(draftName())
+        : props.onRename(editState.id, draftName());
     if (ok) cancelEdit();
   };
 
@@ -78,9 +81,9 @@ export function WorldsDialog(props: {
     <div style={{ flex: "1", display: "flex", "flex-direction": "column", gap: "8px" }}>
       <div
         style={{ display: "flex", gap: "8px", "align-items": "center" }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") commitEdit();
-          if (e.key === "Escape") cancelEdit();
+        onKeyDown={(event) => {
+          if (event.key === "Enter") commitEdit();
+          if (event.key === "Escape") cancelEdit();
         }}
       >
         <div style={{ flex: "1" }}>
@@ -145,16 +148,16 @@ export function WorldsDialog(props: {
       >
         <div style={{ display: "flex", "flex-direction": "column", gap: "6px" }}>
           <For each={props.worlds()}>
-            {(w) => {
-              const active = () => w.id === props.activeId();
+            {(world) => {
+              const active = () => world.id === props.activeId();
               const editing = () => {
-                const e = edit();
-                return e?.kind === "edit" && e.id === w.id;
+                const editState = edit();
+                return editState?.kind === "edit" && editState.id === world.id;
               };
               return (
                 <div
                   onClick={() => {
-                    if (!editing()) props.onSwitch(w.id);
+                    if (!editing()) props.onSwitch(world.id);
                   }}
                   style={{
                     display: "flex",
@@ -181,11 +184,11 @@ export function WorldsDialog(props: {
                   >
                     <Icon kind="globe" color={FP.primary} size={18} />
                   </div>
-                  <Show when={!editing()} fallback={<div onClick={(e) => e.stopPropagation()} style={{ flex: "1" }}>{editor()}</div>}>
+                  <Show when={!editing()} fallback={<div onClick={(event) => event.stopPropagation()} style={{ flex: "1" }}>{editor()}</div>}>
                   <div style={{ flex: "1", "min-width": "0" }}>
                     <div style={{ display: "flex", "align-items": "center", gap: "8px" }}>
                       <span style={{ "font-size": "14.5px", "font-weight": "600", color: FP.ink }}>
-                        {w.name}
+                        {world.name}
                       </span>
                       <Show when={active()}>
                         <span
@@ -205,31 +208,31 @@ export function WorldsDialog(props: {
                       </Show>
                     </div>
                     <div style={{ "font-size": "12px", color: FP.sub, "margin-top": "2px" }}>
-                      {formatClockShort(props.liveSecOf(w), props.timeFormat())} ·{" "}
-                      {formatDateLong(props.liveSecOf(w))}
+                      {formatClockShort(props.liveSecOf(world), props.timeFormat())} ·{" "}
+                      {formatDateLong(props.liveSecOf(world))}
                     </div>
                   </div>
                   <div
-                    onClick={(e) => e.stopPropagation()}
+                    onClick={(event) => event.stopPropagation()}
                     style={{
                       display: "flex",
                       "align-items": "center",
-                      gap: confirming() === w.id ? "8px" : "12px",
+                      gap: confirming() === world.id ? "8px" : "12px",
                       "flex-shrink": "0",
                     }}
                   >
                     <Show
-                      when={confirming() === w.id}
+                      when={confirming() === world.id}
                       fallback={
                         <>
-                          <IconBtn kind="pencil" title="Edit world" onClick={() => startEdit(w.id, w.name)} />
+                          <IconBtn kind="pencil" title="Edit world" onClick={() => startEdit(world.id, world.name)} />
                           <div style={{ opacity: lastWorld() ? "0.4" : "1" }}>
                             <IconBtn
                               kind="trash"
                               color={FP.coralInk}
                               title="Delete world"
                               onClick={() => {
-                                if (!lastWorld()) startConfirm(w.id);
+                                if (!lastWorld()) startConfirm(world.id);
                               }}
                             />
                           </div>
@@ -241,7 +244,7 @@ export function WorldsDialog(props: {
                         small
                         onClick={() => {
                           stopConfirm();
-                          props.onDelete(w.id);
+                          props.onDelete(world.id);
                         }}
                       >
                         Delete?

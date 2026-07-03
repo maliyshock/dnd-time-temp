@@ -29,16 +29,16 @@ interface Cloud {
   initial: boolean;
 }
 
-function buildCloud(rng: () => number, id: number, initial: boolean): Cloud {
-  const variant = Math.floor(rng() * CLOUD_SRCS.length);
+function buildCloud(random: () => number, id: number, initial: boolean): Cloud {
+  const variant = Math.floor(random() * CLOUD_SRCS.length);
   return {
     id,
     variant,
-    startAngle: Math.round((rng() * 360) / 10) * 10,
-    isBefore: rng() < 0.5,
-    rotationSpeed: 90 + rng() * 110,
-    width: Math.round(CLOUD_BASE_WIDTHS[variant] * (0.85 + rng() * 0.3)),
-    lifeMs: (20 + rng() * 70) * 1000,
+    startAngle: Math.round((random() * 360) / 10) * 10,
+    isBefore: random() < 0.5,
+    rotationSpeed: 90 + random() * 110,
+    width: Math.round(CLOUD_BASE_WIDTHS[variant] * (0.85 + random() * 0.3)),
+    lifeMs: (20 + random() * 70) * 1000,
     initial,
   };
 }
@@ -50,8 +50,8 @@ function CloudSprite(props: { cloud: Cloud; fading: () => boolean }): JSX.Elemen
   const cloud = props.cloud;
   const [shown, setShown] = createSignal(cloud.initial);
   if (!cloud.initial) {
-    const id = setTimeout(() => setShown(true), 20);
-    onCleanup(() => clearTimeout(id));
+    const timer = setTimeout(() => setShown(true), 20);
+    onCleanup(() => clearTimeout(timer));
   }
   const opacity = () => (props.fading() || !shown() ? 0 : 1);
   return (
@@ -81,7 +81,7 @@ export function Clouds(props: {
   zBehind: number;
   zFront: number;
 }): JSX.Element {
-  const rng = mulberry32(Date.now() % 100000);
+  const random = mulberry32(Date.now() % 100000);
   let nextId = 0;
   const [clouds, setClouds] = createSignal<Cloud[]>([]);
   const [fading, setFading] = createSignal<Set<number>>(new Set());
@@ -90,45 +90,45 @@ export function Clouds(props: {
   // remaining real time; one effect arms them while the world runs and freezes
   // them on pause, so cloud lifecycles need no per-frame clock and never advance
   // while paused.
-  interface PTimer {
-    cb: () => void;
+  interface PausableTimer {
+    callback: () => void;
     remaining: number;
     startedAt: number;
     handle: ReturnType<typeof setTimeout> | null;
   }
-  const timers = new Set<PTimer>();
-  const arm = (t: PTimer): void => {
-    t.startedAt = Date.now();
-    t.handle = setTimeout(() => {
-      t.handle = null;
-      timers.delete(t);
-      t.cb();
-    }, t.remaining);
+  const timers = new Set<PausableTimer>();
+  const arm = (timer: PausableTimer): void => {
+    timer.startedAt = Date.now();
+    timer.handle = setTimeout(() => {
+      timer.handle = null;
+      timers.delete(timer);
+      timer.callback();
+    }, timer.remaining);
   };
-  const schedule = (delayMs: number, cb: () => void): void => {
-    const t: PTimer = { cb, remaining: Math.max(0, delayMs), startedAt: 0, handle: null };
-    timers.add(t);
-    if (props.running()) arm(t);
+  const schedule = (delayMs: number, callback: () => void): void => {
+    const timer: PausableTimer = { callback, remaining: Math.max(0, delayMs), startedAt: 0, handle: null };
+    timers.add(timer);
+    if (props.running()) arm(timer);
   };
   createEffect(() => {
-    const run = props.running();
-    for (const t of timers) {
-      if (run && t.handle == null) {
-        arm(t);
-      } else if (!run && t.handle != null) {
-        clearTimeout(t.handle);
-        t.handle = null;
-        t.remaining = Math.max(0, t.remaining - (Date.now() - t.startedAt));
+    const running = props.running();
+    for (const timer of timers) {
+      if (running && timer.handle == null) {
+        arm(timer);
+      } else if (!running && timer.handle != null) {
+        clearTimeout(timer.handle);
+        timer.handle = null;
+        timer.remaining = Math.max(0, timer.remaining - (Date.now() - timer.startedAt));
       }
     }
   });
   onCleanup(() => {
-    for (const t of timers) if (t.handle != null) clearTimeout(t.handle);
+    for (const timer of timers) if (timer.handle != null) clearTimeout(timer.handle);
   });
 
   const setFadeFlag = (id: number, on: boolean): void => {
-    setFading((s) => {
-      const next = new Set(s);
+    setFading((current) => {
+      const next = new Set(current);
       if (on) next.add(id);
       else next.delete(id);
       return next;
@@ -136,28 +136,28 @@ export function Clouds(props: {
   };
 
   const spawn = (initial: boolean): void => {
-    const cloud = buildCloud(rng, nextId++, initial);
-    setClouds((cs) => [...cs, cloud]);
+    const cloud = buildCloud(random, nextId++, initial);
+    setClouds((current) => [...current, cloud]);
     schedule(cloud.lifeMs - FADE_MS, () => setFadeFlag(cloud.id, true));
     schedule(cloud.lifeMs, () => {
-      setClouds((cs) => cs.filter((c) => c.id !== cloud.id));
+      setClouds((current) => current.filter((candidate) => candidate.id !== cloud.id));
       setFadeFlag(cloud.id, false);
       scheduleRespawn();
     });
   };
   const scheduleRespawn = (): void => {
-    schedule(5000 + rng() * 10000, () => {
+    schedule(5000 + random() * 10000, () => {
       if (clouds().length < TARGET_ALIVE) spawn(false);
     });
   };
 
-  for (let i = 0; i < TARGET_ALIVE; i++) spawn(true);
+  for (let index = 0; index < TARGET_ALIVE; index++) spawn(true);
 
-  const behind = () => clouds().filter((c) => c.isBefore);
-  const front = () => clouds().filter((c) => !c.isBefore);
+  const behind = () => clouds().filter((cloud) => cloud.isBefore);
+  const front = () => clouds().filter((cloud) => !cloud.isBefore);
 
-  const group = (list: () => Cloud[], z: number): JSX.Element => (
-    <div class={styles.layer} style={{ "z-index": String(z) }}>
+  const group = (list: () => Cloud[], zIndex: number): JSX.Element => (
+    <div class={styles.layer} style={{ "z-index": String(zIndex) }}>
       <For each={list()}>
         {(cloud) => <CloudSprite cloud={cloud} fading={() => fading().has(cloud.id)} />}
       </For>

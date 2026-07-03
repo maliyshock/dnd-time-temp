@@ -17,8 +17,8 @@ import { secOf } from "./timeEngine";
 import { SEC_PER_HOUR, fromParts } from "../lib/calendar";
 
 export interface StorageLike {
-  getItem(k: string): string | null;
-  setItem(k: string, v: string): void;
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
 }
 
 export const STORE_KEY = "dnd-time:v1";
@@ -35,8 +35,8 @@ let uidCounter = 0;
 
 /** Unique id; crypto.randomUUID when available, time+counter fallback. */
 export function uid(): string {
-  const c = globalThis.crypto;
-  if (c && typeof c.randomUUID === "function") return c.randomUUID();
+  const cryptoApi = globalThis.crypto;
+  if (cryptoApi && typeof cryptoApi.randomUUID === "function") return cryptoApi.randomUUID();
   uidCounter += 1;
   return `id-${Date.now().toString(36)}-${uidCounter.toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
@@ -52,7 +52,7 @@ const DEFAULT_TRACK_DEFS: ReadonlyArray<{ name: string; icon: TrackIcon }> = [
 
 /** The 4 default tracks (fresh ids each call) — used by the demo seed and new worlds. */
 export function defaultTracks(): Track[] {
-  return DEFAULT_TRACK_DEFS.map((d) => ({ id: uid(), name: d.name, icon: d.icon }));
+  return DEFAULT_TRACK_DEFS.map((trackDef) => ({ id: uid(), name: trackDef.name, icon: trackDef.icon }));
 }
 
 // Demo events from design/project/final-scenes.jsx:11-19 (hours from day
@@ -100,14 +100,14 @@ const DEMO_EVENTS: ReadonlyArray<{
 export function seedDemo(nowMs: number = Date.now()): Snapshot {
   const tracks = defaultTracks();
   const dayBase = fromParts({ year: 1245, month: 0, day: 14, hour: 0, minute: 0, second: 0 });
-  const events: TimeElement[] = DEMO_EVENTS.map((d) => ({
+  const events: TimeElement[] = DEMO_EVENTS.map((eventDef) => ({
     id: uid(),
-    trackId: tracks[d.track].id,
-    title: d.title,
-    description: d.description,
-    startSec: dayBase + Math.round(d.startH * SEC_PER_HOUR),
-    durSec: d.durSec,
-    color: d.color,
+    trackId: tracks[eventDef.track].id,
+    title: eventDef.title,
+    description: eventDef.description,
+    startSec: dayBase + Math.round(eventDef.startH * SEC_PER_HOUR),
+    durSec: eventDef.durSec,
+    color: eventDef.color,
   }));
   const world: World = {
     id: uid(),
@@ -128,53 +128,53 @@ export function seedDemo(nowMs: number = Date.now()): Snapshot {
 
 /* ------------------------------ validation ------------------------------- */
 
-function isFiniteNum(x: unknown): x is number {
-  return typeof x === "number" && Number.isFinite(x);
+function isFiniteNum(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
 }
 
-function isPersistedWorld(x: unknown): x is PersistedWorld {
-  if (typeof x !== "object" || x == null) return false;
-  const w = x as Record<string, unknown>;
+function isPersistedWorld(value: unknown): value is PersistedWorld {
+  if (typeof value !== "object" || value == null) return false;
+  const world = value as Record<string, unknown>;
   return (
-    typeof w.id === "string" &&
-    w.id.length > 0 &&
-    typeof w.name === "string" &&
-    isFiniteNum(w.sec) &&
-    typeof w.running === "boolean" &&
-    isFiniteNum(w.savedAtMs) &&
-    Array.isArray(w.tracks) &&
-    Array.isArray(w.events)
+    typeof world.id === "string" &&
+    world.id.length > 0 &&
+    typeof world.name === "string" &&
+    isFiniteNum(world.sec) &&
+    typeof world.running === "boolean" &&
+    isFiniteNum(world.savedAtMs) &&
+    Array.isArray(world.tracks) &&
+    Array.isArray(world.events)
   );
 }
 
-function isPersistShapeV1(x: unknown): x is PersistShapeV1 {
-  if (typeof x !== "object" || x == null) return false;
-  const s = x as Record<string, unknown>;
+function isPersistShapeV1(value: unknown): value is PersistShapeV1 {
+  if (typeof value !== "object" || value == null) return false;
+  const shape = value as Record<string, unknown>;
   return (
-    s.v === 1 &&
-    typeof s.activeWorldId === "string" &&
-    Array.isArray(s.worlds) &&
-    s.worlds.length > 0 &&
-    s.worlds.every(isPersistedWorld) &&
-    typeof s.settings === "object" &&
-    s.settings != null &&
-    (s.consent === "accepted" || s.consent === "declined" || s.consent === null)
+    shape.v === 1 &&
+    typeof shape.activeWorldId === "string" &&
+    Array.isArray(shape.worlds) &&
+    shape.worlds.length > 0 &&
+    shape.worlds.every(isPersistedWorld) &&
+    typeof shape.settings === "object" &&
+    shape.settings != null &&
+    (shape.consent === "accepted" || shape.consent === "declined" || shape.consent === null)
   );
 }
 
 /** Keep valid persisted values, fill the rest from defaults (forward-compat). */
-function sanitizeSettings(s: unknown): Settings {
-  const out: Settings = { ...DEFAULT_SETTINGS };
-  if (typeof s === "object" && s != null) {
-    const o = s as Record<string, unknown>;
-    if (o.timeFormat === "12h" || o.timeFormat === "24h") out.timeFormat = o.timeFormat;
-    if (typeof o.showSun === "boolean") out.showSun = o.showSun;
-    if (typeof o.showStars === "boolean") out.showStars = o.showStars;
-    if (typeof o.cursorShowsDate === "boolean") out.cursorShowsDate = o.cursorShowsDate;
-    if (o.trackLabelMode === "full" || o.trackLabelMode === "icon" || o.trackLabelMode === "hidden")
-      out.trackLabelMode = o.trackLabelMode;
+function sanitizeSettings(value: unknown): Settings {
+  const settings: Settings = { ...DEFAULT_SETTINGS };
+  if (typeof value === "object" && value != null) {
+    const raw = value as Record<string, unknown>;
+    if (raw.timeFormat === "12h" || raw.timeFormat === "24h") settings.timeFormat = raw.timeFormat;
+    if (typeof raw.showSun === "boolean") settings.showSun = raw.showSun;
+    if (typeof raw.showStars === "boolean") settings.showStars = raw.showStars;
+    if (typeof raw.cursorShowsDate === "boolean") settings.cursorShowsDate = raw.cursorShowsDate;
+    if (raw.trackLabelMode === "full" || raw.trackLabelMode === "icon" || raw.trackLabelMode === "hidden")
+      settings.trackLabelMode = raw.trackLabelMode;
   }
-  return out;
+  return settings;
 }
 
 /* ------------------------------- load/save ------------------------------- */
@@ -184,16 +184,16 @@ function sanitizeSettings(s: unknown): Settings {
  * load. A world saved running catches up the elapsed real time (§4.1.5); a world
  * saved paused resumes from its exact saved moment (no jump over the closed gap).
  */
-function restoreWorld(pw: PersistedWorld, nowMs: number): World {
-  const sec = pw.running ? pw.sec + (nowMs - pw.savedAtMs) / 1000 : pw.sec;
+function restoreWorld(persisted: PersistedWorld, nowMs: number): World {
+  const sec = persisted.running ? persisted.sec + (nowMs - persisted.savedAtMs) / 1000 : persisted.sec;
   return {
-    id: pw.id,
-    name: pw.name,
+    id: persisted.id,
+    name: persisted.name,
     sec: Math.max(0, sec),
     running: true,
     anchorMs: nowMs,
-    tracks: pw.tracks,
-    events: pw.events,
+    tracks: persisted.tracks,
+    events: persisted.events,
   };
 }
 
@@ -209,8 +209,8 @@ export function load(storage: StorageLike, nowMs: number): Snapshot {
   }
   if (!isPersistShapeV1(parsed)) return seedDemo(nowMs);
 
-  const worlds = parsed.worlds.map((pw) => restoreWorld(pw, nowMs));
-  const activeWorldId = worlds.some((w) => w.id === parsed.activeWorldId)
+  const worlds = parsed.worlds.map((persisted) => restoreWorld(persisted, nowMs));
+  const activeWorldId = worlds.some((world) => world.id === parsed.activeWorldId)
     ? parsed.activeWorldId
     : worlds[0].id;
   return {
@@ -222,22 +222,22 @@ export function load(storage: StorageLike, nowMs: number): Snapshot {
 }
 
 /** Serialize the snapshot: each world's clock folded to `nowMs`, `running` preserved. */
-export function save(storage: StorageLike, snap: Snapshot, nowMs: number): void {
-  const worlds: PersistedWorld[] = snap.worlds.map((w) => ({
-    id: w.id,
-    name: w.name,
-    sec: secOf(w, nowMs),
-    running: w.running,
-    tracks: w.tracks,
-    events: w.events,
+export function save(storage: StorageLike, snapshot: Snapshot, nowMs: number): void {
+  const worlds: PersistedWorld[] = snapshot.worlds.map((world) => ({
+    id: world.id,
+    name: world.name,
+    sec: secOf(world, nowMs),
+    running: world.running,
+    tracks: world.tracks,
+    events: world.events,
     savedAtMs: nowMs,
   }));
   const shape: PersistShapeV1 = {
     v: 1,
-    activeWorldId: snap.activeWorldId,
+    activeWorldId: snapshot.activeWorldId,
     worlds,
-    settings: snap.settings,
-    consent: snap.consent,
+    settings: snapshot.settings,
+    consent: snapshot.consent,
   };
   try {
     storage.setItem(STORE_KEY, JSON.stringify(shape));

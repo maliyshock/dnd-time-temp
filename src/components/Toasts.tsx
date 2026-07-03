@@ -38,7 +38,7 @@ export function Toasts(props: { toasts: () => Toast[]; onDismiss: (id: number) =
   return (
     <div class={styles.stack}>
       <For each={props.toasts()}>
-        {(t) => <ToastCard toast={t} onDismiss={(id) => props.onDismiss(id)} />}
+        {(toast) => <ToastCard toast={toast} onDismiss={(id) => props.onDismiss(id)} />}
       </For>
     </div>
   );

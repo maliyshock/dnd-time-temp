@@ -52,7 +52,7 @@ export const EVENT_PALETTE: EventSwatch[] = [
 ];
 
 export function swatchOf(color: EventColor): EventSwatch {
-  return EVENT_PALETTE.find((c) => c.name === color) ?? EVENT_PALETTE[0];
+  return EVENT_PALETTE.find((swatch) => swatch.name === color) ?? EVENT_PALETTE[0];
 }
 
 /** Planet pixel colors (design-spec §5). */

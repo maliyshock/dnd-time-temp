@@ -2,7 +2,7 @@
 
 **Фаза:** F (финал) · **Зависит от:** — (мягко после [F7](F7-shared-geometry-constants.md)) · **Риск:** низкий-средний (рефактор оформления, обязан не менять пиксели)
 
-> **Требования к коду обязательны:** [`../code-requirements.md`](../code-requirements.md).
+> **Требования к коду обязательны:** [`CLAUDE.md`](../../CLAUDE.md).
 > **Сверка с источником обязательна:** [`ticket-review-principle.md`](../ui-migration/ticket-review-principle.md).
 
 ## Проблема

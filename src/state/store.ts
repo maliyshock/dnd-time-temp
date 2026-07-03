@@ -44,17 +44,17 @@ export interface AppStore {
   /** False (and no change) when `id` is the last world (§4.2) or unknown. */
   deleteWorld(id: string): boolean;
   switchWorld(id: string): void;
-  upsertEvent(e: TimeElement): void;
+  upsertEvent(event: TimeElement): void;
   deleteEvent(id: string): void;
   /** Add or update a track; trims the name, ignores empty names. */
-  upsertTrack(t: Track): void;
+  upsertTrack(track: Track): void;
   /** Removes the track AND its events. False if last track or unknown id. */
   deleteTrack(id: string): boolean;
   /** Reactive store proxy. */
   settings: Settings;
-  setSetting<K extends keyof Settings>(k: K, v: Settings[K]): void;
+  setSetting<K extends keyof Settings>(key: K, value: Settings[K]): void;
   consent(): Consent;
-  setConsent(c: Exclude<Consent, null>): void;
+  setConsent(consent: Exclude<Consent, null>): void;
   toasts(): Toast[];
   pushToast(message: string): void;
   dismissToast(id: number): void;
@@ -63,11 +63,11 @@ export interface AppStore {
 }
 
 function memoryStorage(): StorageLike {
-  const m = new Map<string, string>();
+  const entries = new Map<string, string>();
   return {
-    getItem: (k) => m.get(k) ?? null,
-    setItem: (k, v) => {
-      m.set(k, v);
+    getItem: (key) => entries.get(key) ?? null,
+    setItem: (key, value) => {
+      entries.set(key, value);
     },
   };
 }
@@ -129,12 +129,12 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
     /* ------------------------------- helpers ------------------------------- */
 
     const activeWorld = (): World =>
-      state.worlds.find((w) => w.id === state.activeWorldId) ?? state.worlds[0];
+      state.worlds.find((world) => world.id === state.activeWorldId) ?? state.worlds[0];
 
     /** All time mutations go through the pure engine functions. */
-    const mutateActive = (fn: (w: World) => World): void => {
+    const mutateActive = (update: (world: World) => World): void => {
       const id = state.activeWorldId;
-      setState("worlds", (ws) => ws.map((w) => (w.id === id ? fn(w) : w)));
+      setState("worlds", (worlds) => worlds.map((world) => (world.id === id ? update(world) : world)));
       schedulePersist();
     };
 
@@ -143,7 +143,7 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
       if (trimmed === "") return ERR_EMPTY_NAME;
       const lower = trimmed.toLowerCase();
       const clash = state.worlds.some(
-        (w) => w.id !== excludeId && w.name.trim().toLowerCase() === lower,
+        (world) => world.id !== excludeId && world.name.trim().toLowerCase() === lower,
       );
       return clash ? ERR_DUPLICATE_NAME : null;
     };
@@ -158,11 +158,11 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
         clearTimeout(timer);
         toastTimers.delete(id);
       }
-      setState("toasts", (ts) => ts.filter((t) => t.id !== id));
+      setState("toasts", (toasts) => toasts.filter((toast) => toast.id !== id));
     };
     const pushToast = (message: string): void => {
       const toast: Toast = { id: nextToastId++, message };
-      setState("toasts", (ts) => [...ts, toast]);
+      setState("toasts", (toasts) => [...toasts, toast]);
       toastTimers.set(
         toast.id,
         setTimeout(() => dismissToast(toast.id), TOAST_DISMISS_MS),
@@ -172,12 +172,12 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
     /* --------------------------------- api --------------------------------- */
 
     const playImpl = (): void => {
-      const t = now();
-      mutateActive((w) => played(w, t));
+      const nowMs = now();
+      mutateActive((world) => played(world, nowMs));
     };
     const pauseImpl = (): void => {
-      const t = now();
-      mutateActive((w) => paused(w, t));
+      const nowMs = now();
+      mutateActive((world) => paused(world, nowMs));
     };
 
     const store: AppStore = {
@@ -191,12 +191,12 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
       pause: pauseImpl,
       toggleRunning: () => (activeWorld().running ? pauseImpl() : playImpl()),
       stepTime: (deltaSec) => {
-        const t = now();
-        mutateActive((w) => stepped(w, deltaSec, t));
+        const nowMs = now();
+        mutateActive((world) => stepped(world, deltaSec, nowMs));
       },
       setTime: (sec) => {
-        const t = now();
-        mutateActive((w) => atTime(w, sec, t));
+        const nowMs = now();
+        mutateActive((world) => atTime(world, sec, nowMs));
       },
 
       addWorld: (name) => {
@@ -214,7 +214,7 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
           tracks: defaultTracks(),
           events: [],
         };
-        setState("worlds", (ws) => [...ws, world]);
+        setState("worlds", (worlds) => [...worlds, world]);
         schedulePersist();
         return { ok: true, id: world.id };
       },
@@ -223,15 +223,15 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
         const error = nameError(name, id);
         if (error) return { ok: false, error };
         const trimmed = name.trim();
-        setState("worlds", (ws) => ws.map((w) => (w.id === id ? { ...w, name: trimmed } : w)));
+        setState("worlds", (worlds) => worlds.map((world) => (world.id === id ? { ...world, name: trimmed } : world)));
         schedulePersist();
         return { ok: true };
       },
 
       deleteWorld: (id) => {
         if (state.worlds.length <= 1) return false; // the last world is protected (§4.2)
-        if (!state.worlds.some((w) => w.id === id)) return false;
-        setState("worlds", (ws) => ws.filter((w) => w.id !== id));
+        if (!state.worlds.some((world) => world.id === id)) return false;
+        setState("worlds", (worlds) => worlds.filter((world) => world.id !== id));
         if (state.activeWorldId === id) setState("activeWorldId", state.worlds[0].id);
         schedulePersist();
         return true;
@@ -239,50 +239,50 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
 
       // Does NOT pause either world: each keeps its own clock (§4.1.4).
       switchWorld: (id) => {
-        if (!state.worlds.some((w) => w.id === id)) return;
+        if (!state.worlds.some((world) => world.id === id)) return;
         setState("activeWorldId", id);
         schedulePersist();
       },
 
-      upsertEvent: (e) => {
-        const ev: TimeElement = {
-          ...e,
-          startSec: Number.isFinite(e.startSec) ? Math.max(0, e.startSec) : 0,
-          durSec: Number.isFinite(e.durSec) ? Math.max(1, Math.floor(e.durSec)) : 1,
+      upsertEvent: (event) => {
+        const normalizedEvent: TimeElement = {
+          ...event,
+          startSec: Number.isFinite(event.startSec) ? Math.max(0, event.startSec) : 0,
+          durSec: Number.isFinite(event.durSec) ? Math.max(1, Math.floor(event.durSec)) : 1,
         };
-        mutateActive((w) => {
-          const exists = w.events.some((x) => x.id === ev.id);
+        mutateActive((world) => {
+          const exists = world.events.some((existing) => existing.id === normalizedEvent.id);
           const events = exists
-            ? w.events.map((x) => (x.id === ev.id ? ev : x))
-            : [...w.events, ev];
-          return { ...w, events };
+            ? world.events.map((existing) => (existing.id === normalizedEvent.id ? normalizedEvent : existing))
+            : [...world.events, normalizedEvent];
+          return { ...world, events };
         });
       },
 
       deleteEvent: (id) => {
-        mutateActive((w) => ({ ...w, events: w.events.filter((x) => x.id !== id) }));
+        mutateActive((world) => ({ ...world, events: world.events.filter((event) => event.id !== id) }));
       },
 
-      upsertTrack: (t) => {
-        const name = t.name.trim();
+      upsertTrack: (track) => {
+        const name = track.name.trim();
         if (name === "") return;
-        const track: Track = { ...t, name };
-        mutateActive((w) => {
-          const exists = w.tracks.some((x) => x.id === track.id);
+        const normalizedTrack: Track = { ...track, name };
+        mutateActive((world) => {
+          const exists = world.tracks.some((existing) => existing.id === normalizedTrack.id);
           const tracks = exists
-            ? w.tracks.map((x) => (x.id === track.id ? track : x))
-            : [...w.tracks, track];
-          return { ...w, tracks };
+            ? world.tracks.map((existing) => (existing.id === normalizedTrack.id ? normalizedTrack : existing))
+            : [...world.tracks, normalizedTrack];
+          return { ...world, tracks };
         });
       },
 
       deleteTrack: (id) => {
-        const w = state.worlds.find((x) => x.id === state.activeWorldId);
-        if (!w || w.tracks.length <= 1 || !w.tracks.some((t) => t.id === id)) return false;
-        mutateActive((x) => ({
-          ...x,
-          tracks: x.tracks.filter((t) => t.id !== id),
-          events: x.events.filter((e) => e.trackId !== id),
+        const world = state.worlds.find((candidate) => candidate.id === state.activeWorldId);
+        if (!world || world.tracks.length <= 1 || !world.tracks.some((track) => track.id === id)) return false;
+        mutateActive((activeWorld) => ({
+          ...activeWorld,
+          tracks: activeWorld.tracks.filter((track) => track.id !== id),
+          events: activeWorld.events.filter((event) => event.trackId !== id),
         }));
         return true;
       },
@@ -290,14 +290,14 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
       get settings() {
         return state.settings;
       },
-      setSetting: (k, v) => {
-        setState("settings", (s) => ({ ...s, [k]: v }));
+      setSetting: (key, value) => {
+        setState("settings", (settings) => ({ ...settings, [key]: value }));
         schedulePersist();
       },
 
       consent: () => state.consent,
-      setConsent: (c) => {
-        setState("consent", c);
+      setConsent: (consent) => {
+        setState("consent", consent);
         schedulePersist();
       },
 

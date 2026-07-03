@@ -53,7 +53,7 @@ export interface EventBarProps {
   onSetDragActive: (on: boolean) => void;
   onSetDragTargetRow: (row: number | null) => void;
   onClick: (id: string) => void;
-  onChange: (e: TimeElement) => void;
+  onChange: (event: TimeElement) => void;
 }
 
 const snapMin = (sec: number): number => Math.round(sec / SEC_PER_MIN) * SEC_PER_MIN;
@@ -71,21 +71,21 @@ export function EventBar(props: EventBarProps): JSX.Element {
 
   const startSec = () => previewStart() ?? props.event.startSec;
   const durSec = () => previewDur() ?? props.event.durSec;
-  const x = () => props.xOf(startSec());
-  const w = () => Math.max((durSec() / SEC_PER_HOUR) * props.pxPerHour(), MIN_BAR_W);
+  const leftPx = () => props.xOf(startSec());
+  const widthPx = () => Math.max((durSec() / SEC_PER_HOUR) * props.pxPerHour(), MIN_BAR_W);
   const top = () => props.trackIndex() * ROW_H + BAR_TOP;
   const past = createMemo(() => startSec() + durSec() < props.nowSec());
-  const showTitle = () => w() > 64;
+  const showTitle = () => widthPx() > 64;
 
   const zoneAt = (clientX: number): DragMode => {
     if (!barEl) return "move";
-    const r = barEl.getBoundingClientRect();
+    const rect = barEl.getBoundingClientRect();
     // Edge zones adapt to narrow bars (≥ a third stays a move zone) so even
     // minimum-width bars remain resizable per spec §4.3.4.
-    const edge = Math.min(EDGE_ZONE, r.width / 3);
-    const off = clientX - r.left;
-    if (off <= edge) return "resize-l";
-    if (r.width - off <= edge) return "resize-r";
+    const edge = Math.min(EDGE_ZONE, rect.width / 3);
+    const offset = clientX - rect.left;
+    if (offset <= edge) return "resize-l";
+    if (rect.width - offset <= edge) return "resize-r";
     return "move";
   };
 
@@ -126,72 +126,72 @@ export function EventBar(props: EventBarProps): JSX.Element {
     document.body.style.cursor = "";
   };
 
-  const onPointerDown = (e: PointerEvent): void => {
-    if (e.button !== 0 || !barEl) return;
-    e.preventDefault();
-    e.stopPropagation();
+  const onPointerDown = (event: PointerEvent): void => {
+    if (event.button !== 0 || !barEl) return;
+    event.preventDefault();
+    event.stopPropagation();
     hideTip();
-    const r = barEl.getBoundingClientRect();
-    barEl.setPointerCapture(e.pointerId);
+    const rect = barEl.getBoundingClientRect();
+    barEl.setPointerCapture(event.pointerId);
     setDrag({
-      mode: zoneAt(e.clientX),
-      startX: e.clientX,
-      startY: e.clientY,
+      mode: zoneAt(event.clientX),
+      startX: event.clientX,
+      startY: event.clientY,
       origStart: props.event.startSec,
       origDur: props.event.durSec,
-      chartTopClient: r.top - (props.trackIndex() * ROW_H + BAR_TOP),
+      chartTopClient: rect.top - (props.trackIndex() * ROW_H + BAR_TOP),
       moved: false,
     });
   };
 
-  const onPointerMove = (e: PointerEvent): void => {
-    const d = drag();
-    if (d === null) {
-      setHoverZone(zoneAt(e.clientX)); // cursor feedback only
+  const onPointerMove = (event: PointerEvent): void => {
+    const dragState = drag();
+    if (dragState === null) {
+      setHoverZone(zoneAt(event.clientX)); // cursor feedback only
       return;
     }
-    const dx = e.clientX - d.startX;
-    const dy = e.clientY - d.startY;
-    if (!d.moved) {
-      if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
-      setDrag({ ...d, moved: true });
+    const deltaX = event.clientX - dragState.startX;
+    const deltaY = event.clientY - dragState.startY;
+    if (!dragState.moved) {
+      if (Math.hypot(deltaX, deltaY) < DRAG_THRESHOLD) return;
+      setDrag({ ...dragState, moved: true });
       props.onSetDragActive(true);
       hideTip();
-      document.body.style.cursor = d.mode === "move" ? "grabbing" : "ew-resize";
+      document.body.style.cursor = dragState.mode === "move" ? "grabbing" : "ew-resize";
     }
-    const dSec = (dx / props.pxPerHour()) * SEC_PER_HOUR;
-    if (d.mode === "move") {
-      setPreviewStart(Math.max(0, snapMin(d.origStart + dSec)));
+    const deltaSec = (deltaX / props.pxPerHour()) * SEC_PER_HOUR;
+    if (dragState.mode === "move") {
+      setPreviewStart(Math.max(0, snapMin(dragState.origStart + deltaSec)));
       const count = props.tracks().length;
-      const row = Math.floor((e.clientY - d.chartTopClient) / ROW_H);
+      const row = Math.floor((event.clientY - dragState.chartTopClient) / ROW_H);
       const clamped = Math.max(0, Math.min(count - 1, row));
       const next = clamped === props.trackIndex() ? null : clamped;
       setTargetRow(next);
       props.onSetDragTargetRow(next);
-    } else if (d.mode === "resize-r") {
-      setPreviewDur(Math.max(1, snapMin(d.origDur + dSec)));
+    } else if (dragState.mode === "resize-r") {
+      setPreviewDur(Math.max(1, snapMin(dragState.origDur + deltaSec)));
     } else {
-      const end = d.origStart + d.origDur;
-      const ns = Math.min(Math.max(snapMin(d.origStart + dSec), 0), end - 1);
-      setPreviewStart(ns);
-      setPreviewDur(end - ns);
+      const endSec = dragState.origStart + dragState.origDur;
+      const newStart = Math.min(Math.max(snapMin(dragState.origStart + deltaSec), 0), endSec - 1);
+      setPreviewStart(newStart);
+      setPreviewDur(endSec - newStart);
     }
   };
 
   const onPointerUp = (): void => {
-    const d = drag();
-    if (d === null) return;
-    const ns = previewStart() ?? props.event.startSec;
-    const nd = previewDur() ?? props.event.durSec;
+    const dragState = drag();
+    if (dragState === null) return;
+    const newStart = previewStart() ?? props.event.startSec;
+    const newDur = previewDur() ?? props.event.durSec;
     const row = targetRow();
     endDrag();
-    if (!d.moved) {
+    if (!dragState.moved) {
       props.onClick(props.event.id);
       return;
     }
     const tracks = props.tracks();
     const trackId = row !== null && tracks[row] !== undefined ? tracks[row].id : props.event.trackId;
-    props.onChange({ ...props.event, startSec: ns, durSec: nd, trackId });
+    props.onChange({ ...props.event, startSec: newStart, durSec: newDur, trackId });
   };
 
   const onPointerCancel = (): void => {
@@ -208,8 +208,8 @@ export function EventBar(props: EventBarProps): JSX.Element {
   });
 
   const cursor = (): string => {
-    const d = drag();
-    if (d !== null && d.moved) return d.mode === "move" ? "grabbing" : "ew-resize";
+    const dragState = drag();
+    if (dragState !== null && dragState.moved) return dragState.mode === "move" ? "grabbing" : "ew-resize";
     return hoverZone() === "move" ? "grab" : "ew-resize";
   };
 
@@ -229,9 +229,9 @@ export function EventBar(props: EventBarProps): JSX.Element {
           if (drag() === null) setHoverZone("move");
         }}
         style={{
-          left: `${x()}px`,
+          left: `${leftPx()}px`,
           top: `${top()}px`,
-          width: `${w()}px`,
+          width: `${widthPx()}px`,
           height: `${BAR_H}px`,
           "--ev-bg": `var(--ev-${props.event.color}-bg)`,
           "--ev-text": `var(--ev-${props.event.color}-text)`,
@@ -247,8 +247,8 @@ export function EventBar(props: EventBarProps): JSX.Element {
         <Tooltip
           event={props.event}
           timeFormat={props.timeFormat}
-          barX={x}
-          barW={w}
+          barX={leftPx}
+          barW={widthPx}
           barTop={top}
           barBottom={() => top() + BAR_H}
           chartW={props.chartW}

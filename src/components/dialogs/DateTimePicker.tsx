@@ -11,10 +11,10 @@ import { IconBtn } from "../ui/IconBtn";
 import { Input } from "../ui/Input";
 import { Segmented } from "../ui/Segmented";
 
-const DAYS = Array.from({ length: 30 }, (_, i) => i + 1);
+const DAYS = Array.from({ length: 30 }, (_, index) => index + 1);
 
-const pad2 = (n: number): string => String(n).padStart(2, "0");
-const clampInt = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+const pad2 = (value: number): string => String(value).padStart(2, "0");
+const clampInt = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 
 export function DateTimePicker(props: {
   valueSec: number;
@@ -41,9 +41,9 @@ export function DateTimePicker(props: {
     setYearEditing(true);
   };
   const commitYear = () => {
-    const v = parseInt(yearDraft(), 10);
+    const year = parseInt(yearDraft(), 10);
     // Reject negatives and garbage — the year can't go below 0.
-    if (Number.isFinite(v) && v >= 0) setViewYear(v);
+    if (Number.isFinite(year) && year >= 0) setViewYear(year);
     setYearEditing(false);
   };
 
@@ -51,18 +51,18 @@ export function DateTimePicker(props: {
     if (viewMonth() === 0) {
       if (viewYear() > 0) {
         setViewMonth(11);
-        setViewYear((y) => y - 1);
+        setViewYear((year) => year - 1);
       }
     } else {
-      setViewMonth((m) => m - 1);
+      setViewMonth((month) => month - 1);
     }
   };
   const nextMonth = () => {
     if (viewMonth() === 11) {
       setViewMonth(0);
-      setViewYear((y) => y + 1);
+      setViewYear((year) => year + 1);
     } else {
-      setViewMonth((m) => m + 1);
+      setViewMonth((month) => month + 1);
     }
   };
 
@@ -70,37 +70,37 @@ export function DateTimePicker(props: {
     props.onChange(Math.max(0, fromParts({ ...selected(), ...patch })));
   };
 
-  const isSelected = (d: number) =>
-    selected().day === d && selected().month === viewMonth() && selected().year === viewYear();
-  const isToday = (d: number) => {
-    const t = todayParts();
-    return t !== null && t.day === d && t.month === viewMonth() && t.year === viewYear();
+  const isSelected = (day: number) =>
+    selected().day === day && selected().month === viewMonth() && selected().year === viewYear();
+  const isToday = (day: number) => {
+    const today = todayParts();
+    return today !== null && today.day === day && today.month === viewMonth() && today.year === viewYear();
   };
 
   // ---- time fields ----
   const hourDisplay = () => {
-    const h = selected().hour;
-    if (props.timeFormat === "24h") return pad2(h);
-    return pad2(h % 12 === 0 ? 12 : h % 12);
+    const hour = selected().hour;
+    if (props.timeFormat === "24h") return pad2(hour);
+    return pad2(hour % 12 === 0 ? 12 : hour % 12);
   };
   const onHourInput = (raw: string) => {
-    const v = parseInt(raw, 10);
-    if (!Number.isFinite(v)) return;
+    const value = parseInt(raw, 10);
+    if (!Number.isFinite(value)) return;
     if (props.timeFormat === "24h") {
-      commit({ hour: clampInt(v, 0, 23) });
+      commit({ hour: clampInt(value, 0, 23) });
     } else {
       const isPM = selected().hour >= 12;
-      commit({ hour: (clampInt(v, 1, 12) % 12) + (isPM ? 12 : 0) });
+      commit({ hour: (clampInt(value, 1, 12) % 12) + (isPM ? 12 : 0) });
     }
   };
   const onMinuteInput = (raw: string) => {
-    const v = parseInt(raw, 10);
-    if (!Number.isFinite(v)) return;
-    commit({ minute: clampInt(v, 0, 59) });
+    const value = parseInt(raw, 10);
+    if (!Number.isFinite(value)) return;
+    commit({ minute: clampInt(value, 0, 59) });
   };
   const ampm = () => (selected().hour < 12 ? "AM" : "PM");
-  const onAmPm = (v: string) => {
-    commit({ hour: (selected().hour % 12) + (v === "PM" ? 12 : 0) });
+  const onAmPm = (value: string) => {
+    commit({ hour: (selected().hour % 12) + (value === "PM" ? 12 : 0) });
   };
 
   return (
@@ -127,17 +127,17 @@ export function DateTimePicker(props: {
             }
           >
             <input
-              ref={(el) => setTimeout(() => el.focus(), 0)}
+              ref={(input) => setTimeout(() => input.focus(), 0)}
               type="number"
               min="0"
               value={yearDraft()}
-              onInput={(e) => setYearDraft(e.currentTarget.value)}
+              onInput={(event) => setYearDraft(event.currentTarget.value)}
               onBlur={commitYear}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") commitYear();
-                if (e.key === "Escape") {
+              onKeyDown={(event) => {
+                if (event.key === "Enter") commitYear();
+                if (event.key === "Escape") {
                   // Cancel the year edit only — don't let the dialog close.
-                  e.stopPropagation();
+                  event.stopPropagation();
                   setYearEditing(false);
                 }
               }}
@@ -161,10 +161,10 @@ export function DateTimePicker(props: {
 
       {/* day grid: 6 columns × 5 rows of 30 */}
       <div style={{ display: "grid", "grid-template-columns": "repeat(6, 1fr)", gap: "4px" }}>
-        {DAYS.map((d) => (
+        {DAYS.map((day) => (
           <button
             type="button"
-            onClick={() => commit({ year: viewYear(), month: viewMonth(), day: d })}
+            onClick={() => commit({ year: viewYear(), month: viewMonth(), day })}
             style={{
               height: "36px",
               "border-radius": "10px",
@@ -174,13 +174,13 @@ export function DateTimePicker(props: {
               "font-size": "13px",
               "font-weight": "600",
               "font-family": "inherit",
-              background: isSelected(d) ? FP.yellow : isToday(d) ? FP.chip : "transparent",
-              color: isSelected(d) ? FP.yellowInk : isToday(d) ? FP.primaryDeep : FP.ink,
-              outline: isToday(d) ? `1.5px dashed ${FP.primary}` : "none",
+              background: isSelected(day) ? FP.yellow : isToday(day) ? FP.chip : "transparent",
+              color: isSelected(day) ? FP.yellowInk : isToday(day) ? FP.primaryDeep : FP.ink,
+              outline: isToday(day) ? `1.5px dashed ${FP.primary}` : "none",
               "outline-offset": "-1.5px",
             }}
           >
-            {d}
+            {day}
           </button>
         ))}
       </div>

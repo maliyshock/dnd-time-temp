@@ -6,21 +6,21 @@
 import type { World } from "./types";
 
 /** Current game seconds of a world at wall-clock `nowMs`. Never below 0. */
-export function secOf(w: Pick<World, "sec" | "running" | "anchorMs">, nowMs: number): number {
-  return w.running && w.anchorMs != null
-    ? Math.max(0, w.sec + (nowMs - w.anchorMs) / 1000)
-    : w.sec;
+export function secOf(world: Pick<World, "sec" | "running" | "anchorMs">, nowMs: number): number {
+  return world.running && world.anchorMs != null
+    ? Math.max(0, world.sec + (nowMs - world.anchorMs) / 1000)
+    : world.sec;
 }
 
 /** Start the clock: anchor at `nowMs`. No-op if already running */
-export function played(w: World, nowMs: number): World {
-  if (w.running && w.anchorMs != null) return w;
-  return { ...w, running: true, anchorMs: nowMs };
+export function played(world: World, nowMs: number): World {
+  if (world.running && world.anchorMs != null) return world;
+  return { ...world, running: true, anchorMs: nowMs };
 }
 
 /** Stop the clock: fold elapsed time into `sec`, clear the anchor. */
-export function paused(w: World, nowMs: number): World {
-  return { ...w, sec: secOf(w, nowMs), running: false, anchorMs: null };
+export function paused(world: World, nowMs: number): World {
+  return { ...world, sec: secOf(world, nowMs), running: false, anchorMs: null };
 }
 
 /**
@@ -28,12 +28,12 @@ export function paused(w: World, nowMs: number): World {
  * clamps at 0. A running world re-anchors at `nowMs` so the flow continues
  * seamlessly from the stepped time.
  */
-export function stepped(w: World, deltaSec: number, nowMs: number): World {
-  const sec = Math.max(0, secOf(w, nowMs) + deltaSec);
-  return { ...w, sec, anchorMs: w.running ? nowMs : null };
+export function stepped(world: World, deltaSec: number, nowMs: number): World {
+  const sec = Math.max(0, secOf(world, nowMs) + deltaSec);
+  return { ...world, sec, anchorMs: world.running ? nowMs : null };
 }
 
 /** Jump to an absolute game time (date/time picker). Clamps at 0; re-anchors if running. */
-export function atTime(w: World, sec: number, nowMs: number): World {
-  return { ...w, sec: Math.max(0, sec), anchorMs: w.running ? nowMs : null };
+export function atTime(world: World, sec: number, nowMs: number): World {
+  return { ...world, sec: Math.max(0, sec), anchorMs: world.running ? nowMs : null };
 }

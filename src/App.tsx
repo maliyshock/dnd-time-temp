@@ -52,11 +52,11 @@ export default function App() {
     ang: number;
   }
   const skyTarget = createMemo<SkyColors>(() => {
-    const s = skyAt(minuteHour());
-    const rgb = (c: string) => c.match(/\d+/g)!.map(Number);
+    const sky = skyAt(minuteHour());
+    const rgb = (color: string) => color.match(/\d+/g)!.map(Number);
     // Quantise the angle too: at rest the gradient string must be stable, not
     // jitter on sub-degree deltas.
-    return { top: rgb(s.top), bot: rgb(s.bot), ang: Math.round(s.ang) };
+    return { top: rgb(sky.top), bot: rgb(sky.bot), ang: Math.round(sky.ang) };
   });
 
   const TWEEN_MS = 2000;
@@ -67,17 +67,18 @@ export default function App() {
     let from = skyTarget();
     let to = from;
     let startMs = 0;
-    let raf: number | null = null;
+    let rafHandle: number | null = null;
     const frame = (now: number): void => {
-      const k = Math.min(1, (now - startMs) / TWEEN_MS);
-      const ease = 1 - Math.pow(1 - k, 3);
-      const lerp = (a: number[], b: number[]) => a.map((v, i) => v + (b[i] - v) * ease);
+      const progress = Math.min(1, (now - startMs) / TWEEN_MS);
+      const ease = 1 - Math.pow(1 - progress, 3);
+      const lerp = (fromChannels: number[], toChannels: number[]) =>
+        fromChannels.map((channel, index) => channel + (toChannels[index] - channel) * ease);
       setDisplaySky({
         top: lerp(from.top, to.top),
         bot: lerp(from.bot, to.bot),
         ang: from.ang + (to.ang - from.ang) * ease,
       });
-      raf = k < 1 ? requestAnimationFrame(frame) : null;
+      rafHandle = progress < 1 ? requestAnimationFrame(frame) : null;
     };
     let first = true;
     createEffect(() => {
@@ -94,17 +95,17 @@ export default function App() {
       from = untrack(displaySky);
       to = target;
       startMs = performance.now();
-      if (raf == null) raf = requestAnimationFrame(frame);
+      if (rafHandle == null) rafHandle = requestAnimationFrame(frame);
     });
     onCleanup(() => {
-      if (raf != null) cancelAnimationFrame(raf);
+      if (rafHandle != null) cancelAnimationFrame(rafHandle);
     });
   }
 
   const gradient = createMemo(() => {
-    const d = displaySky();
-    const rgb = (c: number[]) => `rgb(${Math.round(c[0])}, ${Math.round(c[1])}, ${Math.round(c[2])})`;
-    return `linear-gradient(${d.ang}deg, ${rgb(d.top)} 0%, ${rgb(d.bot)} 100%)`;
+    const sky = displaySky();
+    const rgb = (channels: number[]) => `rgb(${Math.round(channels[0])}, ${Math.round(channels[1])}, ${Math.round(channels[2])})`;
+    return `linear-gradient(${sky.ang}deg, ${rgb(sky.top)} 0%, ${rgb(sky.bot)} 100%)`;
   });
 
   const starAlpha = createMemo(() => starAlphaAt(minuteHour()));
@@ -116,13 +117,13 @@ export default function App() {
 
   // Full-screen star layer (as in time-tracker): measure its size.
   let starLayerRef: HTMLDivElement | undefined;
-  const [starW, setStarW] = createSignal(0);
-  const [starH, setStarH] = createSignal(0);
+  const [starWidth, setStarWidth] = createSignal(0);
+  const [starHeight, setStarHeight] = createSignal(0);
   onMount(() => {
     if (!starLayerRef) return;
     const observer = new ResizeObserver(() => {
-      setStarW(starLayerRef!.clientWidth);
-      setStarH(starLayerRef!.clientHeight);
+      setStarWidth(starLayerRef!.clientWidth);
+      setStarHeight(starLayerRef!.clientHeight);
     });
     observer.observe(starLayerRef);
     onCleanup(() => observer.disconnect());
@@ -167,29 +168,29 @@ export default function App() {
   });
 
   // ---- hotkeys (§4.6) ----
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === "Meta" || e.key === "Control") {
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "Meta" || event.key === "Control") {
       if (!anyModalOpen()) setStepsVisible(true);
       return;
     }
-    if (e.code === "Space") {
-      if (e.repeat) return; // holding Space must not rapid-toggle
+    if (event.code === "Space") {
+      if (event.repeat) return; // holding Space must not rapid-toggle
       if (anyModalOpen()) return;
-      const t = e.target as HTMLElement | null;
+      const target = event.target as HTMLElement | null;
       if (
-        t &&
-        (t.tagName === "INPUT" ||
-          t.tagName === "TEXTAREA" ||
-          t.tagName === "SELECT" ||
-          t.isContentEditable)
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
       )
         return;
-      e.preventDefault();
+      event.preventDefault();
       togglePlay();
     }
   };
-  const onKeyUp = (e: KeyboardEvent) => {
-    if (e.key === "Meta" || e.key === "Control") setStepsVisible(false);
+  const onKeyUp = (event: KeyboardEvent) => {
+    if (event.key === "Meta" || event.key === "Control") setStepsVisible(false);
   };
   const onWindowBlur = () => setStepsVisible(false);
   const onVisibilityChange = () => {
@@ -212,7 +213,7 @@ export default function App() {
     <div class={styles.app} style={{ "--sky-gradient": gradient() }}>
       <div ref={starLayerRef} class={styles.starLayer}>
         <Show when={store.settings.showStars}>
-          <StarField w={starW} h={starH} alpha={starAlpha} running={() => store.running()} day={starsDay} />
+          <StarField width={starWidth} height={starHeight} alpha={starAlpha} running={() => store.running()} day={starsDay} />
         </Show>
       </div>
 
@@ -235,7 +236,7 @@ export default function App() {
             running={() => store.running()}
             night={night}
             highlight={stepsVisible}
-            onStep={(d) => store.stepTime(d)}
+            onStep={(deltaSec) => store.stepTime(deltaSec)}
           />
         </section>
         <section class={styles.worldContainer}>
@@ -262,10 +263,10 @@ export default function App() {
         addMode={addMode}
         onSetAddMode={setAddMode}
         onEventClick={(id) => {
-          const ev = store.activeWorld().events.find((e) => e.id === id);
-          if (ev) setActiveDialog({ kind: "event", mode: "edit", initial: { ...ev } });
+          const event = store.activeWorld().events.find((candidate) => candidate.id === id);
+          if (event) setActiveDialog({ kind: "event", mode: "edit", initial: { ...event } });
         }}
-        onEventChange={(e) => store.upsertEvent(e)}
+        onEventChange={(event) => store.upsertEvent(event)}
         onAddAt={(trackId, startSec) => {
           setAddMode(false);
           setActiveDialog({
@@ -283,8 +284,8 @@ export default function App() {
           });
         }}
         onTrackClick={(id) => {
-          const t = store.activeWorld().tracks.find((x) => x.id === id);
-          if (t) setActiveDialog({ kind: "track", mode: "edit", track: { ...t } });
+          const track = store.activeWorld().tracks.find((candidate) => candidate.id === id);
+          if (track) setActiveDialog({ kind: "track", mode: "edit", track: { ...track } });
         }}
         onAddTrack={() =>
           setActiveDialog({ kind: "track", mode: "create", track: { id: uid(), name: "", icon: null } })
@@ -292,16 +293,16 @@ export default function App() {
       />
 
 
-      <Show when={(() => { const d = activeDialog(); return d?.kind === "event" ? d : null; })()} keyed>
-        {(dlg) => (
+      <Show when={(() => { const dialog = activeDialog(); return dialog?.kind === "event" ? dialog : null; })()} keyed>
+        {(dialog) => (
           <EventDialog
-            mode={dlg.mode}
-            initial={dlg.initial}
+            mode={dialog.mode}
+            initial={dialog.initial}
             tracks={store.activeWorld().tracks}
             timeFormat={store.settings.timeFormat}
             nowSec={nowSec()}
-            onSave={(e) => {
-              store.upsertEvent(e);
+            onSave={(event) => {
+              store.upsertEvent(event);
               closeDialog();
             }}
             onDelete={(id) => {
@@ -329,24 +330,24 @@ export default function App() {
         <WorldsDialog
           worlds={() => store.worlds()}
           activeId={() => store.activeWorld().id}
-          liveSecOf={(w) => secOf(w, ticker.nowMs())}
+          liveSecOf={(world) => secOf(world, ticker.nowMs())}
           timeFormat={() => store.settings.timeFormat}
           onSwitch={(id) => store.switchWorld(id)}
           onRename={(id, name) => {
-            const r = store.renameWorld(id, name);
-            if (!r.ok) {
-              store.pushToast(r.error);
+            const result = store.renameWorld(id, name);
+            if (!result.ok) {
+              store.pushToast(result.error);
               return false;
             }
             return true;
           }}
           onCreate={(name) => {
-            const r = store.addWorld(name);
-            if (!r.ok) {
-              store.pushToast(r.error);
+            const result = store.addWorld(name);
+            if (!result.ok) {
+              store.pushToast(result.error);
               return false;
             }
-            store.switchWorld(r.id);
+            store.switchWorld(result.id);
             return true;
           }}
           onDelete={(id) => store.deleteWorld(id)}
@@ -354,13 +355,13 @@ export default function App() {
         />
       </Show>
 
-      <Show when={(() => { const d = activeDialog(); return d?.kind === "track" ? d : null; })()} keyed>
-        {(dlg) => (
+      <Show when={(() => { const dialog = activeDialog(); return dialog?.kind === "track" ? dialog : null; })()} keyed>
+        {(dialog) => (
           <TrackDialog
-            mode={dlg.mode}
-            initial={dlg.track}
-            eventCount={store.activeWorld().events.filter((e) => e.trackId === dlg.track.id).length}
-            onSave={(t) => store.upsertTrack(t)}
+            mode={dialog.mode}
+            initial={dialog.track}
+            eventCount={store.activeWorld().events.filter((event) => event.trackId === dialog.track.id).length}
+            onSave={(track) => store.upsertTrack(track)}
             onDelete={(id) => {
               const ok = store.deleteTrack(id);
               if (!ok) store.pushToast("The last track can't be deleted.");
@@ -375,7 +376,7 @@ export default function App() {
         <SettingsDrawer
           settings={store.settings}
           nowSec={nowSec}
-          onSet={(k, v) => store.setSetting(k, v)}
+          onSet={(key, value) => store.setSetting(key, value)}
           onCookieSettings={() => {
             closeDialog();
             setCookieVisible(true);
@@ -386,7 +387,7 @@ export default function App() {
 
       <Show when={cookieVisible()}>
         <CookieBanner
-          onChoice={(c) => store.setConsent(c)}
+          onChoice={(consent) => store.setConsent(consent)}
           onDismiss={() => setCookieVisible(false)}
         />
       </Show>

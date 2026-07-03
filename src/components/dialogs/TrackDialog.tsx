@@ -19,7 +19,7 @@ export function TrackDialog(props: {
   initial: Track;
   /** Events currently on this track (shown in the delete confirmation). */
   eventCount: number;
-  onSave: (t: Track) => void;
+  onSave: (track: Track) => void;
   /** Returns false when the store refused (last track) — dialog stays open. */
   onDelete?: (id: string) => boolean;
   onClose: () => void;
@@ -63,7 +63,7 @@ export function TrackDialog(props: {
             <span style={{ width: "12px", height: "2px", background: FP.subSoft, "border-radius": "2px" }} />
           }
         >
-          {(k) => <Icon kind={k()} color={FP.primary} size={16} />}
+          {(iconKind) => <Icon kind={iconKind()} color={FP.primary} size={16} />}
         </Show>
       </button>
     );
@@ -112,16 +112,16 @@ export function TrackDialog(props: {
         }
       >
         <div
-          onKeyDown={(e: KeyboardEvent) => {
-            if (e.key === "Enter") submit();
+          onKeyDown={(event: KeyboardEvent) => {
+            if (event.key === "Enter") submit();
           }}
         >
           <Input
             label="Track name"
             value={name()}
-            onInput={(v) => {
-              setName(v);
-              if (v.trim() !== "") setNameError(undefined);
+            onInput={(value) => {
+              setName(value);
+              if (value.trim() !== "") setNameError(undefined);
             }}
             placeholder="e.g. Rumors & Omens"
             error={nameError()}
@@ -132,7 +132,7 @@ export function TrackDialog(props: {
           <Label>Icon</Label>
           <div style={{ display: "flex", gap: "7px", "flex-wrap": "wrap" }}>
             {iconChip(null)}
-            {ICON_OPTIONS.map((k) => iconChip(k))}
+            {ICON_OPTIONS.map((kind) => iconChip(kind))}
           </div>
         </div>
         <Show when={props.mode === "edit" && props.eventCount > 0}>

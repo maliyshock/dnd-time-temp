@@ -7,11 +7,11 @@ import { SEC_PER_HOUR } from "./calendar";
 // invisible here — which is why it doubles as the star-field regeneration point.
 export const DAY_START = 6 * SEC_PER_HOUR;
 
-export function hexLerp(a: string, b: string, t: number): string {
-  const pa = [parseInt(a.slice(1, 3), 16), parseInt(a.slice(3, 5), 16), parseInt(a.slice(5, 7), 16)];
-  const pb = [parseInt(b.slice(1, 3), 16), parseInt(b.slice(3, 5), 16), parseInt(b.slice(5, 7), 16)];
-  const c = pa.map((v, i) => Math.round(v + (pb[i] - v) * t));
-  return `rgb(${c[0]},${c[1]},${c[2]})`;
+export function hexLerp(fromHex: string, toHex: string, fraction: number): string {
+  const fromChannels = [parseInt(fromHex.slice(1, 3), 16), parseInt(fromHex.slice(3, 5), 16), parseInt(fromHex.slice(5, 7), 16)];
+  const toChannels = [parseInt(toHex.slice(1, 3), 16), parseInt(toHex.slice(3, 5), 16), parseInt(toHex.slice(5, 7), 16)];
+  const channels = fromChannels.map((channel, index) => Math.round(channel + (toChannels[index] - channel) * fraction));
+  return `rgb(${channels[0]},${channels[1]},${channels[2]})`;
 }
 
 export interface SkyStop {
@@ -36,28 +36,28 @@ export const SKY_GRADIENTS: SkyStop[] = [
   { name: "END",                h: 24,   top: "#0f0c29", bot: "#302b63", ang: 135 },
 ];
 
-export function skyAt(h: number): { top: string; bot: string; ang: number } {
-  let i = 0;
-  while (i < SKY_GRADIENTS.length - 2 && SKY_GRADIENTS[i + 1].h <= h) i++;
-  const a = SKY_GRADIENTS[i], b = SKY_GRADIENTS[i + 1];
-  const t = (h - a.h) / (b.h - a.h);
+export function skyAt(hour: number): { top: string; bot: string; ang: number } {
+  let index = 0;
+  while (index < SKY_GRADIENTS.length - 2 && SKY_GRADIENTS[index + 1].h <= hour) index++;
+  const lowerStop = SKY_GRADIENTS[index], upperStop = SKY_GRADIENTS[index + 1];
+  const fraction = (hour - lowerStop.h) / (upperStop.h - lowerStop.h);
   return {
-    top: hexLerp(a.top, b.top, t),
-    bot: hexLerp(a.bot, b.bot, t),
-    ang: a.ang + (b.ang - a.ang) * t,
+    top: hexLerp(lowerStop.top, upperStop.top, fraction),
+    bot: hexLerp(lowerStop.bot, upperStop.bot, fraction),
+    ang: lowerStop.ang + (upperStop.ang - lowerStop.ang) * fraction,
   };
 }
 
-export function clamp01(v: number): number {
-  return Math.max(0, Math.min(1, v));
+export function clamp01(value: number): number {
+  return Math.max(0, Math.min(1, value));
 }
 
 // Stars: full at night, gone in the day, ramps tied to sunrise/sunset.
-export function starAlphaAt(h: number): number {
-  if (h < 5) return 1;
-  if (h < 6) return 1 - (h - 5);
-  if (h < 18.5) return 0;
-  if (h < 19.5) return h - 18.5;
+export function starAlphaAt(hour: number): number {
+  if (hour < 5) return 1;
+  if (hour < 6) return 1 - (hour - 5);
+  if (hour < 18.5) return 0;
+  if (hour < 19.5) return hour - 18.5;
   return 1;
 }
 
@@ -72,12 +72,12 @@ const DAY_ANGLE_PER_SEC = 270 / DAY_ARC_SEC;
 const NIGHT_ANGLE_PER_SEC = 90 / DAY_ARC_SEC;
 
 export function calculateSunAngle(sec: number): number {
-  const t = ((sec % 86400) + 86400) % 86400;
-  if (t < DAWN_SEC) return t * NIGHT_ANGLE_PER_SEC;
-  if (t < NIGHT_START_SEC) return DAWN_SEC * NIGHT_ANGLE_PER_SEC + (t - DAWN_SEC) * DAY_ANGLE_PER_SEC;
+  const secondOfDay = ((sec % 86400) + 86400) % 86400;
+  if (secondOfDay < DAWN_SEC) return secondOfDay * NIGHT_ANGLE_PER_SEC;
+  if (secondOfDay < NIGHT_START_SEC) return DAWN_SEC * NIGHT_ANGLE_PER_SEC + (secondOfDay - DAWN_SEC) * DAY_ANGLE_PER_SEC;
   return (
     DAWN_SEC * NIGHT_ANGLE_PER_SEC +
     DAY_ARC_SEC * DAY_ANGLE_PER_SEC +
-    (t - DAWN_SEC - DAY_ARC_SEC) * NIGHT_ANGLE_PER_SEC
+    (secondOfDay - DAWN_SEC - DAY_ARC_SEC) * NIGHT_ANGLE_PER_SEC
   );
 }

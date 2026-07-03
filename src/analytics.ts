@@ -24,10 +24,10 @@ function ensureGtag(): void {
   window.gtag("js", new Date());
   window.gtag("consent", "default", { analytics_storage: "denied" });
   window.gtag("config", GA_ID, { anonymize_ip: true });
-  const s = document.createElement("script");
-  s.async = true;
-  s.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
-  document.head.appendChild(s);
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
+  document.head.appendChild(script);
 }
 
 export function applyConsent(consent: Consent): void {
