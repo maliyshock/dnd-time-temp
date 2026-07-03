@@ -12,13 +12,13 @@ export function secOf(w: Pick<World, "sec" | "running" | "anchorMs">, nowMs: num
     : w.sec;
 }
 
-/** Start the clock: anchor at `nowMs`. No-op if already running (§4.1.3). */
+/** Start the clock: anchor at `nowMs`. No-op if already running */
 export function played(w: World, nowMs: number): World {
   if (w.running && w.anchorMs != null) return w;
   return { ...w, running: true, anchorMs: nowMs };
 }
 
-/** Stop the clock: fold elapsed time into `sec`, clear the anchor (§4.1.3). */
+/** Stop the clock: fold elapsed time into `sec`, clear the anchor. */
 export function paused(w: World, nowMs: number): World {
   return { ...w, sec: secOf(w, nowMs), running: false, anchorMs: null };
 }

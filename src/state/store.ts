@@ -59,6 +59,7 @@ export interface AppStore {
   pushToast(message: string): void;
   dismissToast(id: number): void;
   persistNow(): void;
+  dispose(): void;
 }
 
 function memoryStorage(): StorageLike {
@@ -73,7 +74,7 @@ function memoryStorage(): StorageLike {
 
 function defaultStorage(): StorageLike {
   try {
-    if (typeof window !== "undefined" && window.localStorage) return window.localStorage;
+    if (globalThis.localStorage) return globalThis.localStorage;
   } catch {
     // Access to localStorage can throw in locked-down contexts.
   }
@@ -84,7 +85,7 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
   const now = opts.now ?? Date.now;
   const storage = opts.storage ?? defaultStorage();
 
-  return createRoot(() => {
+  return createRoot((dispose) => {
     const initial = load(storage, now());
     const [state, setState] = createStore({
       activeWorldId: initial.activeWorldId,
@@ -125,16 +126,6 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
     // a visit with no interactions still keeps its demo world (§4.8).
     if (storage.getItem(STORE_KEY) == null) persistNow();
 
-    // Flush when the tab goes away (browser only; no-ops in tests/node).
-    if (typeof document !== "undefined") {
-      document.addEventListener("visibilitychange", () => {
-        if (document.hidden) persistNow();
-      });
-    }
-    if (typeof window !== "undefined") {
-      window.addEventListener("pagehide", persistNow);
-    }
-
     /* ------------------------------- helpers ------------------------------- */
 
     const activeWorld = (): World =>
@@ -160,13 +151,22 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
     /* -------------------------------- toasts ------------------------------- */
 
     let nextToastId = 1;
+    const toastTimers = new Map<number, ReturnType<typeof setTimeout>>();
     const dismissToast = (id: number): void => {
+      const timer = toastTimers.get(id);
+      if (timer != null) {
+        clearTimeout(timer);
+        toastTimers.delete(id);
+      }
       setState("toasts", (ts) => ts.filter((t) => t.id !== id));
     };
     const pushToast = (message: string): void => {
       const toast: Toast = { id: nextToastId++, message };
       setState("toasts", (ts) => [...ts, toast]);
-      setTimeout(() => dismissToast(toast.id), TOAST_DISMISS_MS);
+      toastTimers.set(
+        toast.id,
+        setTimeout(() => dismissToast(toast.id), TOAST_DISMISS_MS),
+      );
     };
 
     /* --------------------------------- api --------------------------------- */
@@ -306,6 +306,16 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
       dismissToast,
 
       persistNow,
+
+      dispose: () => {
+        for (const timer of toastTimers.values()) clearTimeout(timer);
+        toastTimers.clear();
+        if (saveTimer != null) {
+          clearTimeout(saveTimer);
+          saveTimer = null;
+        }
+        dispose();
+      },
     };
 
     return store;

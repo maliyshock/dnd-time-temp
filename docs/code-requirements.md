@@ -23,3 +23,6 @@ Concrete anti-example (do NOT write this):
 Why it is spam: it is a header banner, it cites a service spec point (`§4.1.5`) that may be deleted, and it explains time-engine catch-up/"jump" behaviour that belongs to the time engine, not to this hydration function. The function name already says what it does; delete the whole block.
 
 Litmus test: if a comment can be removed and the code stays just as clear to someone reading *that* code, remove it.
+
+## File size
+If the file size is more than 200 rows it is a potential signal that some thing can be extracted as components or funcitons.

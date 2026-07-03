@@ -1,8 +1,3 @@
-// App shell: creates the store singleton + ticker and wires every prop-driven
-// component together (plan Task 13). Layout per design-spec §3: header 64 /
-// sky band (flex) / timeline 470, with the day-cycle gradient on the root so
-// the translucent header blends over it (as in the design mocks).
-
 import { createEffect, createMemo, createSignal, onCleanup, onMount, Show, untrack } from "solid-js";
 import { createAppStore, secOf } from "./state/store";
 import { createTicker } from "./state/ticker";
@@ -36,7 +31,10 @@ type ActiveDialog =
 export default function App() {
   const store = createAppStore();
   const ticker = createTicker();
-  onCleanup(() => ticker.dispose());
+  onCleanup(() => {
+    ticker.dispose();
+    store.dispose();
+  });
 
   const nowSec = createMemo(() => store.currentSecAt(ticker.nowMs()));
   // Sky, sun and stars only need ~1-minute colour resolution (the reference's
@@ -61,11 +59,6 @@ export default function App() {
     return { top: rgb(s.top), bot: rgb(s.bot), ang: Math.round(s.ang) };
   });
 
-  // The gradient can't be CSS-transitioned, so on each minute change tween it in
-  // JS over ~2s (like time-tracker's Background motion transition) and then idle.
-  // The rAF here is transient — it self-terminates when the tween completes, so
-  // there is no per-frame repaint between minutes. Under reduced motion the sky
-  // snaps instead of tweening.
   const TWEEN_MS = 2000;
   const reducedMotion =
     typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -136,6 +129,10 @@ export default function App() {
   });
 
   // ---- UI state ----
+  // At most one Modal is ever open: a single discriminated signal makes the
+  // "one modal" invariant hold by construction — opening any dialog replaces
+  // the previous one, so scrims never stack (F5). Cookie banner and toasts are
+  // not Modals (no scrim), so they live outside this signal.
   const [activeDialog, setActiveDialog] = createSignal<ActiveDialog | null>(null);
   const closeDialog = () => setActiveDialog(null);
   const [cookieVisible, setCookieVisible] = createSignal(store.consent() === null);
@@ -152,6 +149,8 @@ export default function App() {
   // Analytics consent gating (§4.7.3).
   createEffect(() => applyConsent(store.consent()));
 
+  // ---- any open Modal pauses time; closing resumes it, unless time was
+  // already paused when the modal opened
   let wasRunningBeforeModal = false;
   let modalWasOpen = false;
   createEffect(() => {
@@ -193,13 +192,20 @@ export default function App() {
     if (e.key === "Meta" || e.key === "Control") setStepsVisible(false);
   };
   const onWindowBlur = () => setStepsVisible(false);
+  const onVisibilityChange = () => {
+    if (document.hidden) store.persistNow();
+  };
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
   window.addEventListener("blur", onWindowBlur);
+  document.addEventListener("visibilitychange", onVisibilityChange);
+  window.addEventListener("pagehide", store.persistNow);
   onCleanup(() => {
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("keyup", onKeyUp);
     window.removeEventListener("blur", onWindowBlur);
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+    window.removeEventListener("pagehide", store.persistNow);
   });
 
   return (

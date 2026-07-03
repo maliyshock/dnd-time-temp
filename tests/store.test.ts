@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { createAppStore } from "../src/state/store";
+import { createAppStore, type AppStore } from "../src/state/store";
 import { STORE_KEY, save, load, type StorageLike, type Snapshot } from "../src/state/persistence";
 import { secOf } from "../src/state/timeEngine";
 import { fromParts } from "../src/lib/calendar";
@@ -16,11 +16,18 @@ function memStorage(): StorageLike & { data: Map<string, string> } {
   };
 }
 
+const createdStores: AppStore[] = [];
+function newStore(opts: Parameters<typeof createAppStore>[0]): AppStore {
+  const store = createAppStore(opts);
+  createdStores.push(store);
+  return store;
+}
+
 /** Store wired to a fake clock + fake storage. */
 function makeStore(startMs = 1_000_000) {
   const clock = { t: startMs };
   const storage = memStorage();
-  const store = createAppStore({ storage, now: () => clock.t });
+  const store = newStore({ storage, now: () => clock.t });
   return { store, clock, storage };
 }
 
@@ -28,6 +35,7 @@ const DEMO_SEC = fromParts({ year: 1245, month: 0, day: 14, hour: 11, minute: 42
 const NEW_WORLD_SEC = fromParts({ year: 1245, month: 0, day: 1, hour: 0, minute: 0, second: 0 });
 
 afterEach(() => {
+  while (createdStores.length) createdStores.pop()!.dispose();
   vi.useRealTimers();
 });
 
@@ -49,7 +57,7 @@ describe("initial load", () => {
     const snap: Snapshot = { ...seeded, worlds: runningWorlds };
     save(storage, snap, 10_000);
 
-    const store = createAppStore({ storage, now: () => 70_000 }); // 60 s later
+    const store = newStore({ storage, now: () => 70_000 }); // 60 s later
     expect(store.running()).toBe(true);
     expect(store.currentSec()).toBe(DEMO_SEC + 10 + 60); // 10 s ran before save + 60 s catch-up
   });
@@ -438,9 +446,34 @@ describe("persistence wiring", () => {
     store.persistNow();
 
     clock.t += 60_000;
-    const store2 = createAppStore({ storage, now: () => clock.t });
+    const store2 = newStore({ storage, now: () => clock.t });
     expect(store2.running()).toBe(true);
     expect(store2.currentSec()).toBe(DEMO_SEC + 65);
     expect(store2.settings.timeFormat).toBe("12h");
+  });
+});
+
+describe("dispose", () => {
+  it("cancels a pending trailing persist", () => {
+    vi.useFakeTimers();
+    const clock = { t: 1_000_000 };
+    const storage = memStorage();
+    const setItem = vi.spyOn(storage, "setItem");
+    const store = createAppStore({ storage, now: () => clock.t });
+    setItem.mockClear(); // ignore the initial seed write
+    store.stepTime(60); // schedules a trailing save ~1 s later
+    store.dispose();
+    vi.advanceTimersByTime(2000);
+    expect(setItem).not.toHaveBeenCalled();
+  });
+
+  it("clears pending toast auto-dismiss timers", () => {
+    vi.useFakeTimers();
+    const { store } = makeStore();
+    store.pushToast("boom");
+    expect(store.toasts()).toHaveLength(1);
+    store.dispose();
+    vi.advanceTimersByTime(10_000);
+    expect(store.toasts()).toHaveLength(1); // timer was cleared, no auto-dismiss
   });
 });
