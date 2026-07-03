@@ -22,7 +22,13 @@ Concrete anti-example (do NOT write this):
 ```
 Why it is spam: it is a header banner, it cites a service spec point (`§4.1.5`) that may be deleted, and it explains time-engine catch-up/"jump" behaviour that belongs to the time engine, not to this hydration function. The function name already says what it does; delete the whole block.
 
-Litmus test: if a comment can be removed and the code stays just as clear to someone reading *that* code, remove it.
+Litmus test (wrong-belief): keep a comment only if you can name a *specific false belief* a reader would form about this unit's contract from its name + signature + body alone, which the comment corrects. Name the belief out loud. Can't name one → the comment restates the code; remove it. Examples that pass: a getter named `currentSec()` that does **not** re-run as time advances (reader would assume it's reactive); a `deleteTrack` that also deletes the track's events (reader would assume orphans remain). Examples that fail: "add or update a track" on `upsertTrack` (the name says it); "reactive store proxy" on a store field (prevents no misconception).
 
 ## File size
 If the file size is more than 200 rows it is a potential signal that some thing can be extracted as components or funcitons.
+
+## Types: `type`, not `interface`
+Declare object shapes with `type`, never `interface`. One consistent construct across the codebase; compose with `&`, `Pick<>`, `Omit<>`, unions.
+
+## No copy-paste
+A shape, constant, or piece of logic must have a single source of truth. Never re-declare what another module already exports — import it and reuse it (`Pick<>`/`Omit<>`/`&` to compose). If two places need the same thing, extract it to one place both import. Duplicated definitions drift out of sync and are a defect, not a style preference.
