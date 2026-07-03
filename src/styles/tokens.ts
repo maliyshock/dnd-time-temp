@@ -28,13 +28,13 @@ export const FP = {
   fontDisplay: "'DynaPuff', 'Fredoka', sans-serif",
 } as const;
 
-export interface EventSwatch {
+export type EventSwatch = {
   name: EventColor;
   bg: string;
   text: string;
-}
+};
 
-/** Full 13-color event palette (spec §4.3.2). */
+/** Full 13-color event palette. */
 export const EVENT_PALETTE: EventSwatch[] = [
   { name: "sky", bg: "#79D2F2", text: "#155E7E" },
   { name: "blue", bg: "#5BB1EE", text: "#FFFFFF" },
@@ -55,7 +55,7 @@ export function swatchOf(color: EventColor): EventSwatch {
   return EVENT_PALETTE.find((swatch) => swatch.name === color) ?? EVENT_PALETTE[0];
 }
 
-/** Planet pixel colors (design-spec §5). */
+/** Planet pixel colors. */
 export const PLANET_COLORS = {
   water: "#3D9BE0",
   waterDark: "#2E7DBD",

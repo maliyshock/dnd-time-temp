@@ -1,5 +1,5 @@
-// CookieBanner — D&D-flavored privacy banner (design/project/final-ui.jsx:457-487,
-// spec §4.7.3). Fixed bottom-center floating card, NOT a Modal (no scrim).
+// CookieBanner — D&D-flavored privacy banner (design/project/final-ui.jsx:457-487).
+// Fixed bottom-center floating card, NOT a Modal (no scrim).
 // Title/copy/buttons are randomized at mount from 3 variant sets; after a
 // choice a themed aftermath line shows, auto-dismissing in 4 s.
 
@@ -8,12 +8,12 @@ import { FP } from "../../styles/tokens";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/icons";
 
-interface Variant {
+type Variant = {
   title: string;
   copy: string;
   accept: string;
   decline: string;
-}
+};
 
 const VARIANTS: Variant[] = [
   {

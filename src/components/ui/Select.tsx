@@ -6,7 +6,7 @@ export function Select(props: {
   label?: string;
   value: string;
   options: { value: string; label: string }[];
-  onChange: (v: string) => void;
+  onChange: (value: string) => void;
 }) {
   return (
     <div class={styles.field}>
@@ -17,9 +17,9 @@ export function Select(props: {
         <select
           class={`${FIELD_CLASS} ${styles.select}`}
           value={props.value}
-          onChange={(e) => props.onChange(e.currentTarget.value)}
+          onChange={(event) => props.onChange(event.currentTarget.value)}
         >
-          <For each={props.options}>{(o) => <option value={o.value}>{o.label}</option>}</For>
+          <For each={props.options}>{(option) => <option value={option.value}>{option.label}</option>}</For>
         </select>
         <svg class={styles.chevron} width="12" height="12" viewBox="0 0 16 16">
           <polyline

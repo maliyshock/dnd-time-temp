@@ -1,4 +1,4 @@
-// Fixed fantasy calendar (spec §4.1.1): 60 s/min, 60 min/h, 24 h/day,
+// Fixed fantasy calendar: 60 s/min, 60 min/h, 24 h/day,
 // 30 days/month (always), 12 months/year, no leap years.
 // Absolute time = game seconds (>= 0) from epoch "Year 0, 1 of January, 00:00:00".
 
@@ -25,7 +25,7 @@ export const MONTHS: string[] = [
   "December",
 ];
 
-export interface DateParts {
+export type DateParts = {
   year: number;
   /** 0-11 */
   month: number;
@@ -34,7 +34,7 @@ export interface DateParts {
   hour: number;
   minute: number;
   second: number;
-}
+};
 
 export function toParts(totalSec: number): DateParts {
   const wholeSec = Math.max(0, Math.floor(totalSec));
@@ -99,7 +99,7 @@ export function formatDateMedium(totalSec: number): string {
   return `${parts.day} of ${MONTHS[parts.month]}, ${parts.year}`;
 }
 
-/** "14.01.1245" — day.month.year (§4.1.2); day/month zero-padded, year as-is. */
+/** "14.01.1245" — day.month.year; day/month zero-padded, year as-is. */
 export function formatDateShort(totalSec: number): string {
   const parts = toParts(totalSec);
   return `${pad2(parts.day)}.${pad2(parts.month + 1)}.${parts.year}`;

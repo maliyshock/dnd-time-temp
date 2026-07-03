@@ -14,13 +14,13 @@ export function hexLerp(fromHex: string, toHex: string, fraction: number): strin
   return `rgb(${channels[0]},${channels[1]},${channels[2]})`;
 }
 
-export interface SkyStop {
+export type SkyStop = {
   name: string;
   h: number;
   top: string;
   bot: string;
   ang: number;
-}
+};
 
 // Named keypoints across the day (hours 0–24). top/bot are the gradient ends,
 // ang is the linear-gradient angle (defaults to 45 where unspecified).

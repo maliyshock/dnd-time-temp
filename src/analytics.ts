@@ -1,4 +1,4 @@
-// Consent-gated Google Analytics loader (spec §4.7.3). Without a measurement id
+// Consent-gated Google Analytics loader. Without a measurement id
 // configured at build time this is a complete no-op.
 
 import type { Consent } from "./state/types";

@@ -4,10 +4,10 @@ import styles from "./ClockBlock.module.scss";
 
 type Segment = "hours" | "minutes" | "seconds";
 
-interface StepConfig {
+type StepConfig = {
   unit: number;
   steps: number[];
-}
+};
 
 const STEP_CONFIG: Record<Segment, StepConfig> = {
   hours: { unit: SEC_PER_HOUR, steps: [1, 4, 8, 12] },

@@ -1,5 +1,5 @@
-// DateTimeDialog — "Set date & time" (design/project/final-ui.jsx:380-426,
-// spec §4.7.1). Wraps DateTimePicker; footer shows a live preview and Apply.
+// DateTimeDialog — "Set date & time" (design/project/final-ui.jsx:380-426).
+// Wraps DateTimePicker; footer shows a live preview and Apply.
 // The integrator pauses time while this dialog is open and resumes on close.
 
 import { createSignal, type JSX } from "solid-js";

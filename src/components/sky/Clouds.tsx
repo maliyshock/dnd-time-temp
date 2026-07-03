@@ -18,7 +18,7 @@ const CLOUD_SRCS = [cloud0, cloud1, cloud2, cloud3, cloud4, cloud5, cloud6, clou
 // Half the source PNG widths; each cloud renders at base ±15%.
 const CLOUD_BASE_WIDTHS = [185, 160, 61, 143, 186, 257, 228, 154];
 
-interface Cloud {
+type Cloud = {
   id: number;
   variant: number;
   startAngle: number;
@@ -27,7 +27,7 @@ interface Cloud {
   width: number;
   lifeMs: number;
   initial: boolean;
-}
+};
 
 function buildCloud(random: () => number, id: number, initial: boolean): Cloud {
   const variant = Math.floor(random() * CLOUD_SRCS.length);
@@ -90,12 +90,12 @@ export function Clouds(props: {
   // remaining real time; one effect arms them while the world runs and freezes
   // them on pause, so cloud lifecycles need no per-frame clock and never advance
   // while paused.
-  interface PausableTimer {
+  type PausableTimer = {
     callback: () => void;
     remaining: number;
     startedAt: number;
     handle: ReturnType<typeof setTimeout> | null;
-  }
+  };
   const timers = new Set<PausableTimer>();
   const arm = (timer: PausableTimer): void => {
     timer.startedAt = Date.now();

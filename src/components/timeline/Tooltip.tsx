@@ -6,7 +6,7 @@ import styles from "./Tooltip.module.scss";
 const EDGE_PAD = 8;
 const TAIL_INSET = 14;
 
-export interface TooltipProps {
+export type TooltipProps = {
   event: TimeElement;
   timeFormat: () => TimeFormat;
   /** Bar left / width in chart coords — the card centers on the bar. */
@@ -18,7 +18,7 @@ export interface TooltipProps {
   /** Chart width — the card is clamped to stay inside [0, chartW]. */
   chartW: () => number;
   placement: () => "above" | "below";
-}
+};
 
 export function Tooltip(props: TooltipProps): JSX.Element {
   let cardEl: HTMLDivElement | undefined;

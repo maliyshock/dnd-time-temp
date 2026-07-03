@@ -1,6 +1,6 @@
 import styles from "./Toggle.module.scss";
 
-export function Toggle(props: { on: boolean; onChange: (v: boolean) => void }) {
+export function Toggle(props: { on: boolean; onChange: (value: boolean) => void }) {
   return (
     <button
       type="button"

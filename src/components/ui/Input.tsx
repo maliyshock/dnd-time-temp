@@ -13,7 +13,7 @@ export function Label(props: { children: JSX.Element }) {
 export function Input(props: {
   label?: string;
   value: string;
-  onInput: (v: string) => void;
+  onInput: (value: string) => void;
   placeholder?: string;
   error?: string;
   suffix?: string;
@@ -43,7 +43,7 @@ export function Input(props: {
           value={props.value}
           placeholder={props.placeholder}
           readonly={props.readOnly}
-          onInput={(e) => props.onInput(e.currentTarget.value)}
+          onInput={(event) => props.onInput(event.currentTarget.value)}
         />
         <Show when={props.suffix}>
           <span class={styles.suffix}>{props.suffix}</span>

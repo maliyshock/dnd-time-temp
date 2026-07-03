@@ -3,8 +3,8 @@ import { Portal } from "solid-js/web";
 import styles from "./Modal.module.scss";
 
 export function Modal(props: { onClose: () => void; children: JSX.Element; align?: "center" | "right" }) {
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key === "Escape") props.onClose();
+  const onKey = (event: KeyboardEvent) => {
+    if (event.key === "Escape") props.onClose();
   };
   document.addEventListener("keydown", onKey);
   onCleanup(() => document.removeEventListener("keydown", onKey));
@@ -16,8 +16,8 @@ export function Modal(props: { onClose: () => void; children: JSX.Element; align
       <div
         class={styles.scrim}
         classList={{ [styles.right]: right() }}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) props.onClose();
+        onClick={(event) => {
+          if (event.target === event.currentTarget) props.onClose();
         }}
       >
         <div class={styles.content}>{props.children}</div>

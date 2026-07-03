@@ -1,5 +1,5 @@
-// EventDialog — create/edit an event (design/project/final-ui.jsx:272-299,
-// behavior spec §4.3.3). Title, starts-at (date + time field-buttons expanding
+// EventDialog — create/edit an event (design/project/final-ui.jsx:272-299).
+// Title, starts-at (date + time field-buttons expanding
 // an inline DateTimePicker), lasts-for (number + unit, stored as seconds),
 // description, 13 color swatches, track select. Validation: non-empty title,
 // integer duration ≥ 1 s; start is clamped ≥ 0.

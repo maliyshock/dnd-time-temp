@@ -1,6 +1,6 @@
 // TrackDialog — create/edit a timeline track (name + optional icon).
 // Track management is an approved scope addition (user decision 2026-06-11):
-// the spec defines tracks (§4.3.1: name + optional icon) but no CRUD UI, so
+// the spec defines tracks (name + optional icon) but no CRUD UI, so
 // this stays in the established dialog language (Card + Modal + ui kit).
 
 import { createSignal, Show, type JSX } from "solid-js";

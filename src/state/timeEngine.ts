@@ -1,7 +1,7 @@
-// Anchor-based time engine (spec §4.1). A running world stores game seconds
+// Anchor-based time engine. A running world stores game seconds
 // (`sec`) plus the wall-clock instant (`anchorMs`) they were anchored at;
 // current game time is derived, so background tabs and reload catch-up
-// (§4.1.5) are automatic. All functions are pure — they never mutate `w`.
+// are automatic. All functions are pure — they never mutate `w`.
 
 import type { World } from "./types";
 
@@ -24,7 +24,7 @@ export function paused(world: World, nowMs: number): World {
 }
 
 /**
- * Step time by `deltaSec` (перемотка, §4.1.6): works running or paused,
+ * Step time by `deltaSec` (перемотка): works running or paused,
  * clamps at 0. A running world re-anchors at `nowMs` so the flow continues
  * seamlessly from the stepped time.
  */

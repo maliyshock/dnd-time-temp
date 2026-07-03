@@ -1,4 +1,4 @@
-// Timeline panel (spec §4.3; geometry/styling per design-spec §4,
+// Timeline panel (geometry/styling per
 // design/project/mock-shared.jsx:331-494 TimelineMock and
 // design/project/final-scenes.jsx:97-161 AddModeCrop/EdgeIndicatorCrop).
 //
@@ -7,8 +7,8 @@
 // (pxPerHour = chartW / 24). Wheel pans (deltaX + deltaY); day/hour labels,
 // day-boundary dividers and event bars are placed with xOf(). Header bands stack
 // ruler → date rail → chart. The now-cursor spans them; when it leaves the viewport an
-// edge pill appears and clicking it animates the view to center on "now"
-// (§4.3.5/§4.3.6). Add mode (§4.3.3): a 5-min-snapped dashed ghost follows the
+// edge pill appears and clicking it animates the view to center on "now".
+// Add mode: a 5-min-snapped dashed ghost follows the
 // pointer, the hovered row is highlighted, click → onAddAt, Esc cancels.
 
 import {
@@ -89,7 +89,7 @@ const RULER_SHIFT = 4;
 /** Tick slots between the hour value (slot 0) and the next hour (trailing slot). */
 const RULER_TICK_SLOTS = Array.from({ length: RULER_SPLIT - 1 }, (_, index) => index + 1);
 
-export interface TimelineProps {
+export type TimelineProps = {
   nowSec: () => number; // reactive current game time
   tracks: () => Track[];
   events: () => TimeElement[];
@@ -105,7 +105,7 @@ export interface TimelineProps {
   onAddAt: (trackId: string, startSec: number) => void; // add-mode placement click
   onTrackClick: (id: string) => void; // click on a track label → edit dialog
   onAddTrack: () => void; // "+" under the track labels → create dialog
-}
+};
 
 /** Per-index tick style inside an hour cell (index 0 is the hour value). */
 function tickClass(index: number): string {
@@ -138,10 +138,10 @@ export function Timeline(props: TimelineProps): JSX.Element {
   const pxPerHour = () => HOUR_W;
   const chartH = () => props.tracks().length * ROW_H;
   const xOf = (sec: number): number => ((sec - viewStartSec()) / SEC_PER_HOUR) * pxPerHour();
-  const secOfX = (x: number): number => viewStartSec() + (x / pxPerHour()) * SEC_PER_HOUR;
+  const secOfX = (pixelX: number): number => viewStartSec() + (pixelX / pxPerHour()) * SEC_PER_HOUR;
   const viewEndSec = () => secOfX(chartW());
 
-  // ---- centering animation (§4.3.5 "центрировать") ----
+  // ---- centering animation ("центрировать") ----
 
   let centerRaf = 0;
   const cancelCenter = (): void => {
@@ -417,7 +417,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
                       {(_, index) => <div class={styles.rowDivider} style={{ "--y": `${index * ROW_H}px` }} />}
                     </Index>
 
-            {/* past wash up to the cursor (§4.3.6) */}
+            {/* past wash up to the cursor */}
             <Show when={pastW() > 0}>
               <div
                 style={{
@@ -510,7 +510,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
             </div>
           </Show>
 
-          {/* edge indicators when "now" is off-screen (§4.3.6) */}
+          {/* edge indicators when "now" is off-screen */}
           <Show when={cursorX() < 0}>
             <div
               style={{
@@ -560,7 +560,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
             </button>
           </Show>
 
-          {/* add-mode ghost cursor (§4.3.3) */}
+          {/* add-mode ghost cursor */}
           <Show when={props.addMode() && ghostSec() !== null}>
             <div
               style={{

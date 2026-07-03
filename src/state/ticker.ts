@@ -1,4 +1,4 @@
-// Game clock (spec §4.1.5). Game time is derived from each world's anchor
+// Game clock. Game time is derived from each world's anchor
 // (timeEngine.secOf), so the ticker only re-publishes "now" at a coarse cadence
 // rather than accumulating time itself. A single 1 s interval mirrors the
 // reference's setInterval(TICK) and replaces the old per-frame rAF loop that
@@ -10,10 +10,10 @@ import { createSignal } from "solid-js";
 
 const TICK_MS = 1000;
 
-export interface Ticker {
+export type Ticker = {
   nowMs: () => number;
   dispose(): void;
-}
+};
 
 export function createTicker(): Ticker {
   const [nowMs, setNowMs] = createSignal(Date.now());

@@ -1,10 +1,10 @@
 export type StarVariation = "default" | "broken" | "blue" | "green" | "yellow" | "orange";
 
-export interface StarDictionaryItem {
+export type StarDictionaryItem = {
   name: StarVariation;
   chance: number;
   color: string;
-}
+};
 
 // Above this size a star is drawn as a spiked (rayed) shape.
 export const SIZE_THRESHOLD = 12;
@@ -42,7 +42,7 @@ export function getStarsAmount(width: number, height: number): number {
   return Math.max(MIN_STARS, Math.min(MAX_STARS, raw));
 }
 
-export interface Star {
+export type Star = {
   id: number;
   variation: StarVariation;
   color: string;
@@ -54,7 +54,7 @@ export interface Star {
   opacity: number;
   pulseDuration: number;
   pulseDelay: number;
-}
+};
 
 const VARIATION_POOL = buildProbabilityPool(STARS_DICTIONARY);
 

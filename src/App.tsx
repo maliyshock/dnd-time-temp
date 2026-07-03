@@ -37,20 +37,16 @@ export default function App() {
   });
 
   const nowSec = createMemo(() => store.currentSecAt(ticker.nowMs()));
-  // Sky, sun and stars only need ~1-minute colour resolution (the reference's
-  // generateColors builds a per-minute map), so they key off the in-game minute
-  // instead of the raw second. This is what lets the full-screen gradient repaint
-  // on minute changes rather than every tick.
   const gameMinute = createMemo(() => Math.floor(nowSec() / 60));
   const minuteHour = () => ((gameMinute() * 60) % 86400) / 3600;
   const minuteSec = createMemo(() => gameMinute() * 60);
   const night = createMemo(() => starAlphaAt(minuteHour()) > 0.5);
 
-  interface SkyColors {
+  type SkyColors = {
     top: number[];
     bot: number[];
     ang: number;
-  }
+  };
   const skyTarget = createMemo<SkyColors>(() => {
     const sky = skyAt(minuteHour());
     const rgb = (color: string) => color.match(/\d+/g)!.map(Number);
@@ -132,8 +128,7 @@ export default function App() {
   // ---- UI state ----
   // At most one Modal is ever open: a single discriminated signal makes the
   // "one modal" invariant hold by construction — opening any dialog replaces
-  // the previous one, so scrims never stack (F5). Cookie banner and toasts are
-  // not Modals (no scrim), so they live outside this signal.
+  // the previous one, so scrims never stack (F5).
   const [activeDialog, setActiveDialog] = createSignal<ActiveDialog | null>(null);
   const closeDialog = () => setActiveDialog(null);
   const [cookieVisible, setCookieVisible] = createSignal(store.consent() === null);
@@ -147,7 +142,7 @@ export default function App() {
     store.toggleRunning();
   };
 
-  // Analytics consent gating (§4.7.3).
+  // Analytics consent gating.
   createEffect(() => applyConsent(store.consent()));
 
   // ---- any open Modal pauses time; closing resumes it, unless time was
@@ -167,7 +162,7 @@ export default function App() {
     });
   });
 
-  // ---- hotkeys (§4.6) ----
+  // ---- hotkeys  ----
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Meta" || event.key === "Control") {
       if (!anyModalOpen()) setStepsVisible(true);
@@ -226,8 +221,6 @@ export default function App() {
         onOpenSettings={() => setActiveDialog({ kind: "settings" })}
       />
 
-      {/* First-screen body: clocks left, planet right (time-tracker layout).
-          position:relative on .body anchors the ⌘ steps panel. */}
       <div class={styles.body}>
         <section class={styles.clocksContainer}>
           <ClockBlock

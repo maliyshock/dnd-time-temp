@@ -1,4 +1,4 @@
-// localStorage schema v1 (spec §4.8) + first-run demo seed (spec §5).
+// localStorage schema v1 + first-run demo seed.
 // Storage is injected (StorageLike) so all of this is unit-testable.
 
 import {
@@ -16,20 +16,20 @@ import {
 import { secOf } from "./timeEngine";
 import { SEC_PER_HOUR, fromParts } from "../lib/calendar";
 
-export interface StorageLike {
+export type StorageLike = {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
-}
+};
 
 export const STORE_KEY = "dnd-time:v1";
 
 /** Live (in-memory) app state subset that gets persisted. */
-export interface Snapshot {
+export type Snapshot = {
   activeWorldId: string;
   worlds: World[];
   settings: Settings;
   consent: Consent;
-}
+};
 
 let uidCounter = 0;
 
@@ -181,7 +181,7 @@ function sanitizeSettings(value: unknown): Settings {
 
 /**
  * Re-hydrate a persisted world. Pause is never restored — time always runs on
- * load. A world saved running catches up the elapsed real time (§4.1.5); a world
+ * load. A world saved running catches up the elapsed real time; a world
  * saved paused resumes from its exact saved moment (no jump over the closed gap).
  */
 function restoreWorld(persisted: PersistedWorld, nowMs: number): World {

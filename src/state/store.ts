@@ -1,5 +1,5 @@
-// App store factory: worlds CRUD + rules (§4.2), time control (§4.1),
-// settings, consent, toasts, auto-persist (§4.8). The app singleton is
+// App store factory: worlds CRUD + rules, time control,
+// settings, consent, toasts, auto-persist. The app singleton is
 // created by the integrator in App.tsx via `createAppStore()`.
 
 import { createRoot } from "solid-js";
@@ -25,7 +25,7 @@ const ERR_DUPLICATE_NAME = "A world with this name already exists.";
 const SAVE_THROTTLE_MS = 1000;
 const TOAST_DISMISS_MS = 3500;
 
-export interface AppStore {
+export type AppStore = {
   worlds(): World[];
   activeWorld(): World;
   running(): boolean;
@@ -41,7 +41,7 @@ export interface AppStore {
   setTime(sec: number): void;
   addWorld(name: string): { ok: true; id: string } | { ok: false; error: string };
   renameWorld(id: string, name: string): { ok: true } | { ok: false; error: string };
-  /** False (and no change) when `id` is the last world (§4.2) or unknown. */
+  /** False (and no change) when `id` is the last world or unknown. */
   deleteWorld(id: string): boolean;
   switchWorld(id: string): void;
   upsertEvent(event: TimeElement): void;
@@ -60,7 +60,7 @@ export interface AppStore {
   dismissToast(id: number): void;
   persistNow(): void;
   dispose(): void;
-}
+};
 
 function memoryStorage(): StorageLike {
   const entries = new Map<string, string>();
@@ -123,7 +123,7 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
     };
 
     // First run: nothing stored yet — persist the seeded state right away so
-    // a visit with no interactions still keeps its demo world (§4.8).
+    // a visit with no interactions still keeps its demo world.
     if (storage.getItem(STORE_KEY) == null) persistNow();
 
     /* ------------------------------- helpers ------------------------------- */
@@ -205,7 +205,7 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
         const world: World = {
           id: uid(),
           name: name.trim(),
-          // New worlds start paused at the default date: day start (§4.2).
+          // New worlds start paused at the default date: day start.
           // Default start: beginning of a day in the product's flavor era
           // (user decision 2026-06-11; spec leaves the date unspecified).
           sec: fromParts({ year: 1245, month: 0, day: 1, hour: 0, minute: 0, second: 0 }),
@@ -229,7 +229,7 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
       },
 
       deleteWorld: (id) => {
-        if (state.worlds.length <= 1) return false; // the last world is protected (§4.2)
+        if (state.worlds.length <= 1) return false; // the last world is protected
         if (!state.worlds.some((world) => world.id === id)) return false;
         setState("worlds", (worlds) => worlds.filter((world) => world.id !== id));
         if (state.activeWorldId === id) setState("activeWorldId", state.worlds[0].id);
@@ -237,7 +237,7 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
         return true;
       },
 
-      // Does NOT pause either world: each keeps its own clock (§4.1.4).
+      // Does NOT pause either world: each keeps its own clock.
       switchWorld: (id) => {
         if (!state.worlds.some((world) => world.id === id)) return;
         setState("activeWorldId", id);

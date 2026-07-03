@@ -4,7 +4,7 @@
 
 /* DynaPuff (OFL) — display font for the first screen only, ported from the
    time-tracker source so the migrated hero matches it 1:1. The rest of the app
-   stays on Fredoka per design-doc.md §typography. See docs/ui-migration.md. */
+   stays on Fredoka per design-doc.md typography. See docs/ui-migration.md. */
 @font-face {
 	font-family: "DynaPuff";
 	font-style: normal;
@@ -88,7 +88,7 @@ input[type="number"] {
 	appearance: textfield;
 }
 
-/* ---- overlay motion (design-spec §9) ---- */
+/* ---- overlay motion ---- */
 
 @keyframes dialog-pop {
 	from {

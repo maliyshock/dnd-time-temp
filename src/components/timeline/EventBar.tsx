@@ -1,4 +1,4 @@
-// One event bar on the timeline (spec §4.3.2, §4.3.4). Shape/typography follow
+// One event bar on the timeline. Shape/typography follow
 // time-tracker TimeElement (EventBar.module.scss); geometry is shared via
 // ./geometry.
 //
@@ -25,7 +25,7 @@ const TOOLTIP_DELAY_MS = 450;
 
 type DragMode = "move" | "resize-l" | "resize-r";
 
-interface DragState {
+type DragState = {
   mode: DragMode;
   startX: number;
   startY: number;
@@ -34,9 +34,9 @@ interface DragState {
   /** Chart top edge in client coords, captured at pointerdown. */
   chartTopClient: number;
   moved: boolean;
-}
+};
 
-export interface EventBarProps {
+export type EventBarProps = {
   event: TimeElement;
   trackIndex: () => number;
   tracks: () => Track[];
@@ -54,7 +54,7 @@ export interface EventBarProps {
   onSetDragTargetRow: (row: number | null) => void;
   onClick: (id: string) => void;
   onChange: (event: TimeElement) => void;
-}
+};
 
 const snapMin = (sec: number): number => Math.round(sec / SEC_PER_MIN) * SEC_PER_MIN;
 
@@ -81,7 +81,7 @@ export function EventBar(props: EventBarProps): JSX.Element {
     if (!barEl) return "move";
     const rect = barEl.getBoundingClientRect();
     // Edge zones adapt to narrow bars (≥ a third stays a move zone) so even
-    // minimum-width bars remain resizable per spec §4.3.4.
+    // minimum-width bars remain resizable.
     const edge = Math.min(EDGE_ZONE, rect.width / 3);
     const offset = clientX - rect.left;
     if (offset <= edge) return "resize-l";

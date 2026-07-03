@@ -5,7 +5,7 @@ import styles from "./Textarea.module.scss";
 export function Textarea(props: {
   label?: string;
   value: string;
-  onInput: (v: string) => void;
+  onInput: (value: string) => void;
   placeholder?: string;
   rows?: number;
 }) {
@@ -19,7 +19,7 @@ export function Textarea(props: {
         rows={props.rows ?? 3}
         value={props.value}
         placeholder={props.placeholder}
-        onInput={(e) => props.onInput(e.currentTarget.value)}
+        onInput={(event) => props.onInput(event.currentTarget.value)}
       />
     </div>
   );

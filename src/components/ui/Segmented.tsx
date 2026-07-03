@@ -4,7 +4,7 @@ import styles from "./Segmented.module.scss";
 export function Segmented(props: {
   options: string[];
   value: string;
-  onChange: (v: string) => void;
+  onChange: (value: string) => void;
   small?: boolean;
 }) {
   return (

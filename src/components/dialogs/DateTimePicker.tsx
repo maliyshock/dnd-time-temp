@@ -1,6 +1,6 @@
 // DateTimePicker — embeddable calendar + time-of-day panel, ported from the
 // DateTimeDialog body (design/project/final-ui.jsx:380-426). Month stepper with
-// inline-editable year (min 0, spec §4.1.1), 6×5 day grid (30 days/month),
+// inline-editable year (min 0), 6×5 day grid (30 days/month),
 // legend, hour/minute inputs and AM/PM segmented (12h mode only).
 
 import { createMemo, createSignal, Show, type JSX } from "solid-js";
@@ -32,7 +32,7 @@ export function DateTimePicker(props: {
   const [viewMonth, setViewMonth] = createSignal(init.month);
   const [viewYear, setViewYear] = createSignal(init.year);
 
-  // Inline year editing (click the year → number input, min 0; §4.1.1).
+  // Inline year editing (click the year → number input, min 0).
   const [yearEditing, setYearEditing] = createSignal(false);
   const [yearDraft, setYearDraft] = createSignal("");
 

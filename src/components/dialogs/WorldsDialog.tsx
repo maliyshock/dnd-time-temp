@@ -1,5 +1,5 @@
-// WorldsDialog — "Your worlds" list (design/project/final-ui.jsx:301-350,
-// spec §4.2, §4.7.1). Live time/date meta per row, ACTIVE badge, edit pencil,
+// WorldsDialog — "Your worlds" list (design/project/final-ui.jsx:301-350).
+// Live time/date meta per row, ACTIVE badge, edit pencil,
 // two-step inline delete confirm (auto-reverts after 4 s), last world
 // undeletable, footer "+ Add a world".
 

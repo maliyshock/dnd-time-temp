@@ -1,5 +1,5 @@
-// SettingsDrawer — right-anchored 340px panel (design/project/final-ui.jsx:428-455,
-// spec §4.7.2). Time format with a live example, star/sun toggles, track label
+// SettingsDrawer — right-anchored 340px panel (design/project/final-ui.jsx:428-455).
+// Time format with a live example, star/sun toggles, track label
 // mode, Close button and a "Cookie settings" link.
 
 import { Show, type JSX } from "solid-js";
