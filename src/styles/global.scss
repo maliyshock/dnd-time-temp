@@ -1,10 +1,3 @@
-// Global layer: @font-face, reset/base, and shared keyframes. Loaded once in
-// index.tsx alongside tokens.scss. Ported verbatim from the former global.css —
-// A0 only changes the file format (.css → .scss), not a single rule.
-
-/* DynaPuff (OFL) — display font for the first screen only, ported from the
-   time-tracker source so the migrated hero matches it 1:1. The rest of the app
-   stays on Fredoka per design-doc.md typography. See docs/ui-migration.md. */
 @font-face {
 	font-family: "DynaPuff";
 	font-style: normal;
@@ -12,6 +5,7 @@
 	font-display: swap;
 	src: url("../assets/fonts/dyna-puff/dyna_puff_regular.woff2") format("woff2");
 }
+
 @font-face {
 	font-family: "DynaPuff";
 	font-style: normal;

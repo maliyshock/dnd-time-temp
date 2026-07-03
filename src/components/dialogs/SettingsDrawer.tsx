@@ -4,34 +4,23 @@
 
 import { Show, type JSX } from "solid-js";
 import type { Settings, TimeFormat } from "../../state/types";
-import { FP } from "../../styles/tokens";
 import { formatClockShort } from "../../lib/calendar";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { IconBtn } from "../ui/IconBtn";
 import { Segmented } from "../ui/Segmented";
 import { Toggle } from "../ui/Toggle";
-
-const LINK_CLASS = "sd-cookie-link";
-
-if (typeof document !== "undefined" && !document.getElementById("settings-drawer-styles")) {
-  const styleEl = document.createElement("style");
-  styleEl.id = "settings-drawer-styles";
-  styleEl.textContent = `.${LINK_CLASS}:hover{text-decoration:underline;}`;
-  document.head.appendChild(styleEl);
-}
+import styles from "./SettingsDrawer.module.scss";
 
 function Row(props: { label: string; hint?: JSX.Element; children: JSX.Element }): JSX.Element {
   return (
-    <div style={{ padding: "14px 0", "border-bottom": `1px solid ${FP.lineSoft}` }}>
-      <div style={{ display: "flex", "align-items": "center", gap: "12px" }}>
-        <div style={{ flex: "1", "font-size": "14px", "font-weight": "600", color: FP.ink }}>
-          {props.label}
-        </div>
+    <div class={styles.row}>
+      <div class={styles.rowMain}>
+        <div class={styles.rowLabel}>{props.label}</div>
         {props.children}
       </div>
       <Show when={props.hint}>
-        <div style={{ "font-size": "11.5px", color: FP.subSoft, "margin-top": "5px" }}>{props.hint}</div>
+        <div class={styles.rowHint}>{props.hint}</div>
       </Show>
     </div>
   );
@@ -46,23 +35,9 @@ export function SettingsDrawer(props: {
 }): JSX.Element {
   return (
     <Modal align="right" onClose={() => props.onClose()}>
-      <div
-        style={{
-          width: "340px",
-          background: FP.panel,
-          "border-radius": "24px 0 0 24px",
-          "box-shadow": FP.shadowFloat,
-          "font-family": FP.font,
-          padding: "20px 24px",
-          "box-sizing": "border-box",
-          display: "flex",
-          "flex-direction": "column",
-        }}
-      >
-        <div style={{ display: "flex", "align-items": "center", "margin-bottom": "6px" }}>
-          <div style={{ flex: "1", "font-size": "18px", "font-weight": "600", color: FP.ink }}>
-            Settings
-          </div>
+      <div class={styles.panel}>
+        <div class={styles.header}>
+          <div class={styles.title}>Settings</div>
           <IconBtn kind="close" title="Close" onClick={() => props.onClose()} />
         </div>
 
@@ -86,24 +61,12 @@ export function SettingsDrawer(props: {
           <Toggle on={props.settings.showSun} onChange={(value) => props.onSet("showSun", value)} />
         </Row>
 
-        <div style={{ flex: "1" }} />
+        <div class={styles.spacer} />
 
         <Button kind="secondary" wide onClick={() => props.onClose()}>
           Close
         </Button>
-        <button
-          type="button"
-          class={LINK_CLASS}
-          onClick={() => props.onCookieSettings()}
-          style={{
-            "align-self": "center",
-            "margin-top": "10px",
-            "font-size": "11.5px",
-            color: FP.subSoft,
-            "font-family": "inherit",
-            background: "transparent",
-          }}
-        >
+        <button type="button" class={styles.cookieLink} onClick={() => props.onCookieSettings()}>
           Cookie settings
         </button>
       </div>

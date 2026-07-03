@@ -5,11 +5,11 @@
 
 import { createMemo, createSignal, Show, type JSX } from "solid-js";
 import type { TimeFormat } from "../../state/types";
-import { FP } from "../../styles/tokens";
 import { MONTHS, fromParts, toParts, type DateParts } from "../../lib/calendar";
 import { IconBtn } from "../ui/IconBtn";
 import { Input } from "../ui/Input";
 import { Segmented } from "../ui/Segmented";
+import styles from "./DateTimePicker.module.scss";
 
 const DAYS = Array.from({ length: 30 }, (_, index) => index + 1);
 
@@ -104,24 +104,16 @@ export function DateTimePicker(props: {
   };
 
   return (
-    <div style={{ display: "flex", "flex-direction": "column", gap: "14px", "font-family": FP.font }}>
+    <div class={styles.picker}>
       {/* month stepper */}
-      <div style={{ display: "flex", "align-items": "center", gap: "8px" }}>
+      <div class={styles.stepper}>
         <IconBtn kind="chev-l" title="Previous month" onClick={prevMonth} />
-        <div
-          style={{
-            flex: "1",
-            "text-align": "center",
-            "font-size": "15px",
-            "font-weight": "600",
-            color: FP.ink,
-          }}
-        >
+        <div class={styles.monthLabel}>
           {MONTHS[viewMonth()]} ·{" "}
           <Show
             when={yearEditing()}
             fallback={
-              <span onClick={startYearEdit} style={{ cursor: "pointer" }} title="Click to edit the year">
+              <span onClick={startYearEdit} class={styles.yearBtn} title="Click to edit the year">
                 Year {viewYear()}
               </span>
             }
@@ -141,18 +133,7 @@ export function DateTimePicker(props: {
                   setYearEditing(false);
                 }
               }}
-              style={{
-                width: "76px",
-                "font-family": "inherit",
-                "font-size": "15px",
-                "font-weight": "600",
-                color: FP.ink,
-                background: FP.inputBg,
-                border: `1.5px solid ${FP.line}`,
-                "border-radius": "8px",
-                padding: "1px 6px",
-                outline: "none",
-              }}
+              class={styles.yearInput}
             />
           </Show>
         </div>
@@ -160,25 +141,13 @@ export function DateTimePicker(props: {
       </div>
 
       {/* day grid: 6 columns × 5 rows of 30 */}
-      <div style={{ display: "grid", "grid-template-columns": "repeat(6, 1fr)", gap: "4px" }}>
+      <div class={styles.dayGrid}>
         {DAYS.map((day) => (
           <button
             type="button"
             onClick={() => commit({ year: viewYear(), month: viewMonth(), day })}
-            style={{
-              height: "36px",
-              "border-radius": "10px",
-              display: "flex",
-              "align-items": "center",
-              "justify-content": "center",
-              "font-size": "13px",
-              "font-weight": "600",
-              "font-family": "inherit",
-              background: isSelected(day) ? FP.yellow : isToday(day) ? FP.chip : "transparent",
-              color: isSelected(day) ? FP.yellowInk : isToday(day) ? FP.primaryDeep : FP.ink,
-              outline: isToday(day) ? `1.5px dashed ${FP.primary}` : "none",
-              "outline-offset": "-1.5px",
-            }}
+            class={styles.day}
+            classList={{ [styles.today]: isToday(day), [styles.selected]: isSelected(day) }}
           >
             {day}
           </button>
@@ -186,34 +155,15 @@ export function DateTimePicker(props: {
       </div>
 
       {/* legend */}
-      <div style={{ display: "flex", "align-items": "center", gap: "6px", "font-size": "11px", color: FP.subSoft }}>
-        <span
-          style={{
-            width: "10px",
-            height: "10px",
-            "border-radius": "3px",
-            background: FP.chip,
-            outline: `1.5px dashed ${FP.primary}`,
-            "outline-offset": "-1.5px",
-            display: "inline-block",
-          }}
-        />
+      <div class={styles.legend}>
+        <span class={styles.legendToday} />
         today
-        <span
-          style={{
-            width: "10px",
-            height: "10px",
-            "border-radius": "3px",
-            background: FP.yellow,
-            display: "inline-block",
-            "margin-left": "10px",
-          }}
-        />
+        <span class={styles.legendSelected} />
         selected
       </div>
 
       {/* time of day */}
-      <div style={{ display: "grid", "grid-template-columns": "1fr 1fr auto", gap: "10px", "align-items": "end" }}>
+      <div class={styles.timeGrid}>
         <Input label="Hour" type="number" suffix="▾" value={hourDisplay()} onInput={onHourInput} />
         <Input label="Minute" type="number" suffix="▾" value={pad2(selected().minute)} onInput={onMinuteInput} />
         <Show when={props.timeFormat === "12h"}>

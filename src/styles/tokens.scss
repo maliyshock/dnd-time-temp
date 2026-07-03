@@ -1,5 +1,6 @@
 @use "sass:list";
 
+// pallet for timeline events
 $event-palette: (
 	"sky":        (#79D2F2, #155E7E),
 	"blue":       (#5BB1EE, #FFFFFF),
@@ -29,7 +30,6 @@ $event-palette: (
 	--layout-header: 200;
 	--overlay-layer: 9999;
 
-	// FP palette (tokens.ts → `FP`).
 	--fp-ink: #2B4A60;
 	--fp-sub: #7FA3BB;
 	--fp-sub-soft: #9FB9CB;
@@ -51,24 +51,14 @@ $event-palette: (
 	--fp-font: "Fredoka", sans-serif;
 	--font-display: "DynaPuff", "Fredoka", sans-serif;
 
-	// Timeline theme tokens. The timeline is frosted glass over the sky
-	// (time-tracker parity). Dark is the current default; the `light` scope
-	// below is ready for the planned time-of-day theme switch — flip via the
-	// `data-tl-theme` attribute on the panel root. Consumed by Timeline.module.scss.
-	// Body ink / chrome ink / accent / line map 1:1 to time-tracker timeline
-	// tokens: --timeline-bg, --timeline-seccondary, --primary-foreground (dark),
-	// --timeline-accent, --timeline-line (dark).
 	--tl-bg: rgba(255, 255, 255, 0.04);
 	--tl-surface: rgba(255, 255, 255, 0.08);
 	--tl-text: #a6d5ff;
 	--tl-text-strong: #eaf6ff;
-	// Chrome controls (toolbar toggles, "add new track") — near-white, distinct
-	// from the bluish body ink.
 	--tl-ink-chrome: oklch(0.885 0 89.876);
 	--tl-accent: #006ed3;
 	--tl-line: color-mix(in srgb, #a6d5ff, transparent 90%);
 	--tl-radius: 16px;
-	// Event bar corner — time-tracker rounded-xs (--radius-xs = 4px).
 	--tl-event-radius: 4px;
 	--tl-blur: 8px;
 

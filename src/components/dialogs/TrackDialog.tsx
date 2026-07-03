@@ -11,6 +11,7 @@ import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
 import { Input, Label } from "../ui/Input";
 import { Icon } from "../ui/icons";
+import styles from "./TrackDialog.module.scss";
 
 const ICON_OPTIONS: TrackIcon[] = ["compass", "scroll", "swords", "cake", "globe", "calendar"];
 
@@ -45,23 +46,12 @@ export function TrackDialog(props: {
         type="button"
         title={kind ?? "No icon"}
         onClick={() => setIcon(kind)}
-        style={{
-          width: "34px",
-          height: "34px",
-          "border-radius": "10px",
-          background: FP.chip,
-          display: "flex",
-          "align-items": "center",
-          "justify-content": "center",
-          outline: selected() ? `2.5px solid ${FP.primaryDeep}` : "none",
-          "outline-offset": "2px",
-        }}
+        class={styles.iconChip}
+        classList={{ [styles.selected]: selected() }}
       >
         <Show
           when={kind}
-          fallback={
-            <span style={{ width: "12px", height: "2px", background: FP.subSoft, "border-radius": "2px" }} />
-          }
+          fallback={<span class={styles.iconChipDash} />}
         >
           {(iconKind) => <Icon kind={iconKind()} color={FP.primary} size={16} />}
         </Show>
@@ -101,7 +91,7 @@ export function TrackDialog(props: {
                 </Button>
               </Show>
             </Show>
-            <div style={{ flex: "1" }} />
+            <div class={styles.spacer} />
             <Button kind="ghost" onClick={() => props.onClose()}>
               Cancel
             </Button>
@@ -130,22 +120,13 @@ export function TrackDialog(props: {
         </div>
         <div>
           <Label>Icon</Label>
-          <div style={{ display: "flex", gap: "7px", "flex-wrap": "wrap" }}>
+          <div class={styles.iconGrid}>
             {iconChip(null)}
             {ICON_OPTIONS.map((kind) => iconChip(kind))}
           </div>
         </div>
         <Show when={props.mode === "edit" && props.eventCount > 0}>
-          <div
-            style={{
-              display: "flex",
-              "align-items": "center",
-              gap: "6px",
-              "font-size": "11.5px",
-              color: FP.subSoft,
-              "font-family": FP.font,
-            }}
-          >
+          <div class={styles.note}>
             <Icon kind="warn" color={FP.subSoft} size={12} />
             Deleting this track also deletes its {props.eventCount} event
             {props.eventCount === 1 ? "" : "s"}.

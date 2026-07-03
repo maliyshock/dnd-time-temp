@@ -11,6 +11,7 @@ import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/icons";
 import { DateTimePicker } from "./DateTimePicker";
+import styles from "./DateTimeDialog.module.scss";
 
 export function DateTimeDialog(props: {
   valueSec: number;
@@ -28,7 +29,7 @@ export function DateTimeDialog(props: {
         onClose={() => props.onClose()}
         footer={
           <>
-            <div style={{ flex: "1", "font-size": "12.5px", color: FP.sub, "font-weight": "600" }}>
+            <div class={styles.meta}>
               → {formatDateLong(sec())} · {formatClockShort(sec(), props.timeFormat)}
             </div>
             <Button kind="primary" onClick={() => props.onApply(sec())}>
@@ -43,15 +44,7 @@ export function DateTimeDialog(props: {
           timeFormat={props.timeFormat}
           todaySec={props.valueSec}
         />
-        <div
-          style={{
-            display: "flex",
-            "align-items": "center",
-            gap: "6px",
-            "font-size": "11.5px",
-            color: FP.subSoft,
-          }}
-        >
+        <div class={styles.note}>
           <Icon kind="warn" color={FP.subSoft} size={12} />
           Time is paused while this dialog is open; it resumes on close.
         </div>

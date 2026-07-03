@@ -7,6 +7,7 @@ import { createSignal, onCleanup, Show, type JSX } from "solid-js";
 import { FP } from "../../styles/tokens";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/icons";
+import styles from "./CookieBanner.module.scss";
 
 type Variant = {
   title: string;
@@ -77,69 +78,34 @@ export function CookieBanner(props: {
   };
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        bottom: "24px",
-        left: "50%",
-        transform: "translateX(-50%)",
-        "z-index": "900",
-        width: "min(680px, calc(100vw - 32px))",
-        background: FP.panel,
-        "border-radius": "24px",
-        "box-shadow": FP.shadowFloat,
-        "font-family": FP.font,
-        padding: "22px 26px",
-        "box-sizing": "border-box",
-        animation: "dialog-pop 0.18s ease",
-      }}
-    >
-      <div style={{ display: "flex", gap: "16px" }}>
-        <div
-          style={{
-            width: "48px",
-            height: "48px",
-            "border-radius": "16px",
-            background: FP.chip,
-            "flex-shrink": "0",
-            display: "flex",
-            "align-items": "center",
-            "justify-content": "center",
-          }}
-        >
+    <div class={styles.banner}>
+      <div class={styles.body}>
+        <div class={styles.iconBox}>
           <Icon kind="scroll" color={FP.primary} size={24} />
         </div>
         <Show
           when={choice() === null}
           fallback={
-            <div style={{ flex: "1", display: "flex", "align-items": "center", gap: "10px" }}>
-              <div style={{ flex: "1", "font-size": "14px", "font-weight": "600", color: FP.ink }}>
-                {AFTERMATH[choice()!]}
-              </div>
+            <div class={styles.aftermath}>
+              <div class={styles.aftermathText}>{AFTERMATH[choice()!]}</div>
               <Button kind="ghost" small onClick={closeNow}>
                 Close
               </Button>
             </div>
           }
         >
-          <div style={{ flex: "1" }}>
-            <div style={{ "font-size": "16.5px", "font-weight": "600", color: FP.ink }}>
-              {variant.title}
-            </div>
-            <div style={{ "font-size": "13px", "line-height": "1.5", color: FP.sub, "margin-top": "6px" }}>
-              {variant.copy}
-            </div>
-            <div style={{ display: "flex", gap: "10px", "margin-top": "14px", "align-items": "center" }}>
+          <div class={styles.content}>
+            <div class={styles.title}>{variant.title}</div>
+            <div class={styles.copy}>{variant.copy}</div>
+            <div class={styles.actions}>
               <Button kind="primary" onClick={() => choose("accepted")}>
                 {variant.accept}
               </Button>
               <Button kind="secondary" onClick={() => choose("declined")}>
                 {variant.decline}
               </Button>
-              <div style={{ flex: "1" }} />
-              <span style={{ "font-size": "11.5px", color: FP.subSoft }}>
-                Change later in Cookie settings
-              </span>
+              <div class={styles.spacer} />
+              <span class={styles.hint}>Change later in Cookie settings</span>
             </div>
           </div>
         </Show>

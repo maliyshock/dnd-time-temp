@@ -237,9 +237,6 @@
 	pointer-events: none;
 }
 
-// Chip wrapper (time-tracker .cursor__body): shrinks to the chip so the tail can
-// anchor to the chip's width. Right edge sits 60px past the line, so the line
-// emerges from the chip's right portion.
 .cursorBody {
 	position: absolute;
 	right: -60px;
@@ -249,9 +246,6 @@
 	align-items: center;
 }
 
-// Gradient "comet" tail (time-tracker .cursor__body:after): its bright end sits
-// near the chip's left (right: 85% of the chip width) and streams left, so most
-// of the fade shows to the left of the chip rather than hiding under it.
 .cursorTail {
 	position: absolute;
 	right: 85%;
@@ -268,9 +262,6 @@
 	pointer-events: none;
 }
 
-// Accent line: drops from the date-rail top into the chart. It deliberately
-// starts at the rail (not the ruler above) — the chip covers its top, so it
-// reads as hanging from the chip.
 .cursorLine {
 	position: absolute;
 	left: -1px;
@@ -280,8 +271,6 @@
 	background-color: var(--tl-accent);
 }
 
-// Diamond centered on the line at the rail's bottom; the chip (painted after it)
-// hides its upper half, leaving a downward point at the chip's foot.
 .cursorDiamond {
 	position: absolute;
 	left: 0;
@@ -293,9 +282,7 @@
 	transform: translate(-50%, -50%) rotate(45deg);
 }
 
-// Clickable chip on the date-rail band; its right edge sits just past the line
-// (time-tracker: label right-aligned in a 60px box anchored at the line) so the
-// line/diamond emerge from the chip's right portion. Click toggles the date.
+// todo: looks super weird
 .cursorChip {
 	position: relative;
 	z-index: 10;
@@ -341,8 +328,6 @@
 	position: relative;
 }
 
-// Track labels overlay the left of the scrolling chart (time-tracker sticky
-// TrackName): pinned at left:0, below the ruler + date rail.
 .labelColumn {
 	position: absolute;
 	left: 0;
@@ -353,8 +338,6 @@
 	overflow: hidden;
 }
 
-// Track label — time-tracker TrackName: frosted surface strip with a right
-// divider, editable on hover (pencil fades in). Icon/hidden modes collapse it.
 .trackLabel {
 	display: flex;
 	align-items: center;
@@ -500,4 +483,77 @@
 	top: var(--y);
 	height: 1px;
 	background-color: var(--tl-line);
+}
+
+// ---- off-screen "now" edge indicators: gradient wash + jump-to-now pill ----
+.edgeWash {
+	position: absolute;
+	top: var(--wash-top);
+	height: var(--wash-h);
+	width: 56px;
+	pointer-events: none;
+}
+
+.edgeWashLeft {
+	left: 0;
+	background: linear-gradient(90deg, rgba(255, 138, 112, 0.18), transparent);
+}
+
+.edgeWashRight {
+	right: 0;
+	background: linear-gradient(270deg, rgba(255, 138, 112, 0.18), transparent);
+}
+
+.edgePill {
+	position: absolute;
+	top: var(--pill-top);
+	transform: translateY(-50%);
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	background: var(--fp-coral);
+	color: #ffffff;
+	border-radius: 999px;
+	padding: 6px 13px;
+	font-size: 12px;
+	font-weight: 700;
+	font-family: var(--fp-font);
+	box-shadow: var(--fp-shadow);
+	white-space: nowrap;
+	z-index: 4;
+}
+
+.edgePillLeft {
+	left: 10px;
+}
+
+.edgePillRight {
+	right: 10px;
+}
+
+// ---- add-mode ghost cursor: dashed placement line + "click to place" pill ----
+.ghostCursor {
+	position: absolute;
+	left: var(--ghost-x);
+	top: 0;
+	bottom: 0;
+	width: 0;
+	border-left: 2px dashed #e8a93c;
+	pointer-events: none;
+	z-index: 5;
+}
+
+.ghostPill {
+	position: absolute;
+	top: 96px;
+	left: 10px;
+	white-space: nowrap;
+	background: var(--fp-yellow);
+	color: var(--fp-yellow-ink);
+	border-radius: 999px;
+	padding: 4px 11px;
+	font-size: 11.5px;
+	font-weight: 700;
+	font-family: var(--fp-font);
+	box-shadow: var(--fp-shadow);
 }

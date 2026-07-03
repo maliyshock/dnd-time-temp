@@ -14,6 +14,7 @@ import { Button } from "../ui/Button";
 import { IconBtn } from "../ui/IconBtn";
 import { Input } from "../ui/Input";
 import { Icon } from "../ui/icons";
+import styles from "./WorldsDialog.module.scss";
 
 type EditState = { kind: "edit"; id: string } | { kind: "create" } | null;
 
@@ -78,15 +79,15 @@ export function WorldsDialog(props: {
   };
 
   const editor = () => (
-    <div style={{ flex: "1", display: "flex", "flex-direction": "column", gap: "8px" }}>
+    <div class={styles.editor}>
       <div
-        style={{ display: "flex", gap: "8px", "align-items": "center" }}
+        class={styles.editorRow}
         onKeyDown={(event) => {
           if (event.key === "Enter") commitEdit();
           if (event.key === "Escape") cancelEdit();
         }}
       >
-        <div style={{ flex: "1" }}>
+        <div class={styles.grow}>
           <Input value={draftName()} onInput={setDraftName} placeholder="World name" autofocus />
         </div>
         <button
@@ -94,16 +95,7 @@ export function WorldsDialog(props: {
           title="Roll a random name"
           aria-label="Roll a random name"
           onClick={() => setDraftName(randomWorldName())}
-          style={{
-            width: "40px",
-            height: "40px",
-            "border-radius": "12px",
-            background: FP.chip,
-            "flex-shrink": "0",
-            display: "flex",
-            "align-items": "center",
-            "justify-content": "center",
-          }}
+          class={styles.diceBtn}
         >
           <Icon kind="dice" color={FP.primaryDeep} size={16} />
         </button>
@@ -114,15 +106,7 @@ export function WorldsDialog(props: {
           Save
         </Button>
       </div>
-      <div
-        style={{
-          "font-size": "11.5px",
-          color: FP.subSoft,
-          display: "flex",
-          gap: "6px",
-          "align-items": "center",
-        }}
-      >
+      <div class={styles.note}>
         <Icon kind="dice" color={FP.subSoft} size={12} />
         <Show
           when={edit()?.kind === "create"}
@@ -146,7 +130,7 @@ export function WorldsDialog(props: {
           </Button>
         }
       >
-        <div style={{ display: "flex", "flex-direction": "column", gap: "6px" }}>
+        <div class={styles.list}>
           <For each={props.worlds()}>
             {(world) => {
               const active = () => world.id === props.activeId();
@@ -159,74 +143,36 @@ export function WorldsDialog(props: {
                   onClick={() => {
                     if (!editing()) props.onSwitch(world.id);
                   }}
-                  style={{
-                    display: "flex",
-                    "align-items": "center",
-                    gap: "12px",
-                    padding: "12px 14px",
-                    "border-radius": "16px",
-                    background: active() ? FP.chip : "transparent",
-                    border: active() ? `1.5px solid ${FP.primary}` : "1.5px solid transparent",
-                    cursor: editing() ? "default" : "pointer",
-                  }}
+                  class={styles.row}
+                  classList={{ [styles.active]: active(), [styles.editing]: editing() }}
                 >
-                  <div
-                    style={{
-                      width: "38px",
-                      height: "38px",
-                      "border-radius": "50%",
-                      background: active() ? "#FFFFFF" : FP.chip,
-                      display: "flex",
-                      "align-items": "center",
-                      "justify-content": "center",
-                      "flex-shrink": "0",
-                    }}
-                  >
+                  <div class={styles.avatar} classList={{ [styles.active]: active() }}>
                     <Icon kind="globe" color={FP.primary} size={18} />
                   </div>
-                  <Show when={!editing()} fallback={<div onClick={(event) => event.stopPropagation()} style={{ flex: "1" }}>{editor()}</div>}>
-                  <div style={{ flex: "1", "min-width": "0" }}>
-                    <div style={{ display: "flex", "align-items": "center", gap: "8px" }}>
-                      <span style={{ "font-size": "14.5px", "font-weight": "600", color: FP.ink }}>
-                        {world.name}
-                      </span>
+                  <Show when={!editing()} fallback={<div onClick={(event) => event.stopPropagation()} class={styles.grow}>{editor()}</div>}>
+                  <div class={styles.info}>
+                    <div class={styles.nameRow}>
+                      <span class={styles.name}>{world.name}</span>
                       <Show when={active()}>
-                        <span
-                          style={{
-                            "font-size": "10px",
-                            "font-weight": "700",
-                            "letter-spacing": "0.6px",
-                            "text-transform": "uppercase",
-                            background: FP.yellow,
-                            color: FP.yellowInk,
-                            "border-radius": "999px",
-                            padding: "2px 8px",
-                          }}
-                        >
-                          active
-                        </span>
+                        <span class={styles.badge}>active</span>
                       </Show>
                     </div>
-                    <div style={{ "font-size": "12px", color: FP.sub, "margin-top": "2px" }}>
+                    <div class={styles.meta}>
                       {formatClockShort(props.liveSecOf(world), props.timeFormat())} ·{" "}
                       {formatDateLong(props.liveSecOf(world))}
                     </div>
                   </div>
                   <div
                     onClick={(event) => event.stopPropagation()}
-                    style={{
-                      display: "flex",
-                      "align-items": "center",
-                      gap: confirming() === world.id ? "8px" : "12px",
-                      "flex-shrink": "0",
-                    }}
+                    class={styles.actions}
+                    classList={{ [styles.confirming]: confirming() === world.id }}
                   >
                     <Show
                       when={confirming() === world.id}
                       fallback={
                         <>
                           <IconBtn kind="pencil" title="Edit world" onClick={() => startEdit(world.id, world.name)} />
-                          <div style={{ opacity: lastWorld() ? "0.4" : "1" }}>
+                          <div class={styles.trashWrap} classList={{ [styles.disabled]: lastWorld() }}>
                             <IconBtn
                               kind="trash"
                               color={FP.coralInk}
@@ -260,43 +206,15 @@ export function WorldsDialog(props: {
             }}
           </For>
           <Show when={edit()?.kind === "create"}>
-            <div
-              style={{
-                display: "flex",
-                "align-items": "center",
-                gap: "12px",
-                padding: "12px 14px",
-                "border-radius": "16px",
-                border: `1.5px dashed ${FP.primary}`,
-              }}
-            >
-              <div
-                style={{
-                  width: "38px",
-                  height: "38px",
-                  "border-radius": "50%",
-                  background: FP.chip,
-                  display: "flex",
-                  "align-items": "center",
-                  "justify-content": "center",
-                  "flex-shrink": "0",
-                }}
-              >
+            <div class={styles.createRow}>
+              <div class={styles.avatar}>
                 <Icon kind="globe" color={FP.primary} size={18} />
               </div>
               {editor()}
             </div>
           </Show>
         </div>
-        <div
-          style={{
-            display: "flex",
-            "align-items": "center",
-            gap: "6px",
-            "font-size": "11.5px",
-            color: FP.subSoft,
-          }}
-        >
+        <div class={styles.note}>
           <Icon kind="warn" color={FP.subSoft} size={12} />
           The last remaining world can't be deleted.
         </div>

@@ -30,7 +30,6 @@ import {
   formatDateLong,
   formatDateMedium,
 } from "../../lib/calendar";
-import { FP } from "../../styles/tokens";
 import { Icon, type IconKind } from "../ui/icons";
 import { EventBar } from "./EventBar";
 import { ROW_H } from "./geometry";
@@ -81,7 +80,6 @@ const LABEL_W: Record<TrackLabelMode, number> = { full: 256, icon: 56, hidden: 0
 const STICKY_PUSH = 240;
 const CENTER_MS = 250;
 const CULL_PAD = 200;
-const GHOST_DASH = "#E8A93C";
 /** Hour subdivisions in the ruler (time-tracker DEFAULT_SCALE_SPLIT_COUNT: 12 = 5 min). */
 const RULER_SPLIT = 12;
 /** Nudge each hour cell slightly left so the value reads centered on its tick. */
@@ -278,26 +276,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
   /** Highlighted row: add-mode hover or an in-flight drag transfer target. */
   const washRow = () => (props.addMode() ? hoverRow() : dragRow());
 
-  const edgePillStyle = (): JSX.CSSProperties => ({
-    position: "absolute",
-    top: `${RULER_H + RAIL_H + chartH() / 2}px`,
-    transform: "translateY(-50%)",
-    display: "inline-flex",
-    "align-items": "center",
-    gap: "7px",
-    background: FP.coral,
-    color: "#FFFFFF",
-    border: "none",
-    "border-radius": "999px",
-    padding: "6px 13px",
-    "font-size": "12px",
-    "font-weight": "700",
-    "font-family": FP.font,
-    "box-shadow": FP.shadow,
-    "white-space": "nowrap",
-    cursor: "pointer",
-    "z-index": "4",
-  });
+  const pillTop = () => `${RULER_H + RAIL_H + chartH() / 2}px`;
 
   return (
     <div ref={panelEl} data-testid="timeline" data-tl-theme="dark" class={styles.panel}>
@@ -513,15 +492,8 @@ export function Timeline(props: TimelineProps): JSX.Element {
           {/* edge indicators when "now" is off-screen */}
           <Show when={cursorX() < 0}>
             <div
-              style={{
-                position: "absolute",
-                left: "0",
-                top: `${RULER_H + RAIL_H}px`,
-                height: `${chartH()}px`,
-                width: "56px",
-                background: "linear-gradient(90deg, rgba(255,138,112,0.18), transparent)",
-                "pointer-events": "none",
-              }}
+              class={`${styles.edgeWash} ${styles.edgeWashLeft}`}
+              style={{ "--wash-top": `${RULER_H + RAIL_H}px`, "--wash-h": `${chartH()}px` }}
             />
             <button
               type="button"
@@ -529,7 +501,8 @@ export function Timeline(props: TimelineProps): JSX.Element {
                 event.stopPropagation();
                 centerOnNow();
               }}
-              style={{ ...edgePillStyle(), left: "10px" }}
+              class={`${styles.edgePill} ${styles.edgePillLeft}`}
+              style={{ "--pill-top": pillTop() }}
             >
               <Icon kind="chev-l" color="#FFFFFF" size={11} />
               <span>now · {formatClockShort(props.nowSec(), props.timeFormat())}</span>
@@ -537,15 +510,8 @@ export function Timeline(props: TimelineProps): JSX.Element {
           </Show>
           <Show when={cursorX() > chartW()}>
             <div
-              style={{
-                position: "absolute",
-                right: "0",
-                top: `${RULER_H + RAIL_H}px`,
-                height: `${chartH()}px`,
-                width: "56px",
-                background: "linear-gradient(270deg, rgba(255,138,112,0.18), transparent)",
-                "pointer-events": "none",
-              }}
+              class={`${styles.edgeWash} ${styles.edgeWashRight}`}
+              style={{ "--wash-top": `${RULER_H + RAIL_H}px`, "--wash-h": `${chartH()}px` }}
             />
             <button
               type="button"
@@ -553,7 +519,8 @@ export function Timeline(props: TimelineProps): JSX.Element {
                 event.stopPropagation();
                 centerOnNow();
               }}
-              style={{ ...edgePillStyle(), right: "10px" }}
+              class={`${styles.edgePill} ${styles.edgePillRight}`}
+              style={{ "--pill-top": pillTop() }}
             >
               <span>now · {formatClockShort(props.nowSec(), props.timeFormat())}</span>
               <Icon kind="chev-r" color="#FFFFFF" size={11} />
@@ -562,34 +529,8 @@ export function Timeline(props: TimelineProps): JSX.Element {
 
           {/* add-mode ghost cursor */}
           <Show when={props.addMode() && ghostSec() !== null}>
-            <div
-              style={{
-                position: "absolute",
-                left: `${xOf(ghostSec() ?? 0) - 1}px`,
-                top: "0",
-                bottom: "0",
-                width: "0",
-                "border-left": `2px dashed ${GHOST_DASH}`,
-                "pointer-events": "none",
-                "z-index": "5",
-              }}
-            >
-              <div
-                style={{
-                  position: "absolute",
-                  top: "96px",
-                  left: "10px",
-                  "white-space": "nowrap",
-                  background: FP.yellow,
-                  color: FP.yellowInk,
-                  "border-radius": "999px",
-                  padding: "4px 11px",
-                  "font-size": "11.5px",
-                  "font-weight": "700",
-                  "font-family": FP.font,
-                  "box-shadow": FP.shadow,
-                }}
-              >
+            <div class={styles.ghostCursor} style={{ "--ghost-x": `${xOf(ghostSec() ?? 0) - 1}px` }}>
+              <div class={styles.ghostPill}>
                 click to place · {formatClockShort(ghostSec() ?? 0, props.timeFormat())}
               </div>
             </div>

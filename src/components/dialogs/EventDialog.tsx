@@ -23,6 +23,7 @@ import { Textarea } from "../ui/Textarea";
 import { Swatches } from "../ui/Swatches";
 import { Icon } from "../ui/icons";
 import { DateTimePicker } from "./DateTimePicker";
+import styles from "./EventDialog.module.scss";
 
 type DurUnit = "seconds" | "minutes" | "hours" | "days";
 
@@ -49,41 +50,11 @@ function largestUnit(durSec: number): DurUnit {
 /** A button styled exactly like an input field (final-ui FInput with suffix). */
 function FieldBtn(props: { label: string; text: string; onClick: () => void }): JSX.Element {
   return (
-    <div style={{ "font-family": FP.font }}>
+    <div class={styles.field}>
       <Label>{props.label}</Label>
-      <button
-        type="button"
-        onClick={() => props.onClick()}
-        style={{
-          display: "flex",
-          "align-items": "center",
-          gap: "8px",
-          width: "100%",
-          "box-sizing": "border-box",
-          background: FP.inputBg,
-          border: `1.5px solid ${FP.line}`,
-          "border-radius": "12px",
-          padding: "9px 13px",
-          cursor: "pointer",
-          "font-family": "inherit",
-        }}
-      >
-        <span
-          style={{
-            flex: "1",
-            "min-width": "0",
-            "text-align": "left",
-            "font-size": "14px",
-            "font-weight": "500",
-            color: FP.ink,
-            "white-space": "nowrap",
-            overflow: "hidden",
-            "text-overflow": "ellipsis",
-          }}
-        >
-          {props.text}
-        </span>
-        <span style={{ "font-size": "12px", color: FP.subSoft, "font-weight": "600" }}>▾</span>
+      <button type="button" onClick={() => props.onClick()} class={styles.fieldBtn}>
+        <span class={styles.fieldText}>{props.text}</span>
+        <span class={styles.fieldSuffix}>▾</span>
       </button>
     </div>
   );
@@ -148,7 +119,7 @@ export function EventDialog(props: {
                 <Icon kind="trash" color={FP.coralInk} size={13} /> Delete
               </Button>
             </Show>
-            <div style={{ flex: "1" }} />
+            <div class={styles.spacer} />
             <Button kind="ghost" onClick={() => props.onClose()}>
               Cancel
             </Button>
@@ -168,7 +139,7 @@ export function EventDialog(props: {
           error={titleError() || undefined}
         />
 
-        <div style={{ display: "grid", "grid-template-columns": "1.4fr 1fr", gap: "10px" }}>
+        <div class={`${styles.grid} ${styles.gridStart}`}>
           <FieldBtn
             label="Starts at"
             text={formatDateMedium(startSec())}
@@ -182,7 +153,7 @@ export function EventDialog(props: {
         </div>
 
         <Show when={pickerOpen()}>
-          <div style={{ border: `1.5px solid ${FP.line}`, "border-radius": "16px", padding: "12px" }}>
+          <div class={styles.pickerBox}>
             <DateTimePicker
               valueSec={startSec()}
               onChange={setStartSec}
@@ -192,7 +163,7 @@ export function EventDialog(props: {
           </div>
         </Show>
 
-        <div style={{ display: "grid", "grid-template-columns": "1fr 1.4fr", gap: "10px" }}>
+        <div class={`${styles.grid} ${styles.gridDuration}`}>
           <Input
             label="Lasts for"
             type="number"
