@@ -19,7 +19,6 @@ import { Timeline } from "./components/timeline/Timeline";
 import { EventDialog } from "./components/dialogs/EventDialog";
 import { DateTimeDialog } from "./components/dialogs/DateTimeDialog";
 import { WorldsDialog } from "./components/dialogs/WorldsDialog";
-import { WorldEditDialog } from "./components/dialogs/WorldEditDialog";
 import { SettingsDrawer } from "./components/dialogs/SettingsDrawer";
 import { CookieBanner } from "./components/dialogs/CookieBanner";
 import { TrackDialog } from "./components/dialogs/TrackDialog";
@@ -27,21 +26,12 @@ import { Toasts } from "./components/Toasts";
 import type { TimeElement, Track } from "./state/types";
 import styles from "./App.module.scss";
 
-interface EventDlgState {
-  mode: "create" | "edit";
-  initial: TimeElement;
-}
-
-interface WorldEditState {
-  mode: "create" | "edit";
-  id?: string;
-  initialName: string;
-}
-
-interface TrackDlgState {
-  mode: "create" | "edit";
-  track: Track;
-}
+type ActiveDialog =
+  | { kind: "event"; mode: "create" | "edit"; initial: TimeElement }
+  | { kind: "dateTime" }
+  | { kind: "worlds" }
+  | { kind: "track"; mode: "create" | "edit"; track: Track }
+  | { kind: "settings" };
 
 export default function App() {
   const store = createAppStore();
@@ -146,23 +136,13 @@ export default function App() {
   });
 
   // ---- UI state ----
-  const [eventDlg, setEventDlg] = createSignal<EventDlgState | null>(null);
-  const [dateDlgOpen, setDateDlgOpen] = createSignal(false);
-  const [worldsOpen, setWorldsOpen] = createSignal(false);
-  const [worldEdit, setWorldEdit] = createSignal<WorldEditState | null>(null);
-  const [trackDlg, setTrackDlg] = createSignal<TrackDlgState | null>(null);
-  const [settingsOpen, setSettingsOpen] = createSignal(false);
+  const [activeDialog, setActiveDialog] = createSignal<ActiveDialog | null>(null);
+  const closeDialog = () => setActiveDialog(null);
   const [cookieVisible, setCookieVisible] = createSignal(store.consent() === null);
   const [addMode, setAddMode] = createSignal(false);
   const [stepsVisible, setStepsVisible] = createSignal(false);
 
-  const anyModalOpen = () =>
-    eventDlg() !== null ||
-    dateDlgOpen() ||
-    worldsOpen() ||
-    worldEdit() !== null ||
-    trackDlg() !== null ||
-    settingsOpen();
+  const anyModalOpen = () => activeDialog() !== null;
 
   // ---- time control ----
   const togglePlay = () => {
@@ -172,17 +152,20 @@ export default function App() {
   // Analytics consent gating (§4.7.3).
   createEffect(() => applyConsent(store.consent()));
 
-  // ---- date/time dialog pauses time while open (§4.1.3) ----
-  let wasRunningBeforePicker = false;
-  const openDateDlg = () => {
-    wasRunningBeforePicker = store.running();
-    store.pause();
-    setDateDlgOpen(true);
-  };
-  const closeDateDlg = () => {
-    setDateDlgOpen(false);
-    if (wasRunningBeforePicker) store.play();
-  };
+  let wasRunningBeforeModal = false;
+  let modalWasOpen = false;
+  createEffect(() => {
+    const open = activeDialog() !== null;
+    untrack(() => {
+      if (open && !modalWasOpen) {
+        wasRunningBeforeModal = store.running();
+        store.pause();
+      } else if (!open && modalWasOpen && wasRunningBeforeModal) {
+        store.play();
+      }
+      modalWasOpen = open;
+    });
+  });
 
   // ---- hotkeys (§4.6) ----
   const onKeyDown = (e: KeyboardEvent) => {
@@ -231,9 +214,9 @@ export default function App() {
         worldName={() => store.activeWorld().name}
         dateText={() => formatDateLong(nowSec())}
         night={night}
-        onOpenWorlds={() => setWorldsOpen(true)}
-        onOpenDatePicker={openDateDlg}
-        onOpenSettings={() => setSettingsOpen(true)}
+        onOpenWorlds={() => setActiveDialog({ kind: "worlds" })}
+        onOpenDatePicker={() => setActiveDialog({ kind: "dateTime" })}
+        onOpenSettings={() => setActiveDialog({ kind: "settings" })}
       />
 
       {/* First-screen body: clocks left, planet right (time-tracker layout).
@@ -274,12 +257,13 @@ export default function App() {
         onSetAddMode={setAddMode}
         onEventClick={(id) => {
           const ev = store.activeWorld().events.find((e) => e.id === id);
-          if (ev) setEventDlg({ mode: "edit", initial: { ...ev } });
+          if (ev) setActiveDialog({ kind: "event", mode: "edit", initial: { ...ev } });
         }}
         onEventChange={(e) => store.upsertEvent(e)}
         onAddAt={(trackId, startSec) => {
           setAddMode(false);
-          setEventDlg({
+          setActiveDialog({
+            kind: "event",
             mode: "create",
             initial: {
               id: uid(),
@@ -294,15 +278,15 @@ export default function App() {
         }}
         onTrackClick={(id) => {
           const t = store.activeWorld().tracks.find((x) => x.id === id);
-          if (t) setTrackDlg({ mode: "edit", track: { ...t } });
+          if (t) setActiveDialog({ kind: "track", mode: "edit", track: { ...t } });
         }}
         onAddTrack={() =>
-          setTrackDlg({ mode: "create", track: { id: uid(), name: "", icon: null } })
+          setActiveDialog({ kind: "track", mode: "create", track: { id: uid(), name: "", icon: null } })
         }
       />
 
 
-      <Show when={eventDlg()} keyed>
+      <Show when={(() => { const d = activeDialog(); return d?.kind === "event" ? d : null; })()} keyed>
         {(dlg) => (
           <EventDialog
             mode={dlg.mode}
@@ -312,74 +296,59 @@ export default function App() {
             nowSec={nowSec()}
             onSave={(e) => {
               store.upsertEvent(e);
-              setEventDlg(null);
+              closeDialog();
             }}
             onDelete={(id) => {
               store.deleteEvent(id);
-              setEventDlg(null);
+              closeDialog();
             }}
-            onClose={() => setEventDlg(null)}
+            onClose={closeDialog}
           />
         )}
       </Show>
 
-      <Show when={dateDlgOpen()}>
+      <Show when={activeDialog()?.kind === "dateTime"}>
         <DateTimeDialog
           valueSec={nowSec()}
           timeFormat={store.settings.timeFormat}
           onApply={(sec) => {
             store.setTime(sec);
-            closeDateDlg();
+            closeDialog();
           }}
-          onClose={closeDateDlg}
+          onClose={closeDialog}
         />
       </Show>
 
-      <Show when={worldsOpen()}>
+      <Show when={activeDialog()?.kind === "worlds"}>
         <WorldsDialog
           worlds={() => store.worlds()}
           activeId={() => store.activeWorld().id}
           liveSecOf={(w) => secOf(w, ticker.nowMs())}
           timeFormat={() => store.settings.timeFormat}
           onSwitch={(id) => store.switchWorld(id)}
-          onEdit={(id) => {
-            const w = store.worlds().find((x) => x.id === id);
-            if (w) setWorldEdit({ mode: "edit", id, initialName: w.name });
+          onRename={(id, name) => {
+            const r = store.renameWorld(id, name);
+            if (!r.ok) {
+              store.pushToast(r.error);
+              return false;
+            }
+            return true;
+          }}
+          onCreate={(name) => {
+            const r = store.addWorld(name);
+            if (!r.ok) {
+              store.pushToast(r.error);
+              return false;
+            }
+            store.switchWorld(r.id);
+            return true;
           }}
           onDelete={(id) => store.deleteWorld(id)}
-          onAdd={() => setWorldEdit({ mode: "create", initialName: "" })}
-          onClose={() => setWorldsOpen(false)}
+          onClose={closeDialog}
         />
       </Show>
 
-      <Show when={worldEdit()} keyed>
-        {(we) => (
-          <WorldEditDialog
-            mode={we.mode}
-            initialName={we.initialName}
-            onSave={(name) => {
-              if (we.mode === "create") {
-                const r = store.addWorld(name);
-                if (!r.ok) {
-                  store.pushToast(r.error);
-                  return false;
-                }
-                store.switchWorld(r.id);
-                return true;
-              }
-              const r = store.renameWorld(we.id!, name);
-              if (!r.ok) {
-                store.pushToast(r.error);
-                return false;
-              }
-              return true;
-            }}
-            onClose={() => setWorldEdit(null)}
-          />
-        )}
-      </Show>
-
-      <Show when={trackDlg()} keyed>
+      <Show when={(() => { const d = activeDialog(); return d?.kind === "track" ? d : null; })()} keyed>
         {(dlg) => (
           <TrackDialog
             mode={dlg.mode}
@@ -391,21 +360,21 @@ export default function App() {
               if (!ok) store.pushToast("The last track can't be deleted.");
               return ok;
             }}
-            onClose={() => setTrackDlg(null)}
+            onClose={closeDialog}
           />
         )}
       </Show>
 
-      <Show when={settingsOpen()}>
+      <Show when={activeDialog()?.kind === "settings"}>
         <SettingsDrawer
           settings={store.settings}
           nowSec={nowSec}
           onSet={(k, v) => store.setSetting(k, v)}
           onCookieSettings={() => {
-            setSettingsOpen(false);
+            closeDialog();
             setCookieVisible(true);
           }}
-          onClose={() => setSettingsOpen(false)}
+          onClose={closeDialog}
         />
       </Show>
 

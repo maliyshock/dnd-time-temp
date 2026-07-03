@@ -7,11 +7,15 @@ import { createSignal, For, onCleanup, Show, type JSX } from "solid-js";
 import type { TimeFormat, World } from "../../state/types";
 import { FP } from "../../styles/tokens";
 import { formatClockShort, formatDateLong } from "../../lib/calendar";
+import { randomWorldName } from "../../lib/names";
 import { Modal } from "../ui/Modal";
 import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
 import { IconBtn } from "../ui/IconBtn";
+import { Input } from "../ui/Input";
 import { Icon } from "../ui/icons";
+
+type EditState = { kind: "edit"; id: string } | { kind: "create" } | null;
 
 export function WorldsDialog(props: {
   worlds: () => World[];
@@ -19,9 +23,9 @@ export function WorldsDialog(props: {
   liveSecOf: (w: World) => number;
   timeFormat: () => TimeFormat;
   onSwitch: (id: string) => void;
-  onEdit: (id: string) => void;
+  onRename: (id: string, name: string) => boolean;
+  onCreate: (name: string) => boolean;
   onDelete: (id: string) => void;
-  onAdd: () => void;
   onClose: () => void;
 }): JSX.Element {
   // Two-step delete confirm: id of the row currently asking "Delete?".
@@ -46,6 +50,87 @@ export function WorldsDialog(props: {
 
   const lastWorld = () => props.worlds().length === 1;
 
+  const [edit, setEdit] = createSignal<EditState>(null);
+  const [draftName, setDraftName] = createSignal("");
+
+  const startEdit = (id: string, name: string) => {
+    stopConfirm();
+    setDraftName(name);
+    setEdit({ kind: "edit", id });
+  };
+  const startCreate = () => {
+    stopConfirm();
+    setDraftName("");
+    setEdit({ kind: "create" });
+  };
+  const cancelEdit = () => {
+    setEdit(null);
+    setDraftName("");
+  };
+  const commitEdit = () => {
+    const e = edit();
+    if (!e) return;
+    const ok = e.kind === "create" ? props.onCreate(draftName()) : props.onRename(e.id, draftName());
+    if (ok) cancelEdit();
+  };
+
+  const editor = () => (
+    <div style={{ flex: "1", display: "flex", "flex-direction": "column", gap: "8px" }}>
+      <div
+        style={{ display: "flex", gap: "8px", "align-items": "center" }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") commitEdit();
+          if (e.key === "Escape") cancelEdit();
+        }}
+      >
+        <div style={{ flex: "1" }}>
+          <Input value={draftName()} onInput={setDraftName} placeholder="World name" autofocus />
+        </div>
+        <button
+          type="button"
+          title="Roll a random name"
+          aria-label="Roll a random name"
+          onClick={() => setDraftName(randomWorldName())}
+          style={{
+            width: "40px",
+            height: "40px",
+            "border-radius": "12px",
+            background: FP.chip,
+            "flex-shrink": "0",
+            display: "flex",
+            "align-items": "center",
+            "justify-content": "center",
+          }}
+        >
+          <Icon kind="dice" color={FP.primaryDeep} size={16} />
+        </button>
+        <Button kind="ghost" small onClick={cancelEdit}>
+          Cancel
+        </Button>
+        <Button kind="primary" small onClick={commitEdit}>
+          Save
+        </Button>
+      </div>
+      <div
+        style={{
+          "font-size": "11.5px",
+          color: FP.subSoft,
+          display: "flex",
+          gap: "6px",
+          "align-items": "center",
+        }}
+      >
+        <Icon kind="dice" color={FP.subSoft} size={12} />
+        <Show
+          when={edit()?.kind === "create"}
+          fallback="Roll the dice for a random name."
+        >
+          Roll the dice for a random name. Date &amp; time are set from the header's date pill.
+        </Show>
+      </div>
+    </div>
+  );
+
   return (
     <Modal onClose={() => props.onClose()}>
       <Card
@@ -53,7 +138,7 @@ export function WorldsDialog(props: {
         title="Your worlds"
         onClose={() => props.onClose()}
         footer={
-          <Button kind="primary" wide onClick={() => props.onAdd()}>
+          <Button kind="primary" wide onClick={startCreate}>
             + Add a world
           </Button>
         }
@@ -62,9 +147,15 @@ export function WorldsDialog(props: {
           <For each={props.worlds()}>
             {(w) => {
               const active = () => w.id === props.activeId();
+              const editing = () => {
+                const e = edit();
+                return e?.kind === "edit" && e.id === w.id;
+              };
               return (
                 <div
-                  onClick={() => props.onSwitch(w.id)}
+                  onClick={() => {
+                    if (!editing()) props.onSwitch(w.id);
+                  }}
                   style={{
                     display: "flex",
                     "align-items": "center",
@@ -73,7 +164,7 @@ export function WorldsDialog(props: {
                     "border-radius": "16px",
                     background: active() ? FP.chip : "transparent",
                     border: active() ? `1.5px solid ${FP.primary}` : "1.5px solid transparent",
-                    cursor: "pointer",
+                    cursor: editing() ? "default" : "pointer",
                   }}
                 >
                   <div
@@ -90,6 +181,7 @@ export function WorldsDialog(props: {
                   >
                     <Icon kind="globe" color={FP.primary} size={18} />
                   </div>
+                  <Show when={!editing()} fallback={<div onClick={(e) => e.stopPropagation()} style={{ flex: "1" }}>{editor()}</div>}>
                   <div style={{ flex: "1", "min-width": "0" }}>
                     <div style={{ display: "flex", "align-items": "center", gap: "8px" }}>
                       <span style={{ "font-size": "14.5px", "font-weight": "600", color: FP.ink }}>
@@ -130,7 +222,7 @@ export function WorldsDialog(props: {
                       when={confirming() === w.id}
                       fallback={
                         <>
-                          <IconBtn kind="pencil" title="Edit world" onClick={() => props.onEdit(w.id)} />
+                          <IconBtn kind="pencil" title="Edit world" onClick={() => startEdit(w.id, w.name)} />
                           <div style={{ opacity: lastWorld() ? "0.4" : "1" }}>
                             <IconBtn
                               kind="trash"
@@ -159,10 +251,39 @@ export function WorldsDialog(props: {
                       </Button>
                     </Show>
                   </div>
+                  </Show>
                 </div>
               );
             }}
           </For>
+          <Show when={edit()?.kind === "create"}>
+            <div
+              style={{
+                display: "flex",
+                "align-items": "center",
+                gap: "12px",
+                padding: "12px 14px",
+                "border-radius": "16px",
+                border: `1.5px dashed ${FP.primary}`,
+              }}
+            >
+              <div
+                style={{
+                  width: "38px",
+                  height: "38px",
+                  "border-radius": "50%",
+                  background: FP.chip,
+                  display: "flex",
+                  "align-items": "center",
+                  "justify-content": "center",
+                  "flex-shrink": "0",
+                }}
+              >
+                <Icon kind="globe" color={FP.primary} size={18} />
+              </div>
+              {editor()}
+            </div>
+          </Show>
         </div>
         <div
           style={{

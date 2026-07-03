@@ -1,10 +1,25 @@
 # Code Requirements
 
-## Comments
-Do not use big verbose comment sections. Use comments only when necessary to describe the logic of the code with simple human words. The comments should be short and describe the most important information/logic.
-
 ## Naming
 No single-letter or non-descriptive variable names. A name must be human-readable and answer "what entity is this" — e.g. `styles`, `skyColors`, `container`, not `s`, `c`, `el`. This applies to all bindings: imports, locals, loop variables, callback params.
 
 ## Follow the source, don't guess
 Every claim about what a task requires must be backed by a `file:line` reference to the source (task file, `docs/ui-migration.md`, or the time-tracker original). No citation → it is not a fact. If the source is silent, say so and ask — do not fill the gap with a plausible-sounding inference. When you do reason beyond the source, label it explicitly as your assumption, kept separate from what the spec states.
+
+## Comments
+Default: no comment. Write one only when the code's *why* is genuinely non-obvious and cannot be made obvious by naming or structure. On top of the bans in `CLAUDE.md` (header banners, provenance, restating the code), two failure modes are explicitly forbidden:
+
+- **No references to spec/ticket sections.** Never cite `§4.1.5`, point numbers, or ticket/design-doc section titles in a comment. They are unstable pointers: the source gets renumbered, moved, or deleted, and the reference rots into noise. A code reader cannot follow them and gains nothing from them.
+- **A comment describes only the unit it is attached to.** It must not narrate the behaviour of other modules or external dependencies. Documenting a subsystem's semantics on an unrelated function is spam — that knowledge belongs in that subsystem's code, or nowhere.
+
+Concrete anti-example (do NOT write this):
+```
+/**
+ * Re-hydrate a persisted world. Pause is never restored — time always runs on
+ * load. A world saved running catches up the elapsed real time (§4.1.5); a world
+ * saved paused resumes from its exact saved moment (no jump over the closed gap).
+ */
+```
+Why it is spam: it is a header banner, it cites a service spec point (`§4.1.5`) that may be deleted, and it explains time-engine catch-up/"jump" behaviour that belongs to the time engine, not to this hydration function. The function name already says what it does; delete the whole block.
+
+Litmus test: if a comment can be removed and the code stays just as clear to someone reading *that* code, remove it.

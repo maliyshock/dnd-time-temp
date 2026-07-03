@@ -36,7 +36,7 @@ describe("initial load", () => {
     const { store } = makeStore();
     expect(store.worlds()).toHaveLength(1);
     expect(store.activeWorld().name).toBe("Tumblewick");
-    expect(store.running()).toBe(false);
+    expect(store.running()).toBe(true);
     expect(store.currentSec()).toBe(DEMO_SEC);
     expect(store.consent()).toBeNull();
     expect(store.settings.timeFormat).toBe("24h");
@@ -87,10 +87,11 @@ describe("play / pause / step / setTime", () => {
 
   it("toggleRunning flips the state", () => {
     const { store } = makeStore();
-    store.toggleRunning();
-    expect(store.running()).toBe(true);
+    expect(store.running()).toBe(true); // seed starts running
     store.toggleRunning();
     expect(store.running()).toBe(false);
+    store.toggleRunning();
+    expect(store.running()).toBe(true);
   });
 
   it("stepTime works while paused and clamps at zero", () => {

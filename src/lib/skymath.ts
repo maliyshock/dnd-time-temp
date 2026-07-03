@@ -48,27 +48,6 @@ export function skyAt(h: number): { top: string; bot: string; ang: number } {
   };
 }
 
-// LEGACY / under review: the previous dnd.time.demo palette. Kept alongside for
-// comparison, not used in any calculation.
-export interface SkyKey {
-  h: number;
-  top: string;
-  bot: string;
-  ang: number;
-}
-
-export const SKY_KEYS: SkyKey[] = [
-  { h: 0,    top: "#16224E", bot: "#3A4E8C", ang: 200 },
-  { h: 5,    top: "#2A3C77", bot: "#5A6FB0", ang: 195 },
-  { h: 5.5,  top: "#7B6BB5", bot: "#FFAF87", ang: 172 },
-  { h: 6,    top: "#4FA8E8", bot: "#8ED1F7", ang: 180 },
-  { h: 7,    top: "#6EC3F2", bot: "#CDEDFB", ang: 180 },
-  { h: 18,   top: "#4E8FD0", bot: "#9FC6EA", ang: 186 },
-  { h: 18.5, top: "#9A6BB8", bot: "#FF9D8A", ang: 196 },
-  { h: 19,   top: "#3A3F7E", bot: "#7A5E9E", ang: 200 },
-  { h: 24,   top: "#16224E", bot: "#3A4E8C", ang: 200 },
-];
-
 export function clamp01(v: number): number {
   return Math.max(0, Math.min(1, v));
 }

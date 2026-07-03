@@ -96,8 +96,8 @@ const DEMO_EVENTS: ReadonlyArray<{
   { track: 3, startH: 9, durSec: 180, title: "Eldon's nameday", color: "sky", description: "" },
 ];
 
-/** First-run demo state (spec §5, locked decision 8): paused Tumblewick at 14 Jan 1245, 11:42:07. */
-export function seedDemo(): Snapshot {
+/** First-run demo state: running Tumblewick from 14 Jan 1245, 11:42:07. */
+export function seedDemo(nowMs: number = Date.now()): Snapshot {
   const tracks = defaultTracks();
   const dayBase = fromParts({ year: 1245, month: 0, day: 14, hour: 0, minute: 0, second: 0 });
   const events: TimeElement[] = DEMO_EVENTS.map((d) => ({
@@ -113,8 +113,8 @@ export function seedDemo(): Snapshot {
     id: uid(),
     name: "Tumblewick",
     sec: fromParts({ year: 1245, month: 0, day: 14, hour: 11, minute: 42, second: 7 }),
-    running: false,
-    anchorMs: null,
+    running: true,
+    anchorMs: nowMs,
     tracks,
     events,
   };
@@ -179,14 +179,19 @@ function sanitizeSettings(s: unknown): Settings {
 
 /* ------------------------------- load/save ------------------------------- */
 
-/** Re-hydrate a persisted world, catching up a running clock (§4.1.5/§4.8). */
+/**
+ * Re-hydrate a persisted world. Pause is never restored — time always runs on
+ * load. A world saved running catches up the elapsed real time (§4.1.5); a world
+ * saved paused resumes from its exact saved moment (no jump over the closed gap).
+ */
 function restoreWorld(pw: PersistedWorld, nowMs: number): World {
+  const sec = pw.running ? pw.sec + (nowMs - pw.savedAtMs) / 1000 : pw.sec;
   return {
     id: pw.id,
     name: pw.name,
-    sec: pw.running ? Math.max(0, pw.sec + (nowMs - pw.savedAtMs) / 1000) : Math.max(0, pw.sec),
-    running: pw.running,
-    anchorMs: pw.running ? nowMs : null,
+    sec: Math.max(0, sec),
+    running: true,
+    anchorMs: nowMs,
     tracks: pw.tracks,
     events: pw.events,
   };
@@ -197,12 +202,12 @@ export function load(storage: StorageLike, nowMs: number): Snapshot {
   let parsed: unknown;
   try {
     const raw = storage.getItem(STORE_KEY);
-    if (raw == null) return seedDemo();
+    if (raw == null) return seedDemo(nowMs);
     parsed = JSON.parse(raw);
   } catch {
-    return seedDemo();
+    return seedDemo(nowMs);
   }
-  if (!isPersistShapeV1(parsed)) return seedDemo();
+  if (!isPersistShapeV1(parsed)) return seedDemo(nowMs);
 
   const worlds = parsed.worlds.map((pw) => restoreWorld(pw, nowMs));
   const activeWorldId = worlds.some((w) => w.id === parsed.activeWorldId)

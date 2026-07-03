@@ -25,13 +25,13 @@ const DEMO_SEC = fromParts({ year: 1245, month: 0, day: 14, hour: 11, minute: 42
 const DAY_BASE = fromParts({ year: 1245, month: 0, day: 14, hour: 0, minute: 0, second: 0 });
 
 describe("seedDemo", () => {
-  it("creates the paused Tumblewick world at 14 January 1245, 11:42:07", () => {
+  it("creates the running Tumblewick world at 14 January 1245, 11:42:07", () => {
     const snap = seedDemo();
     expect(snap.worlds).toHaveLength(1);
     const w = snap.worlds[0];
     expect(w.name).toBe("Tumblewick");
-    expect(w.running).toBe(false);
-    expect(w.anchorMs).toBeNull();
+    expect(w.running).toBe(true);
+    expect(w.anchorMs).not.toBeNull();
     expect(w.sec).toBe(DEMO_SEC);
     expect(snap.activeWorldId).toBe(w.id);
     expect(snap.settings).toEqual(DEFAULT_SETTINGS);
@@ -161,7 +161,7 @@ describe("load", () => {
     }
   });
 
-  it("catches up a running world by the elapsed real time (§4.1.5)", () => {
+  it("catches up a world saved running and re-anchors it (§4.1.5)", () => {
     const raw = JSON.stringify(makeShape());
     const snap = load(memStorage({ [STORE_KEY]: raw }), 110_000); // saved at 50_000 → 60 s ago
     const runner = snap.worlds.find((w) => w.id === "w-run")!;
@@ -170,21 +170,20 @@ describe("load", () => {
     expect(runner.anchorMs).toBe(110_000);
   });
 
-  it("leaves a paused world untouched", () => {
+  it("never restores pause — a saved paused world loads running without a time jump", () => {
     const raw = JSON.stringify(makeShape());
     const snap = load(memStorage({ [STORE_KEY]: raw }), 110_000);
     const sleeper = snap.worlds.find((w) => w.id === "w-pause")!;
-    expect(sleeper.sec).toBe(2000);
-    expect(sleeper.running).toBe(false);
-    expect(sleeper.anchorMs).toBeNull();
+    expect(sleeper.sec).toBe(2000); // no catch-up over the closed gap
+    expect(sleeper.running).toBe(true);
+    expect(sleeper.anchorMs).toBe(110_000);
   });
 
-  it("clamps catch-up at zero when savedAtMs is in the future", () => {
+  it("clamps a negative persisted sec at zero", () => {
     const shape = makeShape();
-    shape.worlds[0].sec = 10;
-    shape.worlds[0].savedAtMs = 200_000;
+    shape.worlds[1].sec = -10; // w-pause, no catch-up
     const snap = load(memStorage({ [STORE_KEY]: JSON.stringify(shape) }), 100_000);
-    expect(snap.worlds.find((w) => w.id === "w-run")!.sec).toBe(0);
+    expect(snap.worlds.find((w) => w.id === "w-pause")!.sec).toBe(0);
   });
 
   it("falls back to the first world when activeWorldId is unknown", () => {
@@ -250,7 +249,7 @@ describe("save", () => {
     expect(sleeper.savedAtMs).toBe(100_000);
   });
 
-  it("round-trips through load with catch-up applied to the running world only", () => {
+  it("round-trips through load with every world resumed running", () => {
     const storage = memStorage();
     save(storage, snap, 100_000);
     const back = load(storage, 160_000); // 60 s later
@@ -259,13 +258,14 @@ describe("save", () => {
     expect(back.settings).toEqual({ ...DEFAULT_SETTINGS, showSun: false });
 
     const runner = back.worlds.find((w) => w.id === "w-run")!;
-    expect(runner.sec).toBe(1090); // folded 1030 + 60 catch-up
+    expect(runner.sec).toBe(1090); // folded 1030 at save + 60 s catch-up
     expect(runner.running).toBe(true);
     expect(runner.anchorMs).toBe(160_000);
 
     const sleeper = back.worlds.find((w) => w.id === "w-pause")!;
     expect(sleeper.sec).toBe(2000);
-    expect(sleeper.anchorMs).toBeNull();
+    expect(sleeper.running).toBe(true);
+    expect(sleeper.anchorMs).toBe(160_000);
   });
 
   it("swallows storage errors (quota, privacy mode)", () => {
