@@ -1,5 +1,5 @@
 import { createEffect, createSignal, For, onCleanup, type JSX } from "solid-js";
-import { mulberry32 } from "../../lib/rng";
+import { mulberry32 } from "../../utils/rng";
 import styles from "./Clouds.module.scss";
 import cloud0 from "../../assets/clouds/cloud_0/default.png";
 import cloud1 from "../../assets/clouds/cloud_1/default.png";

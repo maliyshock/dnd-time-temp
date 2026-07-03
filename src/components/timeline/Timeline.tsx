@@ -23,13 +23,12 @@ import {
   type JSX,
 } from "solid-js";
 import type { TimeElement, TimeFormat, Track, TrackLabelMode } from "../../state/types";
+import { DAY, HOUR } from "../../constants/time";
 import {
-  SEC_PER_DAY,
-  SEC_PER_HOUR,
   formatClockShort,
   formatDateLong,
   formatDateMedium,
-} from "../../lib/calendar";
+} from "../../utils/calendar";
 import { Icon, type IconKind } from "../ui/icons";
 import { EventBar } from "./EventBar";
 import { ROW_H } from "./geometry";
@@ -118,7 +117,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
 
   const [panelW, setPanelW] = createSignal(1440);
   const [viewStartSec, setViewStartSec] = createSignal(
-    Math.max(0, props.nowSec() - 6 * SEC_PER_HOUR),
+    Math.max(0, props.nowSec() - 6 * HOUR),
   );
   // Add-mode pointer state.
   const [ghostSec, setGhostSec] = createSignal<number | null>(null);
@@ -135,8 +134,8 @@ export function Timeline(props: TimelineProps): JSX.Element {
   const chartW = () => Math.max(1, panelW() - PAD_X * 2);
   const pxPerHour = () => HOUR_W;
   const chartH = () => props.tracks().length * ROW_H;
-  const xOf = (sec: number): number => ((sec - viewStartSec()) / SEC_PER_HOUR) * pxPerHour();
-  const secOfX = (pixelX: number): number => viewStartSec() + (pixelX / pxPerHour()) * SEC_PER_HOUR;
+  const xOf = (sec: number): number => ((sec - viewStartSec()) / HOUR) * pxPerHour();
+  const secOfX = (pixelX: number): number => viewStartSec() + (pixelX / pxPerHour()) * HOUR;
   const viewEndSec = () => secOfX(chartW());
 
   // ---- centering animation ("центрировать") ----
@@ -155,7 +154,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
     const step = (now: number): void => {
       const progress = Math.min(1, (now - startMs) / CENTER_MS);
       const ease = 1 - Math.pow(1 - progress, 3);
-      const target = Math.max(0, props.nowSec() - (chartW() / 2 / pxPerHour()) * SEC_PER_HOUR);
+      const target = Math.max(0, props.nowSec() - (chartW() / 2 / pxPerHour()) * HOUR);
       setViewStartSec(Math.max(0, from + (target - from) * ease));
       centerRaf = progress < 1 ? requestAnimationFrame(step) : 0;
     };
@@ -184,7 +183,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
     setPanelW(panel.offsetWidth);
     // Center "now" once the real width is known (fixed hour width → the seed
     // view start would otherwise leave "now" off-screen).
-    setViewStartSec(Math.max(0, props.nowSec() - (chartW() / 2 / pxPerHour()) * SEC_PER_HOUR));
+    setViewStartSec(Math.max(0, props.nowSec() - (chartW() / 2 / pxPerHour()) * HOUR));
     const resizeObserver = new ResizeObserver(() => setPanelW(panel.offsetWidth));
     resizeObserver.observe(panel);
     onCleanup(() => resizeObserver.disconnect());
@@ -192,7 +191,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
     const onWheel = (event: WheelEvent): void => {
       event.preventDefault();
       cancelCenter();
-      const deltaSec = ((event.deltaX + event.deltaY) / pxPerHour()) * SEC_PER_HOUR;
+      const deltaSec = ((event.deltaX + event.deltaY) / pxPerHour()) * HOUR;
       setViewStartSec((start) => Math.max(0, start + deltaSec));
     };
     panel.addEventListener("wheel", onWheel, { passive: false });
@@ -242,24 +241,24 @@ export function Timeline(props: TimelineProps): JSX.Element {
 
   // ---- derived render data ----
 
-  const currentDayStart = () => Math.floor(viewStartSec() / SEC_PER_DAY) * SEC_PER_DAY;
+  const currentDayStart = () => Math.floor(viewStartSec() / DAY) * DAY;
   /** Day boundaries strictly inside the viewport (the dim "next day" labels). */
   const dayBoundaries = createMemo<number[]>(() => {
     const boundaries: number[] = [];
-    const first = Math.floor(viewStartSec() / SEC_PER_DAY) + 1;
-    const last = Math.floor(viewEndSec() / SEC_PER_DAY);
-    for (let day = first; day <= last; day++) boundaries.push(day * SEC_PER_DAY);
+    const first = Math.floor(viewStartSec() / DAY) + 1;
+    const last = Math.floor(viewEndSec() / DAY);
+    for (let day = first; day <= last; day++) boundaries.push(day * DAY);
     return boundaries;
   });
   /** Pinned label sits at 0, pushed left by the approaching next boundary. */
-  const pinnedLeft = () => Math.min(0, xOf(currentDayStart() + SEC_PER_DAY) - STICKY_PUSH);
+  const pinnedLeft = () => Math.min(0, xOf(currentDayStart() + DAY) - STICKY_PUSH);
 
   const rulerHours = createMemo<{ x: number; value: number }[]>(() => {
     const hours: { x: number; value: number }[] = [];
-    const first = Math.max(0, Math.floor(viewStartSec() / SEC_PER_HOUR));
-    const last = Math.ceil(viewEndSec() / SEC_PER_HOUR);
+    const first = Math.max(0, Math.floor(viewStartSec() / HOUR));
+    const last = Math.ceil(viewEndSec() / HOUR);
     for (let hour = first; hour <= last; hour++) {
-      hours.push({ x: xOf(hour * SEC_PER_HOUR) - RULER_SHIFT, value: hour % 24 });
+      hours.push({ x: xOf(hour * HOUR) - RULER_SHIFT, value: hour % 24 });
     }
     return hours;
   });
@@ -417,7 +416,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
                 const trackIndex = () => trackIndexOf().get(event.trackId) ?? 0;
                 const visible = createMemo(() => {
                   const leftPx = xOf(event.startSec);
-                  const widthPx = Math.max((event.durSec / SEC_PER_HOUR) * pxPerHour(), MIN_BAR_W);
+                  const widthPx = Math.max((event.durSec / HOUR) * pxPerHour(), MIN_BAR_W);
                   return leftPx < chartW() + CULL_PAD && leftPx + widthPx > -CULL_PAD;
                 });
                 return (

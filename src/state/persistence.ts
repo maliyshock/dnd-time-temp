@@ -14,7 +14,8 @@ import {
   type World,
 } from "./types";
 import { secOf } from "./timeEngine";
-import { SEC_PER_HOUR, fromParts } from "../lib/calendar";
+import { HOUR } from "../constants/time";
+import { fromParts } from "../utils/calendar";
 
 export type StorageLike = {
   getItem(key: string): string | null;
@@ -68,16 +69,16 @@ const DEMO_EVENTS: ReadonlyArray<{
   {
     track: 0,
     startH: 8,
-    durSec: 5 * SEC_PER_HOUR,
+    durSec: 5 * HOUR,
     title: "Road to Phandalin",
     color: "blue",
     description: "The long road south — dust, milestones and one suspicious toll bridge.",
   },
-  { track: 0, startH: 15.5, durSec: SEC_PER_HOUR, title: "River crossing", color: "mint", description: "" },
+  { track: 0, startH: 15.5, durSec: HOUR, title: "River crossing", color: "mint", description: "" },
   {
     track: 1,
     startH: 10,
-    durSec: SEC_PER_HOUR,
+    durSec: HOUR,
     title: "Meet the mayor",
     color: "yellow",
     description: "Harbin Wester expects the party at the townmaster's hall.",
@@ -92,7 +93,7 @@ const DEMO_EVENTS: ReadonlyArray<{
     description:
       "Rolling boulders block the road. Three goblins on the ridge, one hiding under the bridge with a horn.",
   },
-  { track: 2, startH: 22, durSec: 2 * SEC_PER_HOUR, title: "Night raid", color: "grape", description: "" },
+  { track: 2, startH: 22, durSec: 2 * HOUR, title: "Night raid", color: "grape", description: "" },
   { track: 3, startH: 9, durSec: 180, title: "Eldon's nameday", color: "sky", description: "" },
 ];
 
@@ -105,7 +106,7 @@ export function seedDemo(nowMs: number = Date.now()): Snapshot {
     trackId: tracks[eventDef.track].id,
     title: eventDef.title,
     description: eventDef.description,
-    startSec: dayBase + Math.round(eventDef.startH * SEC_PER_HOUR),
+    startSec: dayBase + Math.round(eventDef.startH * HOUR),
     durSec: eventDef.durSec,
     color: eventDef.color,
   }));

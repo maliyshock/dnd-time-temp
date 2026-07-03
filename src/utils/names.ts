@@ -1,5 +1,3 @@
-// Fantasy world name generator — "Tumblewick" / "Eldermoor" / "Umbra Sigil" flavor.
-
 const PREFIXES = [
   "Tumble",
   "Elder",

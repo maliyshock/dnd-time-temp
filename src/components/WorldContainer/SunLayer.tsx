@@ -1,5 +1,5 @@
 import { createMemo, createSignal, onCleanup, Show, type JSX } from "solid-js";
-import { calculateSunAngle, skyAt } from "../../lib/skymath";
+import { calculateSunAngle, skyAt } from "../../utils/skymath";
 import { SunCrownIcon, SunSpikeIcon } from "../ui/icons";
 import { Aura } from "./Aura";
 import styles from "./SunLayer.module.scss";

@@ -1,5 +1,5 @@
 import { createMemo, For, Show, type JSX } from "solid-js";
-import { SEC_PER_HOUR, SEC_PER_MIN } from "../lib/calendar";
+import { HOUR, MINUTE } from "../constants/time";
 import styles from "./ClockBlock.module.scss";
 
 type Segment = "hours" | "minutes" | "seconds";
@@ -10,8 +10,8 @@ type StepConfig = {
 };
 
 const STEP_CONFIG: Record<Segment, StepConfig> = {
-  hours: { unit: SEC_PER_HOUR, steps: [1, 4, 8, 12] },
-  minutes: { unit: SEC_PER_MIN, steps: [1, 5, 15, 30] },
+  hours: { unit: HOUR, steps: [1, 4, 8, 12] },
+  minutes: { unit: MINUTE, steps: [1, 5, 15, 30] },
   seconds: { unit: 1, steps: [1, 6, 30] },
 };
 

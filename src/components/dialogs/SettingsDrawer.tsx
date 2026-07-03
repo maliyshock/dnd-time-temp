@@ -4,7 +4,7 @@
 
 import { Show, type JSX } from "solid-js";
 import type { Settings, TimeFormat } from "../../state/types";
-import { formatClockShort } from "../../lib/calendar";
+import { formatClockShort } from "../../utils/calendar";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { IconBtn } from "../ui/IconBtn";

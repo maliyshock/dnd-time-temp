@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { calculateSunAngle, clamp01, hexLerp, skyAt, starAlphaAt } from "../src/lib/skymath";
+import { calculateSunAngle, clamp01, hexLerp, skyAt, starAlphaAt } from "../src/utils/skymath";
 
 describe("hexLerp", () => {
   it("returns the first color at t=0 as rgb()", () => {

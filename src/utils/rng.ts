@@ -1,5 +1,3 @@
-// mulberry32 PRNG — ported verbatim from design/project/planet-viz.jsx:7-14.
-
 export function mulberry32(seed: number): () => number {
   let state = seed;
   return function () {

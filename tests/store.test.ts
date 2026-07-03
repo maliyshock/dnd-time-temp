@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { createAppStore, type AppStore } from "../src/state/store";
 import { STORE_KEY, save, load, type StorageLike, type Snapshot } from "../src/state/persistence";
 import { secOf } from "../src/state/timeEngine";
-import { fromParts } from "../src/lib/calendar";
+import { fromParts } from "../src/utils/calendar";
 import type { PersistShapeV1, TimeElement } from "../src/state/types";
 
 function memStorage(): StorageLike & { data: Map<string, string> } {

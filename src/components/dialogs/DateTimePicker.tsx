@@ -5,7 +5,8 @@
 
 import { createMemo, createSignal, Show, type JSX } from "solid-js";
 import type { TimeFormat } from "../../state/types";
-import { MONTHS, fromParts, toParts, type DateParts } from "../../lib/calendar";
+import { MONTHS_NAMES } from "../../constants/time";
+import { fromParts, toParts, type DateParts } from "../../utils/calendar";
 import { IconBtn } from "../ui/IconBtn";
 import { Input } from "../ui/Input";
 import { Segmented } from "../ui/Segmented";
@@ -109,7 +110,7 @@ export function DateTimePicker(props: {
       <div class={styles.stepper}>
         <IconBtn kind="chev-l" title="Previous month" onClick={prevMonth} />
         <div class={styles.monthLabel}>
-          {MONTHS[viewMonth()]} ·{" "}
+          {MONTHS_NAMES[viewMonth()]} ·{" "}
           <Show
             when={yearEditing()}
             fallback={

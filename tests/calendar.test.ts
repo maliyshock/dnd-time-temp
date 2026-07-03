@@ -1,12 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
+import { MINUTE, HOUR, DAY, MONTH, YEAR, MONTHS_NAMES } from "../src/constants/time";
 import {
-  SEC_PER_MIN,
-  SEC_PER_HOUR,
-  SEC_PER_DAY,
-  SEC_PER_MONTH,
-  SEC_PER_YEAR,
-  MONTHS,
   toParts,
   fromParts,
   formatClock,
@@ -16,27 +11,27 @@ import {
   formatDateShort,
   formatDuration,
   type DateParts,
-} from "../src/lib/calendar";
-import { mulberry32 } from "../src/lib/rng";
-import { randomWorldName } from "../src/lib/names";
+} from "../src/utils/calendar";
+import { mulberry32 } from "../src/utils/rng";
+import { randomWorldName } from "../src/utils/names";
 
 // 14 of January, Year 1245, 11:42:07
 const T_REF =
-  1245 * SEC_PER_YEAR + 0 * SEC_PER_MONTH + 13 * SEC_PER_DAY + 11 * SEC_PER_HOUR + 42 * SEC_PER_MIN + 7;
+  1245 * YEAR + 0 * MONTH + 13 * DAY + 11 * HOUR + 42 * MINUTE + 7;
 
 describe("calendar constants", () => {
   it("has the fixed fantasy calendar units", () => {
-    expect(SEC_PER_MIN).toBe(60);
-    expect(SEC_PER_HOUR).toBe(3600);
-    expect(SEC_PER_DAY).toBe(86400);
-    expect(SEC_PER_MONTH).toBe(2592000);
-    expect(SEC_PER_YEAR).toBe(31104000);
+    expect(MINUTE).toBe(60);
+    expect(HOUR).toBe(3600);
+    expect(DAY).toBe(86400);
+    expect(MONTH).toBe(2592000);
+    expect(YEAR).toBe(31104000);
   });
 
   it("has 12 earth month names, January..December", () => {
-    expect(MONTHS).toHaveLength(12);
-    expect(MONTHS[0]).toBe("January");
-    expect(MONTHS[11]).toBe("December");
+    expect(MONTHS_NAMES).toHaveLength(12);
+    expect(MONTHS_NAMES[0]).toBe("January");
+    expect(MONTHS_NAMES[11]).toBe("December");
   });
 });
 
@@ -60,14 +55,14 @@ describe("toParts", () => {
 
   it("never produces 31-day months or leap anomalies (30-day months always)", () => {
     // last second of February (month 1) of year 0
-    const lastOfFeb = 2 * SEC_PER_MONTH - 1;
+    const lastOfFeb = 2 * MONTH - 1;
     expect(toParts(lastOfFeb)).toEqual({ year: 0, month: 1, day: 30, hour: 23, minute: 59, second: 59 });
     // next second is 1 of March
     expect(toParts(lastOfFeb + 1)).toEqual({ year: 0, month: 2, day: 1, hour: 0, minute: 0, second: 0 });
   });
 
   it("rolls over December 30 23:59:59 into the next year", () => {
-    const lastOfYear3 = 4 * SEC_PER_YEAR - 1;
+    const lastOfYear3 = 4 * YEAR - 1;
     expect(toParts(lastOfYear3)).toEqual({ year: 3, month: 11, day: 30, hour: 23, minute: 59, second: 59 });
     expect(toParts(lastOfYear3 + 1)).toEqual({ year: 4, month: 0, day: 1, hour: 0, minute: 0, second: 0 });
   });
@@ -92,13 +87,13 @@ describe("fromParts / round-trip", () => {
       59,
       86399,
       86400,
-      SEC_PER_MONTH,
-      SEC_PER_YEAR - 1,
-      SEC_PER_YEAR,
+      MONTH,
+      YEAR - 1,
+      YEAR,
       // large mid-year value: 17 of June, Year 1245, 13:07:09
-      1245 * SEC_PER_YEAR + 5 * SEC_PER_MONTH + 16 * SEC_PER_DAY + 13 * SEC_PER_HOUR + 7 * SEC_PER_MIN + 9,
+      1245 * YEAR + 5 * MONTH + 16 * DAY + 13 * HOUR + 7 * MINUTE + 9,
       T_REF,
-      9999 * SEC_PER_YEAR + 11 * SEC_PER_MONTH + 29 * SEC_PER_DAY + 23 * SEC_PER_HOUR + 59 * SEC_PER_MIN + 59,
+      9999 * YEAR + 11 * MONTH + 29 * DAY + 23 * HOUR + 59 * MINUTE + 59,
     ];
     for (const x of samples) {
       expect(fromParts(toParts(x))).toBe(x);
@@ -108,7 +103,7 @@ describe("fromParts / round-trip", () => {
 
 describe("formatClock", () => {
   const at = (hour: number, minute: number, second: number) =>
-    hour * SEC_PER_HOUR + minute * SEC_PER_MIN + second;
+    hour * HOUR + minute * MINUTE + second;
 
   it("formats 24h with zero padding", () => {
     expect(formatClock(at(21, 5, 32), "24h")).toBe("21:05:32");
@@ -136,7 +131,7 @@ describe("formatClock", () => {
 
 describe("formatClockShort", () => {
   const at = (hour: number, minute: number, second: number) =>
-    hour * SEC_PER_HOUR + minute * SEC_PER_MIN + second;
+    hour * HOUR + minute * MINUTE + second;
 
   it("drops seconds in both formats", () => {
     expect(formatClockShort(at(21, 5, 32), "24h")).toBe("21:05");
@@ -161,7 +156,7 @@ describe("date formats", () => {
   it("formatDateShort is day.month.year with 2-digit day/month", () => {
     expect(formatDateShort(T_REF)).toBe("14.01.1245");
     expect(formatDateShort(0)).toBe("01.01.0");
-    const t = 7 * SEC_PER_YEAR + 11 * SEC_PER_MONTH + 2 * SEC_PER_DAY; // 3 of December, year 7
+    const t = 7 * YEAR + 11 * MONTH + 2 * DAY; // 3 of December, year 7
     expect(formatDateShort(t)).toBe("03.12.7");
   });
 });
@@ -180,16 +175,16 @@ describe("formatDuration", () => {
   });
 
   it("hours", () => {
-    expect(formatDuration(2 * SEC_PER_HOUR)).toBe("2 h");
-    expect(formatDuration(SEC_PER_HOUR + 30 * SEC_PER_MIN)).toBe("1 h 30 min");
+    expect(formatDuration(2 * HOUR)).toBe("2 h");
+    expect(formatDuration(HOUR + 30 * MINUTE)).toBe("1 h 30 min");
     // largest unit + one remainder unit only: extra seconds are dropped
-    expect(formatDuration(SEC_PER_HOUR + 30 * SEC_PER_MIN + 20)).toBe("1 h 30 min");
+    expect(formatDuration(HOUR + 30 * MINUTE + 20)).toBe("1 h 30 min");
   });
 
   it("days", () => {
-    expect(formatDuration(3 * SEC_PER_DAY)).toBe("3 d");
-    expect(formatDuration(SEC_PER_DAY + 4 * SEC_PER_HOUR)).toBe("1 d 4 h");
-    expect(formatDuration(SEC_PER_DAY + 4 * SEC_PER_HOUR + 5 * SEC_PER_MIN)).toBe("1 d 4 h");
+    expect(formatDuration(3 * DAY)).toBe("3 d");
+    expect(formatDuration(DAY + 4 * HOUR)).toBe("1 d 4 h");
+    expect(formatDuration(DAY + 4 * HOUR + 5 * MINUTE)).toBe("1 d 4 h");
   });
 });
 

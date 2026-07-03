@@ -1,29 +1,5 @@
-// Fixed fantasy calendar: 60 s/min, 60 min/h, 24 h/day,
-// 30 days/month (always), 12 months/year, no leap years.
-// Absolute time = game seconds (>= 0) from epoch "Year 0, 1 of January, 00:00:00".
-
 import type { TimeFormat } from "../state/types";
-
-export const SEC_PER_MIN = 60;
-export const SEC_PER_HOUR = 3600;
-export const SEC_PER_DAY = 86400;
-export const SEC_PER_MONTH = 2592000; // 30 days
-export const SEC_PER_YEAR = 31104000; // 12 months
-
-export const MONTHS: string[] = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
+import { MINUTE, HOUR, DAY, MONTH, YEAR, MONTHS_NAMES } from "../constants/time";
 
 export type DateParts = {
   year: number;
@@ -38,26 +14,26 @@ export type DateParts = {
 
 export function toParts(totalSec: number): DateParts {
   const wholeSec = Math.max(0, Math.floor(totalSec));
-  const year = Math.floor(wholeSec / SEC_PER_YEAR);
-  let remaining = wholeSec - year * SEC_PER_YEAR;
-  const month = Math.floor(remaining / SEC_PER_MONTH);
-  remaining -= month * SEC_PER_MONTH;
-  const day = Math.floor(remaining / SEC_PER_DAY) + 1;
-  remaining -= (day - 1) * SEC_PER_DAY;
-  const hour = Math.floor(remaining / SEC_PER_HOUR);
-  remaining -= hour * SEC_PER_HOUR;
-  const minute = Math.floor(remaining / SEC_PER_MIN);
-  const second = remaining - minute * SEC_PER_MIN;
+  const year = Math.floor(wholeSec / YEAR);
+  let remaining = wholeSec - year * YEAR;
+  const month = Math.floor(remaining / MONTH);
+  remaining -= month * MONTH;
+  const day = Math.floor(remaining / DAY) + 1;
+  remaining -= (day - 1) * DAY;
+  const hour = Math.floor(remaining / HOUR);
+  remaining -= hour * HOUR;
+  const minute = Math.floor(remaining / MINUTE);
+  const second = remaining - minute * MINUTE;
   return { year, month, day, hour, minute, second };
 }
 
 export function fromParts(parts: DateParts): number {
   return (
-    parts.year * SEC_PER_YEAR +
-    parts.month * SEC_PER_MONTH +
-    (parts.day - 1) * SEC_PER_DAY +
-    parts.hour * SEC_PER_HOUR +
-    parts.minute * SEC_PER_MIN +
+    parts.year * YEAR +
+    parts.month * MONTH +
+    (parts.day - 1) * DAY +
+    parts.hour * HOUR +
+    parts.minute * MINUTE +
     parts.second
   );
 }
@@ -90,13 +66,13 @@ export function formatClockShort(totalSec: number, fmt: TimeFormat): string {
 /** "14 of January, Year 1245" */
 export function formatDateLong(totalSec: number): string {
   const parts = toParts(totalSec);
-  return `${parts.day} of ${MONTHS[parts.month]}, Year ${parts.year}`;
+  return `${parts.day} of ${MONTHS_NAMES[parts.month]}, Year ${parts.year}`;
 }
 
 /** "14 of January, 1245" */
 export function formatDateMedium(totalSec: number): string {
   const parts = toParts(totalSec);
-  return `${parts.day} of ${MONTHS[parts.month]}, ${parts.year}`;
+  return `${parts.day} of ${MONTHS_NAMES[parts.month]}, ${parts.year}`;
 }
 
 /** "14.01.1245" — day.month.year; day/month zero-padded, year as-is. */
@@ -111,18 +87,18 @@ export function formatDateShort(totalSec: number): string {
  */
 export function formatDuration(durSec: number): string {
   const wholeSec = Math.max(0, Math.floor(durSec));
-  if (wholeSec < SEC_PER_MIN) return `${wholeSec} s`;
-  if (wholeSec < SEC_PER_HOUR) {
-    const minutes = Math.floor(wholeSec / SEC_PER_MIN);
-    const seconds = wholeSec % SEC_PER_MIN;
+  if (wholeSec < MINUTE) return `${wholeSec} s`;
+  if (wholeSec < HOUR) {
+    const minutes = Math.floor(wholeSec / MINUTE);
+    const seconds = wholeSec % MINUTE;
     return seconds ? `${minutes} min ${seconds} s` : `${minutes} min`;
   }
-  if (wholeSec < SEC_PER_DAY) {
-    const hours = Math.floor(wholeSec / SEC_PER_HOUR);
-    const minutes = Math.floor((wholeSec % SEC_PER_HOUR) / SEC_PER_MIN);
+  if (wholeSec < DAY) {
+    const hours = Math.floor(wholeSec / HOUR);
+    const minutes = Math.floor((wholeSec % HOUR) / MINUTE);
     return minutes ? `${hours} h ${minutes} min` : `${hours} h`;
   }
-  const days = Math.floor(wholeSec / SEC_PER_DAY);
-  const hours = Math.floor((wholeSec % SEC_PER_DAY) / SEC_PER_HOUR);
+  const days = Math.floor(wholeSec / DAY);
+  const hours = Math.floor((wholeSec % DAY) / HOUR);
   return hours ? `${days} d ${hours} h` : `${days} d`;
 }

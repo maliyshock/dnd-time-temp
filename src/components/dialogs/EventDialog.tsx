@@ -7,13 +7,11 @@
 import { createSignal, Show, type JSX } from "solid-js";
 import type { EventColor, TimeElement, TimeFormat, Track } from "../../state/types";
 import { FP } from "../../styles/tokens";
+import { DAY, HOUR, MINUTE } from "../../constants/time";
 import {
-  SEC_PER_DAY,
-  SEC_PER_HOUR,
-  SEC_PER_MIN,
   formatClockShort,
   formatDateMedium,
-} from "../../lib/calendar";
+} from "../../utils/calendar";
 import { Modal } from "../ui/Modal";
 import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
@@ -29,9 +27,9 @@ type DurUnit = "seconds" | "minutes" | "hours" | "days";
 
 const UNIT_MULT: Record<DurUnit, number> = {
   seconds: 1,
-  minutes: SEC_PER_MIN,
-  hours: SEC_PER_HOUR,
-  days: SEC_PER_DAY,
+  minutes: MINUTE,
+  hours: HOUR,
+  days: DAY,
 };
 
 const UNIT_OPTIONS = (["seconds", "minutes", "hours", "days"] as DurUnit[]).map((unit) => ({
@@ -41,9 +39,9 @@ const UNIT_OPTIONS = (["seconds", "minutes", "hours", "days"] as DurUnit[]).map(
 
 /** Largest unit that divides durSec evenly. */
 function largestUnit(durSec: number): DurUnit {
-  if (durSec % SEC_PER_DAY === 0) return "days";
-  if (durSec % SEC_PER_HOUR === 0) return "hours";
-  if (durSec % SEC_PER_MIN === 0) return "minutes";
+  if (durSec % DAY === 0) return "days";
+  if (durSec % HOUR === 0) return "hours";
+  if (durSec % MINUTE === 0) return "minutes";
   return "seconds";
 }
 

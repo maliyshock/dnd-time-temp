@@ -1,6 +1,6 @@
 import { onMount, Show, createSignal, type JSX } from "solid-js";
 import type { TimeElement, TimeFormat } from "../../state/types";
-import { formatClockShort, formatDuration } from "../../lib/calendar";
+import { formatClockShort, formatDuration } from "../../utils/calendar";
 import styles from "./Tooltip.module.scss";
 
 const EDGE_PAD = 8;

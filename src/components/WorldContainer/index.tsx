@@ -1,5 +1,5 @@
 import { createMemo, type JSX } from "solid-js";
-import { skyAt } from "../../lib/skymath";
+import { skyAt } from "../../utils/skymath";
 import { Planet } from "./Planet";
 import { SunLayer } from "./SunLayer";
 import { Clouds } from "./Clouds";

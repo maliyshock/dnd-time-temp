@@ -5,7 +5,7 @@
 import { createSignal, type JSX } from "solid-js";
 import type { TimeFormat } from "../../state/types";
 import { FP } from "../../styles/tokens";
-import { formatClockShort, formatDateLong } from "../../lib/calendar";
+import { formatClockShort, formatDateLong } from "../../utils/calendar";
 import { Modal } from "../ui/Modal";
 import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";

@@ -1,6 +1,6 @@
 import { createEffect, createMemo, createSignal, For, untrack, type JSX } from "solid-js";
-import { createStar, getStarsAmount, starGlow, type Star } from "../../lib/stars";
-import { mulberry32 } from "../../lib/rng";
+import { createStar, getStarsAmount, starGlow, type Star } from "../../utils/stars";
+import { mulberry32 } from "../../utils/rng";
 import styles from "./StarField.module.scss";
 
 function StarSprite(props: { star: Star }): JSX.Element {

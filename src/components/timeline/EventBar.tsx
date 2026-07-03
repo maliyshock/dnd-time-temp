@@ -13,7 +13,7 @@
 
 import { createEffect, createMemo, createSignal, onCleanup, Show, type JSX } from "solid-js";
 import type { TimeElement, TimeFormat, Track } from "../../state/types";
-import { SEC_PER_HOUR, SEC_PER_MIN } from "../../lib/calendar";
+import { HOUR, MINUTE } from "../../constants/time";
 import { BAR_H, BAR_TOP, ROW_H } from "./geometry";
 import { Tooltip } from "./Tooltip";
 import styles from "./EventBar.module.scss";
@@ -56,7 +56,7 @@ export type EventBarProps = {
   onChange: (event: TimeElement) => void;
 };
 
-const snapMin = (sec: number): number => Math.round(sec / SEC_PER_MIN) * SEC_PER_MIN;
+const snapMin = (sec: number): number => Math.round(sec / MINUTE) * MINUTE;
 
 export function EventBar(props: EventBarProps): JSX.Element {
   let barEl: HTMLDivElement | undefined;
@@ -72,7 +72,7 @@ export function EventBar(props: EventBarProps): JSX.Element {
   const startSec = () => previewStart() ?? props.event.startSec;
   const durSec = () => previewDur() ?? props.event.durSec;
   const leftPx = () => props.xOf(startSec());
-  const widthPx = () => Math.max((durSec() / SEC_PER_HOUR) * props.pxPerHour(), MIN_BAR_W);
+  const widthPx = () => Math.max((durSec() / HOUR) * props.pxPerHour(), MIN_BAR_W);
   const top = () => props.trackIndex() * ROW_H + BAR_TOP;
   const past = createMemo(() => startSec() + durSec() < props.nowSec());
   const showTitle = () => widthPx() > 64;
@@ -159,7 +159,7 @@ export function EventBar(props: EventBarProps): JSX.Element {
       hideTip();
       document.body.style.cursor = dragState.mode === "move" ? "grabbing" : "ew-resize";
     }
-    const deltaSec = (deltaX / props.pxPerHour()) * SEC_PER_HOUR;
+    const deltaSec = (deltaX / props.pxPerHour()) * HOUR;
     if (dragState.mode === "move") {
       setPreviewStart(Math.max(0, snapMin(dragState.origStart + deltaSec)));
       const count = props.tracks().length;

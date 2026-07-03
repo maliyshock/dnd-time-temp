@@ -1,21 +1,21 @@
 import { describe, expect, test } from "vitest";
-import { getTimeByUnit } from "../src/lib/getTimeByUnit";
-import { SEC_PER_DAY, SEC_PER_HOUR, SEC_PER_MIN, SEC_PER_MONTH, SEC_PER_YEAR } from "../src/lib/calendar";
+import { getTimeByUnit } from "../src/utils/getTimeByUnit";
+import { DAY, HOUR, MINUTE, MONTH, YEAR } from "../src/constants/time";
 
-const WEEK = SEC_PER_DAY * 7;
+const WEEK = DAY * 7;
 
 describe("getTimeByUnit — day-of-month (0-based)", () => {
   test.each`
     seconds                                  | unit             | per             | expected
-    ${0}                                     | ${SEC_PER_DAY}   | ${SEC_PER_MONTH} | ${0}
-    ${SEC_PER_MONTH}                         | ${SEC_PER_DAY}   | ${0}             | ${30}
-    ${SEC_PER_MONTH}                         | ${WEEK}          | ${0}             | ${4}
-    ${SEC_PER_DAY - 1}                       | ${SEC_PER_DAY}   | ${SEC_PER_MONTH} | ${0}
-    ${SEC_PER_DAY}                           | ${SEC_PER_DAY}   | ${SEC_PER_MONTH} | ${1}
-    ${SEC_PER_DAY * 2 + 123}                 | ${SEC_PER_DAY}   | ${SEC_PER_MONTH} | ${2}
-    ${SEC_PER_MONTH - 1}                     | ${SEC_PER_DAY}   | ${SEC_PER_MONTH} | ${29}
-    ${SEC_PER_MONTH}                         | ${SEC_PER_DAY}   | ${SEC_PER_MONTH} | ${0}
-    ${SEC_PER_MONTH + SEC_PER_DAY * 3 + 123} | ${SEC_PER_DAY}   | ${SEC_PER_MONTH} | ${3}
+    ${0}                                     | ${DAY}   | ${MONTH} | ${0}
+    ${MONTH}                         | ${DAY}   | ${0}             | ${30}
+    ${MONTH}                         | ${WEEK}          | ${0}             | ${4}
+    ${DAY - 1}                       | ${DAY}   | ${MONTH} | ${0}
+    ${DAY}                           | ${DAY}   | ${MONTH} | ${1}
+    ${DAY * 2 + 123}                 | ${DAY}   | ${MONTH} | ${2}
+    ${MONTH - 1}                     | ${DAY}   | ${MONTH} | ${29}
+    ${MONTH}                         | ${DAY}   | ${MONTH} | ${0}
+    ${MONTH + DAY * 3 + 123} | ${DAY}   | ${MONTH} | ${3}
   `("seconds=$seconds unit=$unit per=$per -> $expected", ({ seconds, unit, per, expected }) => {
     expect(getTimeByUnit({ seconds, unit, per })).toBe(expected);
   });
@@ -23,7 +23,7 @@ describe("getTimeByUnit — day-of-month (0-based)", () => {
 
 describe("getTimeByUnit — absolute day", () => {
   test("year + months count from epoch", () => {
-    expect(getTimeByUnit({ seconds: SEC_PER_YEAR * 12 + 3 * SEC_PER_MONTH, unit: SEC_PER_DAY, per: 0 })).toBe(4410);
+    expect(getTimeByUnit({ seconds: YEAR * 12 + 3 * MONTH, unit: DAY, per: 0 })).toBe(4410);
   });
 });
 
@@ -37,7 +37,7 @@ describe("getTimeByUnit — minute-of-hour (0-based)", () => {
     ${3600} | ${0}
     ${3661} | ${1}
   `("seconds=$seconds -> $expected", ({ seconds, expected }) => {
-    expect(getTimeByUnit({ seconds, unit: SEC_PER_MIN, per: SEC_PER_HOUR })).toBe(expected);
+    expect(getTimeByUnit({ seconds, unit: MINUTE, per: HOUR })).toBe(expected);
   });
 });
 
@@ -51,7 +51,7 @@ describe("getTimeByUnit — default per = day", () => {
     ${86400} | ${0}
     ${90061} | ${1}
   `("seconds=$seconds -> $expected", ({ seconds, expected }) => {
-    expect(getTimeByUnit({ seconds, unit: SEC_PER_HOUR })).toBe(expected);
+    expect(getTimeByUnit({ seconds, unit: HOUR })).toBe(expected);
   });
 });
 

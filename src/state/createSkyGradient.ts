@@ -1,5 +1,5 @@
 import { createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js";
-import { skyAt } from "../lib/skymath";
+import { skyAt } from "../utils/skymath";
 
 type SkyColors = {
   top: number[];

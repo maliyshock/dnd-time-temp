@@ -6,8 +6,8 @@
 import { createSignal, For, onCleanup, Show, type JSX } from "solid-js";
 import type { TimeFormat, World } from "../../state/types";
 import { FP } from "../../styles/tokens";
-import { formatClockShort, formatDateLong } from "../../lib/calendar";
-import { randomWorldName } from "../../lib/names";
+import { formatClockShort, formatDateLong } from "../../utils/calendar";
+import { randomWorldName } from "../../utils/names";
 import { Modal } from "../ui/Modal";
 import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";

@@ -7,7 +7,8 @@ import {
   type StorageLike,
   type Snapshot,
 } from "../src/state/persistence";
-import { fromParts, SEC_PER_HOUR } from "../src/lib/calendar";
+import { fromParts } from "../src/utils/calendar";
+import { HOUR } from "../src/constants/time";
 import { DEFAULT_SETTINGS, type PersistShapeV1, type World } from "../src/state/types";
 
 function memStorage(initial: Record<string, string> = {}): StorageLike & { data: Map<string, string> } {
@@ -65,7 +66,7 @@ describe("seedDemo", () => {
       const e = byTitle.get(title);
       expect(e, title).toBeDefined();
       expect(e!.trackId).toBe(w.tracks[trackIdx].id);
-      expect(e!.startSec).toBe(DAY_BASE + startHours * SEC_PER_HOUR);
+      expect(e!.startSec).toBe(DAY_BASE + startHours * HOUR);
       expect(e!.durSec).toBe(durSec);
       expect(e!.color).toBe(color);
     };

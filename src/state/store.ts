@@ -15,7 +15,7 @@ import {
   type Snapshot,
   type StorageLike,
 } from "./persistence";
-import { fromParts } from "../lib/calendar";
+import { fromParts } from "../utils/calendar";
 
 export { secOf } from "./timeEngine";
 

@@ -4,9 +4,11 @@ import { createTicker } from "./state/ticker";
 import { createSkyGradient } from "./state/createSkyGradient";
 import { createGlobalKeys } from "./state/createGlobalKeys";
 import { uid } from "./state/persistence";
-import { DAY_START, starAlphaAt } from "./lib/skymath";
-import { formatClock, formatDateLong, SEC_PER_DAY } from "./lib/calendar";
-import { getTimeByUnit } from "./lib/getTimeByUnit";
+import { DAY_START } from "./constants/sky";
+import { DAY } from "./constants/time";
+import { starAlphaAt } from "./utils/skymath";
+import { formatClock, formatDateLong } from "./utils/calendar";
+import { getTimeByUnit } from "./utils/getTimeByUnit";
 import { applyConsent } from "./analytics";
 import { Header } from "./components/Header";
 import { ClockBlock } from "./components/ClockBlock";
@@ -38,7 +40,7 @@ export default function App() {
   // In-game day index with a 06:00 (DAY_START) boundary: it ticks over during
   // daytime when stars are hidden, serving as the field regeneration key.
   const starsDay = createMemo(() =>
-    getTimeByUnit({ seconds: Math.max(nowSec() - DAY_START, 0), unit: SEC_PER_DAY, per: 0 }),
+    getTimeByUnit({ seconds: Math.max(nowSec() - DAY_START, 0), unit: DAY, per: 0 }),
   );
 
   // At most one Modal is ever open: a single discriminated signal makes the
