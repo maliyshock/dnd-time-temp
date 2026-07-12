@@ -1,6 +1,3 @@
-// localStorage schema v1 + first-run demo seed.
-// Storage is injected (StorageLike) so all of this is unit-testable.
-
 import {
   DEFAULT_SETTINGS,
   type Consent,
@@ -56,8 +53,6 @@ export function defaultTracks(): Track[] {
   return DEFAULT_TRACK_DEFS.map((trackDef) => ({ id: uid(), name: trackDef.name, icon: trackDef.icon }));
 }
 
-// Demo events from design/project/final-scenes.jsx:11-19 (hours from day
-// start; durations converted to seconds, 0.05 h → 180 s).
 const DEMO_EVENTS: ReadonlyArray<{
   track: number;
   startH: number;
@@ -180,18 +175,14 @@ function sanitizeSettings(value: unknown): Settings {
 
 /* ------------------------------- load/save ------------------------------- */
 
-/**
- * Re-hydrate a persisted world. Pause is never restored — time always runs on
- * load. A world saved running catches up the elapsed real time; a world
- * saved paused resumes from its exact saved moment (no jump over the closed gap).
- */
 function restoreWorld(persisted: PersistedWorld, nowMs: number): World {
   const sec = persisted.running ? persisted.sec + (nowMs - persisted.savedAtMs) / 1000 : persisted.sec;
   return {
     id: persisted.id,
     name: persisted.name,
     sec: Math.max(0, sec),
-    running: true,
+    running: true, // pause is never restored — time always runs on load
+
     anchorMs: nowMs,
     tracks: persisted.tracks,
     events: persisted.events,
