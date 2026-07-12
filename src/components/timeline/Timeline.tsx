@@ -117,7 +117,8 @@ export type TimelineProps = {
 function tickClass(index: number): string {
   if (index === Math.floor(RULER_SPLIT / 2)) return `${styles.rulerTick} ${styles.rulerTickMed}`;
   if (index % 3 === 0) return styles.rulerTick;
-  return `${styles.rulerTick} ${styles.rulerTickFaint}`;
+  
+return `${styles.rulerTick} ${styles.rulerTickFaint}`;
 }
 
 export function Timeline(props: TimelineProps): JSX.Element {
@@ -156,6 +157,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
       centerRaf = 0;
     }
   };
+
   const centerOnNow = (): void => {
     cancelCenter();
     const from = viewStartSec();
@@ -164,20 +166,25 @@ export function Timeline(props: TimelineProps): JSX.Element {
       const progress = Math.min(1, (now - startMs) / CENTER_MS);
       const ease = 1 - Math.pow(1 - progress, 3);
       const target = Math.max(0, props.nowSec() - (chartW() / 2 / pxPerHour()) * HOUR);
+
       setViewStartSec(Math.max(0, from + (target - from) * ease));
       centerRaf = progress < 1 ? requestAnimationFrame(step) : 0;
     };
+
     centerRaf = requestAnimationFrame(step);
   };
+
   onCleanup(cancelCenter);
 
   // Discrete time jumps (date picker apply, big steps, background catch-up)
   // that land the cursor outside the visible window re-center the view —
   // otherwise "selecting a day in the calendar" appears to do nothing.
   let prevNow = props.nowSec();
+
   createEffect(() => {
     const now = props.nowSec();
     const jump = Math.abs(now - prevNow);
+
     prevNow = now;
     if (jump < 60) return; // continuous ticking, not a jump
     if (now >= viewStartSec() && now <= viewEndSec()) return;
@@ -188,12 +195,14 @@ export function Timeline(props: TimelineProps): JSX.Element {
 
   onMount(() => {
     const panel = panelEl;
+
     if (panel === undefined) return;
     setPanelW(panel.offsetWidth);
     // Center "now" once the real width is known (fixed hour width → the seed
     // view start would otherwise leave "now" off-screen).
     setViewStartSec(Math.max(0, props.nowSec() - (chartW() / 2 / pxPerHour()) * HOUR));
     const resizeObserver = new ResizeObserver(() => setPanelW(panel.offsetWidth));
+
     resizeObserver.observe(panel);
     onCleanup(() => resizeObserver.disconnect());
 
@@ -201,8 +210,10 @@ export function Timeline(props: TimelineProps): JSX.Element {
       event.preventDefault();
       cancelCenter();
       const deltaSec = ((event.deltaX + event.deltaY) / pxPerHour()) * HOUR;
+
       setViewStartSec((start) => Math.max(0, start + deltaSec));
     };
+
     panel.addEventListener("wheel", onWheel, { passive: false });
     onCleanup(() => panel.removeEventListener("wheel", onWheel));
   });
@@ -213,11 +224,14 @@ export function Timeline(props: TimelineProps): JSX.Element {
     if (!props.addMode()) {
       setGhostSec(null);
       setHoverRow(null);
-      return;
+      
+return;
     }
+
     const onKey = (event: KeyboardEvent): void => {
       if (event.key === "Escape") props.onSetAddMode(false);
     };
+
     window.addEventListener("keydown", onKey);
     onCleanup(() => window.removeEventListener("keydown", onKey));
   });
@@ -226,9 +240,11 @@ export function Timeline(props: TimelineProps): JSX.Element {
     if (!props.addMode() || scrollEl === undefined) return;
     const rect = scrollEl.getBoundingClientRect();
     const sec = secOfX(event.clientX - rect.left);
+
     setGhostSec(Math.max(0, Math.round(sec / 300) * 300)); // snap to 5 min
     const offsetY = event.clientY - rect.top - (RULER_H + RAIL_H);
     const row = Math.floor(offsetY / ROW_H);
+
     setHoverRow(offsetY >= 0 && row >= 0 && row < props.tracks().length ? row : null);
   };
 
@@ -243,8 +259,10 @@ export function Timeline(props: TimelineProps): JSX.Element {
     if (!props.addMode()) return;
     const row = hoverRow();
     const sec = ghostSec();
+
     if (row === null || sec === null) return;
     const track = props.tracks()[row];
+
     if (track !== undefined) props.onAddAt(track.id, sec);
   };
 
@@ -256,8 +274,10 @@ export function Timeline(props: TimelineProps): JSX.Element {
     const boundaries: number[] = [];
     const first = Math.floor(viewStartSec() / DAY) + 1;
     const last = Math.floor(viewEndSec() / DAY);
+
     for (let day = first; day <= last; day++) boundaries.push(day * DAY);
-    return boundaries;
+    
+return boundaries;
   });
   /** Pinned label sits at 0, pushed left by the approaching next boundary. */
   const pinnedLeft = () => Math.min(0, xOf(currentDayStart() + DAY) - STICKY_PUSH);
@@ -266,10 +286,13 @@ export function Timeline(props: TimelineProps): JSX.Element {
     const hours: { x: number; value: number }[] = [];
     const first = Math.max(0, Math.floor(viewStartSec() / HOUR));
     const last = Math.ceil(viewEndSec() / HOUR);
+
     for (let hour = first; hour <= last; hour++) {
       hours.push({ x: xOf(hour * HOUR) - RULER_SHIFT, value: hour % 24 });
     }
-    return hours;
+
+    
+return hours;
   });
 
   const cursorX = () => xOf(props.nowSec());
@@ -277,8 +300,10 @@ export function Timeline(props: TimelineProps): JSX.Element {
 
   const trackIndexOf = createMemo<Map<string, number>>(() => {
     const indexByTrackId = new Map<string, number>();
+
     props.tracks().forEach((track, index) => indexByTrackId.set(track.id, index));
-    return indexByTrackId;
+    
+return indexByTrackId;
   });
 
   /** Highlighted row: add-mode hover or an in-flight drag transfer target. */
@@ -307,7 +332,9 @@ export function Timeline(props: TimelineProps): JSX.Element {
               >
                 {(() => {
                   const Glyph = item.icon;
-                  return <Glyph color="currentColor" size="s16" />;
+
+                  
+return <Glyph color="currentColor" size="s16" />;
                 })()}
               </button>
             )}
@@ -429,9 +456,13 @@ export function Timeline(props: TimelineProps): JSX.Element {
                 const visible = createMemo(() => {
                   const leftPx = xOf(event.startSec);
                   const widthPx = Math.max((event.durSec / HOUR) * pxPerHour(), MIN_BAR_W);
-                  return leftPx < chartW() + CULL_PAD && leftPx + widthPx > -CULL_PAD;
+
+                  
+return leftPx < chartW() + CULL_PAD && leftPx + widthPx > -CULL_PAD;
                 });
-                return (
+
+                
+return (
                   <Show when={visible()}>
                     <EventBar
                       event={event}
@@ -570,7 +601,9 @@ export function Timeline(props: TimelineProps): JSX.Element {
                           <div class={styles.trackIcon}>
                             {(() => {
                               const Glyph = TRACK_ICONS[track.icon!];
-                              return <Glyph color="var(--tl-text)" size="s20" />;
+
+                              
+return <Glyph color="var(--tl-text)" size="s20" />;
                             })()}
                           </div>
                         </Show>

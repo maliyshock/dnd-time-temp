@@ -13,12 +13,14 @@ describe("defaultTracks", () => {
 
   it("gives each track a distinct id", () => {
     const tracks = defaultTracks();
+
     expect(new Set(tracks.map((track) => track.id)).size).toBe(tracks.length);
   });
 
   it("generates fresh ids on every call", () => {
     const first = defaultTracks();
     const second = defaultTracks();
+
     for (let index = 0; index < first.length; index += 1) {
       expect(first[index].id).not.toBe(second[index].id);
     }

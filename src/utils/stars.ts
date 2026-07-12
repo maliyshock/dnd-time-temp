@@ -11,21 +11,29 @@ import {
 
 function randomBetween(random: () => number, min: number, max: number, round = true): number {
   const value = random() * (max - min) + min;
-  return round ? Math.round(value) : value;
+
+  
+return round ? Math.round(value) : value;
 }
 
 function buildProbabilityPool(items: StarDictionaryItem[], scale = 100): StarVariation[] {
   const totalChance = items.reduce((sum, item) => sum + item.chance, 0);
-  return items.flatMap(({ name, chance }) => {
+
+  
+return items.flatMap(({ name, chance }) => {
     const count = Math.round((chance / totalChance) * scale);
-    return Array<StarVariation>(count).fill(name);
+
+    
+return Array<StarVariation>(count).fill(name);
   });
 }
 
 export function getStarsAmount(width: number, height: number): number {
   const diagonal = Math.hypot(width, height);
   const raw = Math.round(diagonal / (width < 480 ? 8 : 10));
-  return Math.max(MIN_STARS, Math.min(MAX_STARS, raw));
+
+  
+return Math.max(MIN_STARS, Math.min(MAX_STARS, raw));
 }
 
 export type Star = {
@@ -49,7 +57,9 @@ export function createStar(id: number, random: () => number): Star {
   const color = STARS_DICTIONARY.find((item) => item.name === variation)?.color ?? "#fff";
   const size = randomBetween(random, STAR_MIN_SIZE, STAR_MAX_SIZE);
   const isSpike = size > SIZE_THRESHOLD;
-  return {
+
+  
+return {
     id,
     variation,
     color,
@@ -72,5 +82,7 @@ export function starGlow(color: string): string {
   const red = parseInt(hex.slice(1, 3), 16);
   const green = parseInt(hex.slice(3, 5), 16);
   const blue = parseInt(hex.slice(5, 7), 16);
-  return `radial-gradient(circle at center, rgba(${red}, ${green}, ${blue}, 0.15) 0, rgba(${red}, ${green}, ${blue}, 0) 75%)`;
+
+  
+return `radial-gradient(circle at center, rgba(${red}, ${green}, ${blue}, 0.15) 0, rgba(${red}, ${green}, ${blue}, 0) 75%)`;
 }

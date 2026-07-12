@@ -13,6 +13,7 @@ export function createSkyGradient(minuteHour: () => number): () => string {
   const skyTarget = createMemo<SkyColors>(() => {
     const sky = skyAt(minuteHour());
     const rgb = (color: string) => color.match(/\d+/g)!.map(Number);
+
     // Quantise the angle too: at rest the gradient string must be stable, not
     // jitter on sub-degree deltas.
     return { top: rgb(sky.top), bot: rgb(sky.bot), ang: Math.round(sky.ang) };
@@ -31,6 +32,7 @@ export function createSkyGradient(minuteHour: () => number): () => string {
     const ease = 1 - Math.pow(1 - progress, 3);
     const lerp = (fromChannels: number[], toChannels: number[]) =>
       fromChannels.map((channel, index) => channel + (toChannels[index] - channel) * ease);
+
     setDisplaySky({
       top: lerp(from.top, to.top),
       bot: lerp(from.bot, to.bot),
@@ -38,18 +40,25 @@ export function createSkyGradient(minuteHour: () => number): () => string {
     });
     rafHandle = progress < 1 ? requestAnimationFrame(frame) : null;
   };
+
   let first = true;
+
   createEffect(() => {
     const target = skyTarget();
+
     if (first) {
       first = false;
       setDisplaySky(target);
-      return;
+      
+return;
     }
+
     if (reducedMotion) {
       setDisplaySky(target);
-      return;
+      
+return;
     }
+
     from = untrack(displaySky);
     to = target;
     startMs = performance.now();
@@ -63,6 +72,8 @@ export function createSkyGradient(minuteHour: () => number): () => string {
     const sky = displaySky();
     const rgb = (channels: number[]) =>
       `rgb(${Math.round(channels[0])}, ${Math.round(channels[1])}, ${Math.round(channels[2])})`;
-    return `linear-gradient(${sky.ang}deg, ${rgb(sky.top)} 0%, ${rgb(sky.bot)} 100%)`;
+
+    
+return `linear-gradient(${sky.ang}deg, ${rgb(sky.top)} 0%, ${rgb(sky.bot)} 100%)`;
   });
 }

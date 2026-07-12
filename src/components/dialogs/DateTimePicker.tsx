@@ -3,7 +3,7 @@
 // inline-editable year (min 0), 6×5 day grid (30 days/month),
 // legend, hour/minute inputs and AM/PM segmented (12h mode only).
 
-import { createMemo, createSignal, Show, type JSX } from "solid-js";
+import { createMemo, createSignal, Show, type JSX, For } from "solid-js";
 import type { TimeFormat } from "../../state/types";
 import { FP } from "../../styles/tokens";
 import { MONTHS_NAMES } from "../../constants/time";
@@ -44,8 +44,10 @@ export function DateTimePicker(props: {
     setYearDraft(String(viewYear()));
     setYearEditing(true);
   };
+
   const commitYear = () => {
     const year = parseInt(yearDraft(), 10);
+
     // Reject negatives and garbage — the year can't go below 0.
     if (Number.isFinite(year) && year >= 0) setViewYear(year);
     setYearEditing(false);
@@ -61,6 +63,7 @@ export function DateTimePicker(props: {
       setViewMonth((month) => month - 1);
     }
   };
+
   const nextMonth = () => {
     if (viewMonth() === 11) {
       setViewMonth(0);
@@ -78,30 +81,40 @@ export function DateTimePicker(props: {
     selected().day === day && selected().month === viewMonth() && selected().year === viewYear();
   const isToday = (day: number) => {
     const today = todayParts();
-    return today !== null && today.day === day && today.month === viewMonth() && today.year === viewYear();
+
+    
+return today !== null && today.day === day && today.month === viewMonth() && today.year === viewYear();
   };
 
   // ---- time fields ----
   const hourDisplay = () => {
-    const hour = selected().hour;
+    const {hour} = selected();
+
     if (props.timeFormat === "24h") return pad2(hour);
-    return pad2(hour % 12 === 0 ? 12 : hour % 12);
+    
+return pad2(hour % 12 === 0 ? 12 : hour % 12);
   };
+
   const onHourInput = (raw: string) => {
     const value = parseInt(raw, 10);
+
     if (!Number.isFinite(value)) return;
     if (props.timeFormat === "24h") {
       commit({ hour: clampInt(value, 0, 23) });
     } else {
       const isPM = selected().hour >= 12;
+
       commit({ hour: (clampInt(value, 1, 12) % 12) + (isPM ? 12 : 0) });
     }
   };
+
   const onMinuteInput = (raw: string) => {
     const value = parseInt(raw, 10);
+
     if (!Number.isFinite(value)) return;
     commit({ minute: clampInt(value, 0, 59) });
   };
+
   const ampm = () => (selected().hour < 12 ? "AM" : "PM");
   const onAmPm = (value: string) => {
     commit({ hour: (selected().hour % 12) + (value === "PM" ? 12 : 0) });
@@ -150,7 +163,7 @@ export function DateTimePicker(props: {
 
       {/* day grid: 6 columns × 5 rows of 30 */}
       <div class={styles.dayGrid}>
-        {DAYS.map((day) => (
+        <For each={DAYS}>{(day) => (
           <button
             type="button"
             onClick={() => commit({ year: viewYear(), month: viewMonth(), day })}
@@ -159,7 +172,7 @@ export function DateTimePicker(props: {
           >
             {day}
           </button>
-        ))}
+        )}</For>
       </div>
 
       {/* legend */}

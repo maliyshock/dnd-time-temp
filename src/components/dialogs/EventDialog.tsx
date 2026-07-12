@@ -42,7 +42,8 @@ function largestUnit(durSec: number): DurUnit {
   if (durSec % DAY === 0) return "days";
   if (durSec % HOUR === 0) return "hours";
   if (durSec % MINUTE === 0) return "minutes";
-  return "seconds";
+  
+return "seconds";
 }
 
 /** A button styled exactly like an input field (final-ui FInput with suffix). */
@@ -83,15 +84,19 @@ export function EventDialog(props: {
   const handleSave = () => {
     let ok = true;
     const trimmedTitle = title().trim();
+
     if (!trimmedTitle) {
       setTitleError("Title can't be empty");
       ok = false;
     }
+
     const dur = Number(durValue()) * UNIT_MULT[durUnit()];
+
     if (!Number.isFinite(dur) || !Number.isInteger(dur) || dur < 1) {
       setDurError("Must be at least 1 second");
       ok = false;
     }
+
     if (!ok) return;
     props.onSave({
       ...props.initial,

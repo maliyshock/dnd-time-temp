@@ -15,9 +15,12 @@ type Handler = (event: unknown) => void;
 
 function eventBus() {
   const handlers = new Map<string, Set<Handler>>();
-  return {
+
+  
+return {
     addEventListener(type: string, handler: Handler) {
       const forType = handlers.get(type) ?? new Set<Handler>();
+
       forType.add(handler);
       handlers.set(type, forType);
     },
@@ -52,11 +55,13 @@ let documentBus: ReturnType<typeof eventBus> & { hidden: boolean };
 
 function mount(config: ReturnType<typeof makeConfig>) {
   let dispose = () => {};
+
   createRoot((disposeRoot) => {
     dispose = disposeRoot;
     createGlobalKeys(config);
   });
-  return dispose;
+  
+return dispose;
 }
 
 beforeEach(() => {
@@ -74,6 +79,7 @@ afterEach(() => {
 describe("createGlobalKeys keydown", () => {
   it("shows steps while a modifier is held and no modal is open", () => {
     const config = makeConfig();
+
     mount(config);
     windowBus.dispatch("keydown", keyEvent({ key: "Meta" }));
     expect(config.setStepsVisible).toHaveBeenCalledWith(true);
@@ -81,6 +87,7 @@ describe("createGlobalKeys keydown", () => {
 
   it("ignores the modifier while a modal is open", () => {
     const config = makeConfig({ anyModalOpen: vi.fn(() => true) });
+
     mount(config);
     windowBus.dispatch("keydown", keyEvent({ key: "Control" }));
     expect(config.setStepsVisible).not.toHaveBeenCalled();
@@ -88,8 +95,10 @@ describe("createGlobalKeys keydown", () => {
 
   it("toggles play and prevents default on Space over the timeline", () => {
     const config = makeConfig();
+
     mount(config);
     const event = keyEvent({ code: "Space" });
+
     windowBus.dispatch("keydown", event);
     expect(config.togglePlay).toHaveBeenCalledOnce();
     expect(event.preventDefault).toHaveBeenCalledOnce();
@@ -97,6 +106,7 @@ describe("createGlobalKeys keydown", () => {
 
   it("does nothing for keys other than Space or a modifier", () => {
     const config = makeConfig();
+
     mount(config);
     windowBus.dispatch("keydown", keyEvent({ code: "KeyA" }));
     expect(config.togglePlay).not.toHaveBeenCalled();
@@ -105,6 +115,7 @@ describe("createGlobalKeys keydown", () => {
 
   it("ignores auto-repeated Space so holding it does not rapid-toggle", () => {
     const config = makeConfig();
+
     mount(config);
     windowBus.dispatch("keydown", keyEvent({ code: "Space", repeat: true }));
     expect(config.togglePlay).not.toHaveBeenCalled();
@@ -112,6 +123,7 @@ describe("createGlobalKeys keydown", () => {
 
   it("ignores Space while a modal is open", () => {
     const config = makeConfig({ anyModalOpen: vi.fn(() => true) });
+
     mount(config);
     windowBus.dispatch("keydown", keyEvent({ code: "Space" }));
     expect(config.togglePlay).not.toHaveBeenCalled();
@@ -119,6 +131,7 @@ describe("createGlobalKeys keydown", () => {
 
   it("ignores Space typed into an editable field", () => {
     const config = makeConfig();
+
     mount(config);
     windowBus.dispatch("keydown", keyEvent({ code: "Space", target: new FakeElement("INPUT") }));
     expect(config.togglePlay).not.toHaveBeenCalled();
@@ -126,8 +139,10 @@ describe("createGlobalKeys keydown", () => {
 
   it("ignores Space inside a contentEditable element", () => {
     const config = makeConfig();
+
     mount(config);
     const target = new FakeElement("DIV", true);
+
     windowBus.dispatch("keydown", keyEvent({ code: "Space", target }));
     expect(config.togglePlay).not.toHaveBeenCalled();
   });
@@ -136,6 +151,7 @@ describe("createGlobalKeys keydown", () => {
 describe("createGlobalKeys other listeners", () => {
   it("hides steps on modifier keyup", () => {
     const config = makeConfig();
+
     mount(config);
     windowBus.dispatch("keyup", keyEvent({ key: "Meta" }));
     expect(config.setStepsVisible).toHaveBeenCalledWith(false);
@@ -143,6 +159,7 @@ describe("createGlobalKeys other listeners", () => {
 
   it("hides steps on window blur", () => {
     const config = makeConfig();
+
     mount(config);
     windowBus.dispatch("blur");
     expect(config.setStepsVisible).toHaveBeenCalledWith(false);
@@ -150,6 +167,7 @@ describe("createGlobalKeys other listeners", () => {
 
   it("persists when the document becomes hidden", () => {
     const config = makeConfig();
+
     mount(config);
     documentBus.hidden = true;
     documentBus.dispatch("visibilitychange");
@@ -158,6 +176,7 @@ describe("createGlobalKeys other listeners", () => {
 
   it("does not persist while the document stays visible", () => {
     const config = makeConfig();
+
     mount(config);
     documentBus.dispatch("visibilitychange");
     expect(config.persistNow).not.toHaveBeenCalled();
@@ -165,6 +184,7 @@ describe("createGlobalKeys other listeners", () => {
 
   it("persists on pagehide", () => {
     const config = makeConfig();
+
     mount(config);
     windowBus.dispatch("pagehide");
     expect(config.persistNow).toHaveBeenCalledOnce();
@@ -175,6 +195,7 @@ describe("createGlobalKeys cleanup", () => {
   it("removes every listener on dispose", () => {
     const config = makeConfig();
     const dispose = mount(config);
+
     dispose();
     windowBus.dispatch("keydown", keyEvent({ code: "Space" }));
     expect(config.togglePlay).not.toHaveBeenCalled();

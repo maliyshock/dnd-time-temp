@@ -32,8 +32,11 @@ export function Tooltip(props: TooltipProps): JSX.Element {
   const center = () => props.anchorX() + props.anchorW() / 2;
   const left = () => {
     const maxLeft = Math.max(EDGE_PAD, props.containerW() - cardW() - EDGE_PAD);
-    return Math.min(Math.max(center() - cardW() / 2, EDGE_PAD), maxLeft);
+
+    
+return Math.min(Math.max(center() - cardW() / 2, EDGE_PAD), maxLeft);
   };
+
   const tail = () =>
     Math.min(Math.max(center() - left(), TAIL_INSET), Math.max(TAIL_INSET, cardW() - TAIL_INSET));
 

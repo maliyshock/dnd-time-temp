@@ -65,6 +65,7 @@ export function CookieBanner(props: {
       dismissTimer = undefined;
     }
   };
+
   onCleanup(clearDismiss);
 
   const choose = (nextChoice: "accepted" | "declined") => {
@@ -72,6 +73,7 @@ export function CookieBanner(props: {
     setChoice(nextChoice);
     dismissTimer = window.setTimeout(() => props.onDismiss(), 4000);
   };
+
   const closeNow = () => {
     clearDismiss();
     props.onDismiss();

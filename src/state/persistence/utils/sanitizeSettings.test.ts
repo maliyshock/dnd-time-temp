@@ -18,6 +18,7 @@ describe("sanitizeSettings", () => {
       cursorShowsDate: true,
       trackLabelMode: "icon",
     };
+
     expect(sanitizeSettings(persisted)).toEqual(persisted);
   });
 
@@ -33,11 +34,13 @@ describe("sanitizeSettings", () => {
       cursorShowsDate: null,
       trackLabelMode: "everywhere",
     });
+
     expect(sanitized).toEqual(DEFAULT_SETTINGS);
   });
 
   it("keeps the valid fields while dropping the invalid ones", () => {
     const sanitized = sanitizeSettings({ timeFormat: "12h", showSun: "yes", trackLabelMode: "hidden" });
+
     expect(sanitized).toEqual({ ...DEFAULT_SETTINGS, timeFormat: "12h", trackLabelMode: "hidden" });
   });
 

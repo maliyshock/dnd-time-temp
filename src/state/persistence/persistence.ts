@@ -27,15 +27,19 @@ export type Snapshot = {
 export function load(storage: StorageLike, nowMs: number): Snapshot {
   try {
     const raw = storage.getItem(STORE_KEY);
+
     if (raw == null) return seedDemo(nowMs);
     const parsed: unknown = JSON.parse(raw);
+
     if (!isPersistShapeV1(parsed) || parsed.worlds.length === 0) return seedDemo(nowMs);
 
     const worlds = parsed.worlds.map((persisted) => restoreWorld(persisted, nowMs));
     const activeWorldId = worlds.some((world) => world.id === parsed.activeWorldId)
       ? parsed.activeWorldId
       : worlds[0].id;
-    return {
+
+    
+return {
       activeWorldId,
       worlds,
       settings: sanitizeSettings(parsed.settings),
@@ -64,6 +68,7 @@ export function save(storage: StorageLike, snapshot: Snapshot, nowMs: number): v
     settings: snapshot.settings,
     consent: snapshot.consent,
   };
+
   try {
     storage.setItem(STORE_KEY, JSON.stringify(shape));
   } catch {

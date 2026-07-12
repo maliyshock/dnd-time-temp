@@ -15,6 +15,7 @@ export function createHoverTooltip(delayMs: number, suppressed: () => boolean): 
       clearTimeout(timer);
       timer = undefined;
     }
+
     setVisible(false);
   };
 

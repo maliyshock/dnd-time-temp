@@ -10,11 +10,11 @@ type NoteProps = {
   children: JSX.Element;
 };
 
-export function Note({ icon: Icon, children }: NoteProps) {
+export function Note(props: NoteProps) {
   return (
     <div class={styles.note}>
-      <Icon color={FP.subSoft} size={NOTE_ICON_SIZE} />
-      {children}
+      <props.icon color={FP.subSoft} size={NOTE_ICON_SIZE} />
+      {props.children}
     </div>
   );
 }

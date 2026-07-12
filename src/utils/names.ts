@@ -49,7 +49,9 @@ function pick<T>(items: readonly T[], random: () => number): T {
 
 export function randomWorldName(random: () => number = Math.random): string {
   const prefix = pick(PREFIXES, random);
+
   // Mostly fused single words ("Tumblewick"), sometimes two words ("Umbra Sigil").
   if (random() < 0.7) return prefix + pick(SUFFIXES, random);
-  return `${prefix} ${pick(SECOND_WORDS, random)}`;
+  
+return `${prefix} ${pick(SECOND_WORDS, random)}`;
 }

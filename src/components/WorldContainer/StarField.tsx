@@ -4,7 +4,7 @@ import { mulberry32 } from "../../utils/rng";
 import styles from "./StarField.module.scss";
 
 function StarSprite(props: { star: Star }): JSX.Element {
-  const star = props.star;
+  const {star} = props;
   const wrapperStyle: JSX.CSSProperties = {
     "--x": `${star.positionX}%`,
     "--y": `${star.positionY}%`,
@@ -54,11 +54,13 @@ export function StarField(props: {
   // is driven by the actual opacity transitionend rather than the alpha value.
   const [hidden, setHidden] = createSignal(untrack(props.alpha) <= 0);
   const [renderDay, setRenderDay] = createSignal(untrack(props.day));
+
   createEffect(() => {
     if (props.alpha() > 0) setHidden(false);
   });
   createEffect(() => {
     const day = props.day();
+
     if (hidden()) setRenderDay(day);
   });
   const onOpacityEnd = (event: TransitionEvent) => {
@@ -69,10 +71,14 @@ export function StarField(props: {
   // are hidden). Resize does not regenerate — sizes are read untracked, as in TT.
   const stars = createMemo<Star[]>(() => {
     const random = mulberry32(seedBase ^ renderDay());
+
     if (!hasSize()) return [];
-    return untrack(() => {
+    
+return untrack(() => {
       const amount = getStarsAmount(props.width(), props.height());
-      return Array.from({ length: amount }, (_, index) => createStar(index, random));
+
+      
+return Array.from({ length: amount }, (_, index) => createStar(index, random));
     });
   });
 

@@ -11,12 +11,14 @@ export function StarLayer(props: {
   let layerRef: HTMLDivElement | undefined;
   const [width, setWidth] = createSignal(0);
   const [height, setHeight] = createSignal(0);
+
   onMount(() => {
     if (!layerRef) return;
     const observer = new ResizeObserver(() => {
       setWidth(layerRef!.clientWidth);
       setHeight(layerRef!.clientHeight);
     });
+
     observer.observe(layerRef);
     onCleanup(() => observer.disconnect());
   });

@@ -5,5 +5,6 @@
 
 export const ROW_H = 40;
 const BAR_INSET = 3;
+
 export const BAR_TOP = BAR_INSET;
 export const BAR_H = ROW_H - BAR_INSET * 2;

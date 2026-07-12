@@ -7,11 +7,13 @@ const DELAY = 450;
 function mount(delayMs: number, suppressed: () => boolean) {
   let dispose = () => {};
   let tooltip!: ReturnType<typeof createHoverTooltip>;
+
   createRoot((disposeRoot) => {
     dispose = disposeRoot;
     tooltip = createHoverTooltip(delayMs, suppressed);
   });
-  return { tooltip, dispose };
+  
+return { tooltip, dispose };
 }
 
 beforeEach(() => {
@@ -34,6 +36,7 @@ afterEach(() => {
 describe("createHoverTooltip", () => {
   it("stays hidden until the delay elapses, then shows", () => {
     const { tooltip } = mount(DELAY, () => false);
+
     tooltip.arm();
     expect(tooltip.visible()).toBe(false);
     vi.advanceTimersByTime(DELAY - 1);
@@ -44,6 +47,7 @@ describe("createHoverTooltip", () => {
 
   it("never arms while suppressed", () => {
     const { tooltip } = mount(DELAY, () => true);
+
     tooltip.arm();
     vi.advanceTimersByTime(DELAY);
     expect(tooltip.visible()).toBe(false);
@@ -52,6 +56,7 @@ describe("createHoverTooltip", () => {
   it("does not show if it becomes suppressed during the delay", () => {
     const [suppressed, setSuppressed] = createSignal(false);
     const { tooltip } = mount(DELAY, suppressed);
+
     tooltip.arm();
     vi.advanceTimersByTime(DELAY - 1);
     setSuppressed(true);
@@ -61,6 +66,7 @@ describe("createHoverTooltip", () => {
 
   it("hide() cancels a pending timer", () => {
     const { tooltip } = mount(DELAY, () => false);
+
     tooltip.arm();
     tooltip.hide();
     vi.advanceTimersByTime(DELAY);
@@ -70,6 +76,7 @@ describe("createHoverTooltip", () => {
   it("auto-hides once visible when suppression turns on", () => {
     const [suppressed, setSuppressed] = createSignal(false);
     const { tooltip } = mount(DELAY, suppressed);
+
     tooltip.arm();
     vi.advanceTimersByTime(DELAY);
     expect(tooltip.visible()).toBe(true);
@@ -80,6 +87,7 @@ describe("createHoverTooltip", () => {
   it("clears a pending timer on dispose", () => {
     const [visibleAfterDispose, setProbe] = createSignal(false);
     const { tooltip, dispose } = mount(DELAY, () => false);
+
     tooltip.arm();
     dispose();
     vi.advanceTimersByTime(DELAY);

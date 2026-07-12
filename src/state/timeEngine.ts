@@ -15,7 +15,8 @@ export function secOf(world: Pick<World, "sec" | "running" | "anchorMs">, nowMs:
 /** Start the clock: anchor at `nowMs`. No-op if already running */
 export function played(world: World, nowMs: number): World {
   if (world.running && world.anchorMs != null) return world;
-  return { ...world, running: true, anchorMs: nowMs };
+  
+return { ...world, running: true, anchorMs: nowMs };
 }
 
 /** Stop the clock: fold elapsed time into `sec`, clear the anchor. */
@@ -30,7 +31,9 @@ export function paused(world: World, nowMs: number): World {
  */
 export function stepped(world: World, deltaSec: number, nowMs: number): World {
   const sec = Math.max(0, secOf(world, nowMs) + deltaSec);
-  return { ...world, sec, anchorMs: world.running ? nowMs : null };
+
+  
+return { ...world, sec, anchorMs: world.running ? nowMs : null };
 }
 
 /** Jump to an absolute game time (date/time picker). Clamps at 0; re-anchors if running. */

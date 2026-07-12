@@ -18,17 +18,20 @@ function makePersisted(over: Partial<PersistedWorld> = {}): PersistedWorld {
 describe("restoreWorld", () => {
   it("catches up a world saved running by the elapsed real time", () => {
     const world = restoreWorld(makePersisted({ sec: 1000, savedAtMs: 50_000 }), 110_000);
+
     expect(world.sec).toBe(1060);
   });
 
   it("does not catch up a world saved paused", () => {
     const world = restoreWorld(makePersisted({ running: false, sec: 2000, savedAtMs: 50_000 }), 110_000);
+
     expect(world.sec).toBe(2000);
   });
 
   it("always resumes running and re-anchors at nowMs", () => {
     const fromRunning = restoreWorld(makePersisted({ running: true }), 110_000);
     const fromPaused = restoreWorld(makePersisted({ running: false }), 110_000);
+
     expect(fromRunning.running).toBe(true);
     expect(fromPaused.running).toBe(true);
     expect(fromRunning.anchorMs).toBe(110_000);
@@ -43,6 +46,7 @@ describe("restoreWorld", () => {
   it("carries id, name, tracks and events through untouched", () => {
     const persisted = makePersisted();
     const world = restoreWorld(persisted, 110_000);
+
     expect(world.id).toBe(persisted.id);
     expect(world.name).toBe(persisted.name);
     expect(world.tracks).toEqual(persisted.tracks);

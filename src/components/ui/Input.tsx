@@ -23,10 +23,12 @@ export function Input(props: {
   autofocus?: boolean;
 }) {
   let inputEl: HTMLInputElement | undefined;
+
   onMount(() => {
     if (props.autofocus) inputEl?.focus();
   });
-  return (
+  
+return (
     <div class={styles.field}>
       <Show when={props.label}>
         <Label>{props.label}</Label>

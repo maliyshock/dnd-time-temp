@@ -3,7 +3,7 @@
 // the spec defines tracks (name + optional icon) but no CRUD UI, so
 // this stays in the established dialog language (Card + Modal + ui kit).
 
-import { createSignal, Show, type JSX } from "solid-js";
+import { createSignal, Show, type JSX, For } from "solid-js";
 import type { Track, TrackIcon } from "../../state/types";
 import { FP } from "../../styles/tokens";
 import { Modal } from "../ui/Modal";
@@ -34,15 +34,19 @@ export function TrackDialog(props: {
   const submit = (): void => {
     if (name().trim() === "") {
       setNameError("Track name can't be empty");
-      return;
+      
+return;
     }
+
     props.onSave({ id: props.initial.id, name: name().trim(), icon: icon() });
     props.onClose();
   };
 
   const iconChip = (kind: TrackIcon | null): JSX.Element => {
     const selected = () => icon() === kind;
-    return (
+
+    
+return (
       <button
         type="button"
         title={kind ?? "No icon"}
@@ -56,7 +60,9 @@ export function TrackDialog(props: {
         >
           {(iconKind) => {
             const Glyph = TRACK_ICONS[iconKind()];
-            return <Glyph color={FP.primary} size="s16" />;
+
+            
+return <Glyph color={FP.primary} size="s16" />;
           }}
         </Show>
       </button>
@@ -125,7 +131,7 @@ export function TrackDialog(props: {
           <Label>Icon</Label>
           <div class={styles.iconGrid}>
             {iconChip(null)}
-            {TRACK_ICON_KINDS.map((kind) => iconChip(kind))}
+            <For each={TRACK_ICON_KINDS}>{(kind) => iconChip(kind)}</For>
           </div>
         </div>
         <Show when={props.mode === "edit" && props.eventCount > 0}>

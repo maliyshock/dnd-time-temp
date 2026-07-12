@@ -43,15 +43,18 @@ export function WorldsDialog(props: {
       revertTimer = undefined;
     }
   };
+
   const startConfirm = (id: string) => {
     clearRevert();
     setConfirming(id);
     revertTimer = window.setTimeout(() => setConfirming(null), 4000);
   };
+
   const stopConfirm = () => {
     clearRevert();
     setConfirming(null);
   };
+
   onCleanup(clearRevert);
 
   const lastWorld = () => props.worlds().length === 1;
@@ -64,22 +67,27 @@ export function WorldsDialog(props: {
     setDraftName(name);
     setEdit({ kind: "edit", id });
   };
+
   const startCreate = () => {
     stopConfirm();
     setDraftName("");
     setEdit({ kind: "create" });
   };
+
   const cancelEdit = () => {
     setEdit(null);
     setDraftName("");
   };
+
   const commitEdit = () => {
     const editState = edit();
+
     if (!editState) return;
     const ok =
       editState.kind === "create"
         ? props.onCreate(draftName())
         : props.onRename(editState.id, draftName());
+
     if (ok) cancelEdit();
   };
 
@@ -139,9 +147,13 @@ export function WorldsDialog(props: {
               const active = () => world.id === props.activeId();
               const editing = () => {
                 const editState = edit();
-                return editState?.kind === "edit" && editState.id === world.id;
+
+                
+return editState?.kind === "edit" && editState.id === world.id;
               };
-              return (
+
+              
+return (
                 <div
                   onClick={() => {
                     if (!editing()) props.onSwitch(world.id);

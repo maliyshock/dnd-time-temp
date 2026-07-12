@@ -56,6 +56,7 @@ describe("toParts", () => {
   it("never produces 31-day months or leap anomalies (30-day months always)", () => {
     // last second of February (month 1) of year 0
     const lastOfFeb = 2 * MONTH - 1;
+
     expect(toParts(lastOfFeb)).toEqual({ year: 0, month: 1, day: 30, hour: 23, minute: 59, second: 59 });
     // next second is 1 of March
     expect(toParts(lastOfFeb + 1)).toEqual({ year: 0, month: 2, day: 1, hour: 0, minute: 0, second: 0 });
@@ -63,6 +64,7 @@ describe("toParts", () => {
 
   it("rolls over December 30 23:59:59 into the next year", () => {
     const lastOfYear3 = 4 * YEAR - 1;
+
     expect(toParts(lastOfYear3)).toEqual({ year: 3, month: 11, day: 30, hour: 23, minute: 59, second: 59 });
     expect(toParts(lastOfYear3 + 1)).toEqual({ year: 4, month: 0, day: 1, hour: 0, minute: 0, second: 0 });
   });
@@ -75,6 +77,7 @@ describe("fromParts / round-trip", () => {
 
   it("maps 14 Jan 1245 11:42:07 to the exact second count", () => {
     const p: DateParts = { year: 1245, month: 0, day: 14, hour: 11, minute: 42, second: 7 };
+
     expect(fromParts(p)).toBe(38725645327);
     expect(fromParts(p)).toBe(T_REF);
     expect(toParts(38725645327)).toEqual(p);
@@ -95,6 +98,7 @@ describe("fromParts / round-trip", () => {
       T_REF,
       9999 * YEAR + 11 * MONTH + 29 * DAY + 23 * HOUR + 59 * MINUTE + 59,
     ];
+
     for (const x of samples) {
       expect(fromParts(toParts(x))).toBe(x);
     }
@@ -157,6 +161,7 @@ describe("date formats", () => {
     expect(formatDateShort(T_REF)).toBe("14.01.1245");
     expect(formatDateShort(0)).toBe("01.01.0");
     const t = 7 * YEAR + 11 * MONTH + 2 * DAY; // 3 of December, year 7
+
     expect(formatDateShort(t)).toBe("03.12.7");
   });
 });
@@ -194,16 +199,20 @@ describe("mulberry32", () => {
     const b = mulberry32(1245);
     const seqA = [a(), a(), a(), a(), a()];
     const seqB = [b(), b(), b(), b(), b()];
+
     expect(seqA).toEqual(seqB);
   });
 
   it("produces different sequences for different seeds and stays in [0, 1)", () => {
     const a = mulberry32(1);
     const c = mulberry32(2);
+
     expect(a()).not.toBe(c());
     const r = mulberry32(42);
+
     for (let i = 0; i < 1000; i++) {
       const v = r();
+
       expect(v).toBeGreaterThanOrEqual(0);
       expect(v).toBeLessThan(1);
     }
@@ -214,6 +223,7 @@ describe("randomWorldName", () => {
   it("returns a non-empty capitalized name and is deterministic with a seeded rng", () => {
     const n1 = randomWorldName(mulberry32(7));
     const n2 = randomWorldName(mulberry32(7));
+
     expect(n1).toBe(n2);
     expect(n1.length).toBeGreaterThan(0);
     expect(n1[0]).toBe(n1[0].toUpperCase());
@@ -223,12 +233,15 @@ describe("randomWorldName", () => {
     const rand = mulberry32(1337);
     let sawOneWord = false;
     let sawTwoWord = false;
+
     for (let i = 0; i < 200; i++) {
       const name = randomWorldName(rand);
+
       expect(name).toMatch(/^[A-Z][a-z]+( [A-Z][a-z]+)?$/);
       if (name.includes(" ")) sawTwoWord = true;
       else sawOneWord = true;
     }
+
     expect(sawOneWord).toBe(true);
     expect(sawTwoWord).toBe(true);
   });

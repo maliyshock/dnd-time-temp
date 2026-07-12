@@ -9,6 +9,7 @@ const AUTO_DISMISS_MS = 3500;
 
 function ToastCard(props: { toast: Toast; onDismiss: (id: number) => void }): JSX.Element {
   let timer: number | undefined;
+
   onMount(() => {
     timer = window.setTimeout(() => props.onDismiss(props.toast.id), AUTO_DISMISS_MS);
   });

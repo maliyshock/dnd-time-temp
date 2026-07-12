@@ -12,13 +12,17 @@ function useLandscape(): () => boolean {
     typeof window.matchMedia !== "undefined" &&
     window.matchMedia("(orientation: landscape)").matches;
   const [landscape, setLandscape] = createSignal(query());
+
   if (typeof window !== "undefined" && typeof window.matchMedia !== "undefined") {
     const mediaQuery = window.matchMedia("(orientation: landscape)");
     const update = () => setLandscape(mediaQuery.matches);
+
     mediaQuery.addEventListener("change", update);
     onCleanup(() => mediaQuery.removeEventListener("change", update));
   }
-  return landscape;
+
+  
+return landscape;
 }
 
 export function SunLayer(props: {

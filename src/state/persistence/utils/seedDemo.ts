@@ -28,7 +28,9 @@ export function seedDemo(nowMs: number = Date.now()): Snapshot {
     tracks,
     events,
   };
-  return {
+
+  
+return {
     activeWorldId: world.id,
     worlds: [world],
     settings: { ...DEFAULT_SETTINGS },

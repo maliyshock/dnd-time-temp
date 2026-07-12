@@ -29,6 +29,7 @@ export function createTicker(): Ticker {
   const onVisibility = (): void => {
     if (typeof document === "undefined" || !document.hidden) tick();
   };
+
   if (typeof document !== "undefined") {
     document.addEventListener("visibilitychange", onVisibility);
   }

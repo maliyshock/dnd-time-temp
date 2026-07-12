@@ -34,6 +34,7 @@ describe("skyAt", () => {
 
   it("returns the exact midpoint lerp of the 06:00 and 07:00 keypoints at h=6.5", () => {
     const s = skyAt(6.5);
+
     expect(s.top).toBe(hexLerp("#2B82E4", "#00BFFF", 0.5));
     expect(s.bot).toBe(hexLerp("#1E6BFF", "#1E90FF", 0.5));
     expect(s.ang).toBe(67.5); // 65 → 70 at the midpoint
@@ -41,6 +42,7 @@ describe("skyAt", () => {
 
   it("approaches the midnight colors just before 24:00", () => {
     const s = skyAt(23.999);
+
     expect(s.top).toBe("rgb(15,12,41)");
     expect(s.bot).toBe("rgb(48,43,99)");
     expect(s.ang).toBeCloseTo(135, 6);

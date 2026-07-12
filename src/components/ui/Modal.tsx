@@ -6,6 +6,7 @@ export function Modal(props: { onClose: () => void; children: JSX.Element; align
   const onKey = (event: KeyboardEvent) => {
     if (event.key === "Escape") props.onClose();
   };
+
   document.addEventListener("keydown", onKey);
   onCleanup(() => document.removeEventListener("keydown", onKey));
 

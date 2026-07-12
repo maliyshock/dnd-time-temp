@@ -26,6 +26,7 @@ function UpIcon(props: { variation: number; class?: string }): JSX.Element {
       </svg>
     );
   }
+
   if (props.variation === 2) {
     return (
       <svg class={props.class} fill="none" viewBox="0 0 60 50" xmlns="http://www.w3.org/2000/svg">
@@ -36,7 +37,9 @@ function UpIcon(props: { variation: number; class?: string }): JSX.Element {
       </svg>
     );
   }
-  return (
+
+  
+return (
     <svg class={props.class} fill="none" viewBox="0 0 58 50" xmlns="http://www.w3.org/2000/svg">
       <path
         d="M0.953134 48.1534C-1.23843 45.9628 19.0784 12.0654 28.858 1.59601C30.3792 -0.0326284 30.1366 -0.228354 33.0147 4.95067C35.2349 8.94541 39.2027 15.6542 43.6518 22.935C44.8068 24.8254 46.8555 28.2626 48.2044 30.5731C49.5531 32.8836 51.989 37.0082 53.6174 39.7389C57.6326 46.4724 58.0104 47.2086 57.641 47.578C57.0895 48.1293 55.2167 48.2513 44.7697 48.4175C38.9909 48.5093 33.661 48.6363 32.9255 48.6999C28.2367 49.1051 10.6069 49.4286 7.33889 49.1694C3.74169 48.8844 1.2949 48.495 0.953134 48.1534Z"
@@ -58,7 +61,9 @@ function TimeChanger(props: {
   // top-most being the largest (source reverses the ascender list).
   const pills = createMemo(() => {
     const rest = props.config.steps.slice(1);
-    return props.descender ? rest : rest.slice().reverse();
+
+    
+return props.descender ? rest : rest.slice().reverse();
   });
   const apply = (step: number) => props.onStep((props.descender ? -step : step) * props.config.unit);
 
@@ -106,7 +111,9 @@ function TimeItem(props: {
   onStep: (deltaSec: number) => void;
 }): JSX.Element {
   const config = STEP_CONFIG[props.segment];
-  return (
+
+  
+return (
     <div class={styles.itemWrapper} tabindex={0}>
       <TimeChanger config={config} highlight={props.highlight} onStep={props.onStep} />
       <div classList={{ [styles.item]: true, [styles.fadeOut]: props.fadeOut }}>{props.value()}</div>
@@ -128,7 +135,9 @@ export function ClockBlock(props: {
   const parsed = createMemo(() => {
     const [time, meridiem = ""] = props.clock().split(" ");
     const [hours = "", minutes = "", seconds = ""] = time.split(":");
-    return { hours, minutes, seconds, meridiem };
+
+    
+return { hours, minutes, seconds, meridiem };
   });
 
   const step = (deltaSec: number) => props.onStep(deltaSec);

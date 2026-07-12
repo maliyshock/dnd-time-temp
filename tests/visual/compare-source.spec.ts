@@ -14,7 +14,7 @@ import { PNG } from "pngjs";
 //   SOURCE_URL=http://localhost:5174 yarn test:visual compare-source
 
 const OUT = "test-results/compare";
-const SOURCE_URL = process.env.SOURCE_URL;
+const {SOURCE_URL} = process.env;
 
 test("capture target — Solid first screen", async ({ page }) => {
   await freeze(page);
@@ -44,6 +44,7 @@ test("compare C2 region — aura-clouds vs time-tracker world", async ({ browser
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
 
   const target = await ctx.newPage();
+
   await freeze(target);
   await target.goto("/");
   await target.getByTestId("aura-clouds").waitFor();
@@ -52,12 +53,14 @@ test("compare C2 region — aura-clouds vs time-tracker world", async ({ browser
   await target.evaluate(() => {
     document.querySelectorAll("body *").forEach((el) => {
       const s = getComputedStyle(el);
+
       if (s.position === "fixed" && parseInt(s.zIndex || "0", 10) >= 900) el.remove();
     });
   });
   const targetPng = await target.getByTestId("aura-clouds").screenshot();
 
   const source = await ctx.newPage();
+
   await freeze(source);
   await source.goto(SOURCE_URL!);
   await source.waitForSelector(".world");
@@ -76,14 +79,19 @@ test("compare C2 region — aura-clouds vs time-tracker world", async ({ browser
 
   const a = PNG.sync.read(targetPng);
   const b = PNG.sync.read(sourcePng);
+
   if (a.width !== b.width || a.height !== b.height) {
     console.log(`[compare C2] sizes differ (${a.width}x${a.height} vs ${b.width}x${b.height}) — skipping numeric, see captures`);
-    return;
+    
+return;
   }
+
   const { width, height } = a;
   const diff = new PNG({ width, height });
   const mismatched = pixelmatch(a.data, b.data, diff.data, width, height, { threshold: 0.15 });
+
   writeFileSync(`${OUT}/c2-diff.png`, PNG.sync.write(diff));
   const pctSimilar = (100 - (mismatched / (width * height)) * 100).toFixed(1);
+
   console.log(`[compare C2] ${width}x${height}  ~${pctSimilar}% similar (clouds differ by RNG; planet/aura/layout should match)`);
 });

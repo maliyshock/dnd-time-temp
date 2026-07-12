@@ -64,7 +64,9 @@ export type AppStore = {
 
 function memoryStorage(): StorageLike {
   const entries = new Map<string, string>();
-  return {
+
+  
+return {
     getItem: (key) => entries.get(key) ?? null,
     setItem: (key, value) => {
       entries.set(key, value);
@@ -78,7 +80,9 @@ function defaultStorage(): StorageLike {
   } catch {
     // Access to localStorage can throw in locked-down contexts.
   }
-  return memoryStorage();
+
+  
+return memoryStorage();
 }
 
 export function createAppStore(opts: { storage?: StorageLike; now?: () => number } = {}): AppStore {
@@ -110,6 +114,7 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
         clearTimeout(saveTimer);
         saveTimer = null;
       }
+
       save(storage, snapshot(), now());
     };
 
@@ -134,18 +139,22 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
     /** All time mutations go through the pure engine functions. */
     const mutateActive = (update: (world: World) => World): void => {
       const id = state.activeWorldId;
+
       setState("worlds", (worlds) => worlds.map((world) => (world.id === id ? update(world) : world)));
       schedulePersist();
     };
 
     const nameError = (name: string, excludeId?: string): string | null => {
       const trimmed = name.trim();
+
       if (trimmed === "") return ERR_EMPTY_NAME;
       const lower = trimmed.toLowerCase();
       const clash = state.worlds.some(
         (world) => world.id !== excludeId && world.name.trim().toLowerCase() === lower,
       );
-      return clash ? ERR_DUPLICATE_NAME : null;
+
+      
+return clash ? ERR_DUPLICATE_NAME : null;
     };
 
     /* -------------------------------- toasts ------------------------------- */
@@ -154,14 +163,18 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
     const toastTimers = new Map<number, ReturnType<typeof setTimeout>>();
     const dismissToast = (id: number): void => {
       const timer = toastTimers.get(id);
+
       if (timer != null) {
         clearTimeout(timer);
         toastTimers.delete(id);
       }
+
       setState("toasts", (toasts) => toasts.filter((toast) => toast.id !== id));
     };
+
     const pushToast = (message: string): void => {
       const toast: Toast = { id: nextToastId++, message };
+
       setState("toasts", (toasts) => [...toasts, toast]);
       toastTimers.set(
         toast.id,
@@ -173,10 +186,13 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
 
     const playImpl = (): void => {
       const nowMs = now();
+
       mutateActive((world) => played(world, nowMs));
     };
+
     const pauseImpl = (): void => {
       const nowMs = now();
+
       mutateActive((world) => paused(world, nowMs));
     };
 
@@ -192,15 +208,18 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
       toggleRunning: () => (activeWorld().running ? pauseImpl() : playImpl()),
       stepTime: (deltaSec) => {
         const nowMs = now();
+
         mutateActive((world) => stepped(world, deltaSec, nowMs));
       },
       setTime: (sec) => {
         const nowMs = now();
+
         mutateActive((world) => atTime(world, sec, nowMs));
       },
 
       addWorld: (name) => {
         const error = nameError(name);
+
         if (error) return { ok: false, error };
         const world: World = {
           id: uid(),
@@ -214,18 +233,23 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
           tracks: defaultTracks(),
           events: [],
         };
+
         setState("worlds", (worlds) => [...worlds, world]);
         schedulePersist();
-        return { ok: true, id: world.id };
+        
+return { ok: true, id: world.id };
       },
 
       renameWorld: (id, name) => {
         const error = nameError(name, id);
+
         if (error) return { ok: false, error };
         const trimmed = name.trim();
+
         setState("worlds", (worlds) => worlds.map((world) => (world.id === id ? { ...world, name: trimmed } : world)));
         schedulePersist();
-        return { ok: true };
+        
+return { ok: true };
       },
 
       deleteWorld: (id) => {
@@ -234,7 +258,8 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
         setState("worlds", (worlds) => worlds.filter((world) => world.id !== id));
         if (state.activeWorldId === id) setState("activeWorldId", state.worlds[0].id);
         schedulePersist();
-        return true;
+        
+return true;
       },
 
       // Does NOT pause either world: each keeps its own clock.
@@ -250,12 +275,15 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
           startSec: Number.isFinite(event.startSec) ? Math.max(0, event.startSec) : 0,
           durSec: Number.isFinite(event.durSec) ? Math.max(1, Math.floor(event.durSec)) : 1,
         };
+
         mutateActive((world) => {
           const exists = world.events.some((existing) => existing.id === normalizedEvent.id);
           const events = exists
             ? world.events.map((existing) => (existing.id === normalizedEvent.id ? normalizedEvent : existing))
             : [...world.events, normalizedEvent];
-          return { ...world, events };
+
+          
+return { ...world, events };
         });
       },
 
@@ -265,26 +293,32 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
 
       upsertTrack: (track) => {
         const name = track.name.trim();
+
         if (name === "") return;
         const normalizedTrack: Track = { ...track, name };
+
         mutateActive((world) => {
           const exists = world.tracks.some((existing) => existing.id === normalizedTrack.id);
           const tracks = exists
             ? world.tracks.map((existing) => (existing.id === normalizedTrack.id ? normalizedTrack : existing))
             : [...world.tracks, normalizedTrack];
-          return { ...world, tracks };
+
+          
+return { ...world, tracks };
         });
       },
 
       deleteTrack: (id) => {
         const world = state.worlds.find((candidate) => candidate.id === state.activeWorldId);
+
         if (!world || world.tracks.length <= 1 || !world.tracks.some((track) => track.id === id)) return false;
         mutateActive((activeWorld) => ({
           ...activeWorld,
           tracks: activeWorld.tracks.filter((track) => track.id !== id),
           events: activeWorld.events.filter((event) => event.trackId !== id),
         }));
-        return true;
+        
+return true;
       },
 
       get settings() {
@@ -314,6 +348,7 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
           clearTimeout(saveTimer);
           saveTimer = null;
         }
+
         dispose();
       },
     };

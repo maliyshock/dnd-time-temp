@@ -15,29 +15,35 @@ function isModifierKey(event: KeyboardEvent): boolean {
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
-  return EDITABLE_TAGS.includes(target.tagName) || target.isContentEditable;
+  
+return EDITABLE_TAGS.includes(target.tagName) || target.isContentEditable;
 }
 
 export function createGlobalKeys(config: GlobalKeysConfig): void {
   const onKeyDown = (event: KeyboardEvent) => {
     if (isModifierKey(event) && !config.anyModalOpen()) {
       config.setStepsVisible(true);
-      return;
+      
+return;
     }
 
     const isSuppressed = event.repeat || config.anyModalOpen() || isEditableTarget(event.target)
+
     if (event.code === "Space" && !isSuppressed) {
       event.preventDefault();
       config.togglePlay();
     }
   };
+
   const onKeyUp = (event: KeyboardEvent) => {
     if (isModifierKey(event)) config.setStepsVisible(false);
   };
+
   const onWindowBlur = () => config.setStepsVisible(false);
   const onVisibilityChange = () => {
     if (document.hidden) config.persistNow();
   };
+
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
   window.addEventListener("blur", onWindowBlur);

@@ -98,9 +98,11 @@ export function EventBar(props: EventBarProps): JSX.Element {
     // minimum-width bars remain resizable.
     const edge = Math.min(EDGE_ZONE, rect.width / 3);
     const offset = clientX - rect.left;
+
     if (offset <= edge) return "resize-l";
     if (rect.width - offset <= edge) return "resize-r";
-    return "move";
+    
+return "move";
   };
 
   const endDrag = (): void => {
@@ -119,6 +121,7 @@ export function EventBar(props: EventBarProps): JSX.Element {
     event.stopPropagation();
     tip.hide();
     const rect = barEl.getBoundingClientRect();
+
     barEl.setPointerCapture(event.pointerId);
     setDrag({
       mode: zoneAt(event.clientX),
@@ -133,9 +136,11 @@ export function EventBar(props: EventBarProps): JSX.Element {
 
   const onPointerMove = (event: PointerEvent): void => {
     const dragState = drag();
+
     if (dragState === null) {
       setHoverZone(zoneAt(event.clientX)); // cursor feedback only
-      return;
+      
+return;
     }
 
     const deltaX = event.clientX - dragState.startX;
@@ -160,32 +165,41 @@ export function EventBar(props: EventBarProps): JSX.Element {
       setPreviewStart(Math.max(0, snapMin(dragState.origStart + deltaSec)));
       setTargetRow(next);
       props.onSetDragTargetRow(next);
-      return
+      
+return
     }
 
     if (dragState.mode === "resize-r") {
       setPreviewDur(Math.max(1, snapMin(dragState.origDur + deltaSec)));
-      return;
+      
+return;
     }
+
       const endSec = dragState.origStart + dragState.origDur;
       const newStart = Math.min(Math.max(snapMin(dragState.origStart + deltaSec), 0), endSec - 1);
+
       setPreviewStart(newStart);
       setPreviewDur(endSec - newStart);
   };
 
   const onPointerUp = (): void => {
     const dragState = drag();
+
     if (dragState === null) return;
     const newStart = previewStart() ?? props.event.startSec;
     const newDur = previewDur() ?? props.event.durSec;
     const row = targetRow();
+
     endDrag();
     if (!dragState.moved) {
       props.onClick(props.event.id);
-      return;
+      
+return;
     }
+
     const tracks = props.tracks();
     const trackId = row !== null && tracks[row] !== undefined ? tracks[row].id : props.event.trackId;
+
     props.onChange({ ...props.event, startSec: newStart, durSec: newDur, trackId });
   };
 
@@ -203,8 +217,10 @@ export function EventBar(props: EventBarProps): JSX.Element {
 
   const cursor = (): string => {
     const dragState = drag();
+
     if (dragState !== null && dragState.moved) return dragState.mode === "move" ? "grabbing" : "ew-resize";
-    return hoverZone() === "move" ? "grab" : "ew-resize";
+    
+return hoverZone() === "move" ? "grab" : "ew-resize";
   };
 
   return (
