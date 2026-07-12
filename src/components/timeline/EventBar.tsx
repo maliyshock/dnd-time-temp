@@ -11,11 +11,13 @@
 // drops below 1s. Live preview is local; the change is committed via
 // props.onChange on pointerup only.
 
-import { createEffect, createMemo, createSignal, onCleanup, Show, type JSX } from "solid-js";
+import { createMemo, createSignal, onCleanup, Show, type JSX } from "solid-js";
 import type { TimeElement, TimeFormat, Track } from "../../state/types";
 import { HOUR, MINUTE } from "../../constants/time";
+import { formatClockShort, formatDuration } from "../../utils/calendar";
 import { BAR_H, BAR_TOP, ROW_H } from "./geometry";
 import { Tooltip } from "./Tooltip";
+import { createHoverTooltip } from "./createHoverTooltip";
 import styles from "./EventBar.module.scss";
 
 const MIN_BAR_W = 14;
@@ -66,8 +68,10 @@ export function EventBar(props: EventBarProps): JSX.Element {
   const [previewDur, setPreviewDur] = createSignal<number | null>(null);
   const [targetRow, setTargetRow] = createSignal<number | null>(null);
   const [hoverZone, setHoverZone] = createSignal<DragMode>("move");
-  const [tipVisible, setTipVisible] = createSignal(false);
-  let tipTimer: number | undefined;
+  const tip = createHoverTooltip(
+    TOOLTIP_DELAY_MS,
+    () => drag() !== null || props.anyDragActive() || props.addMode(),
+  );
 
   const startSec = () => previewStart() ?? props.event.startSec;
   const durSec = () => previewDur() ?? props.event.durSec;
@@ -76,6 +80,16 @@ export function EventBar(props: EventBarProps): JSX.Element {
   const top = () => props.trackIndex() * ROW_H + BAR_TOP;
   const past = createMemo(() => startSec() + durSec() < props.nowSec());
   const showTitle = () => widthPx() > 64;
+
+  const tipRange = () =>
+    `${formatClockShort(props.event.startSec, props.timeFormat())} → ${formatClockShort(
+      props.event.startSec + props.event.durSec,
+      props.timeFormat(),
+    )} · ${formatDuration(props.event.durSec)}`;
+  const tipAccent = (): JSX.CSSProperties => ({
+    "--tip-bg": `var(--ev-${props.event.color}-bg)`,
+    "--tip-text": `var(--ev-${props.event.color}-text)`,
+  });
 
   const zoneAt = (clientX: number): DragMode => {
     if (!barEl) return "move";
@@ -88,33 +102,6 @@ export function EventBar(props: EventBarProps): JSX.Element {
     if (rect.width - offset <= edge) return "resize-r";
     return "move";
   };
-
-  // ---- tooltip (every event: title + time range, plus the description when
-  // present — short bars can't show their title, so hover must reveal it;
-  // never during a drag) ----
-
-  const hideTip = (): void => {
-    if (tipTimer !== undefined) {
-      clearTimeout(tipTimer);
-      tipTimer = undefined;
-    }
-    setTipVisible(false);
-  };
-
-  const armTip = (): void => {
-    if (drag() !== null || props.anyDragActive() || props.addMode()) return;
-    if (tipTimer !== undefined) clearTimeout(tipTimer);
-    tipTimer = window.setTimeout(() => {
-      tipTimer = undefined;
-      if (drag() === null && !props.anyDragActive()) setTipVisible(true);
-    }, TOOLTIP_DELAY_MS);
-  };
-
-  createEffect(() => {
-    if (props.anyDragActive()) hideTip();
-  });
-
-  // ---- drag ----
 
   const endDrag = (): void => {
     setDrag(null);
@@ -130,7 +117,7 @@ export function EventBar(props: EventBarProps): JSX.Element {
     if (event.button !== 0 || !barEl) return;
     event.preventDefault();
     event.stopPropagation();
-    hideTip();
+    tip.hide();
     const rect = barEl.getBoundingClientRect();
     barEl.setPointerCapture(event.pointerId);
     setDrag({
@@ -150,32 +137,40 @@ export function EventBar(props: EventBarProps): JSX.Element {
       setHoverZone(zoneAt(event.clientX)); // cursor feedback only
       return;
     }
+
     const deltaX = event.clientX - dragState.startX;
     const deltaY = event.clientY - dragState.startY;
+
     if (!dragState.moved) {
       if (Math.hypot(deltaX, deltaY) < DRAG_THRESHOLD) return;
       setDrag({ ...dragState, moved: true });
       props.onSetDragActive(true);
-      hideTip();
+      tip.hide();
       document.body.style.cursor = dragState.mode === "move" ? "grabbing" : "ew-resize";
     }
+
     const deltaSec = (deltaX / props.pxPerHour()) * HOUR;
+
     if (dragState.mode === "move") {
-      setPreviewStart(Math.max(0, snapMin(dragState.origStart + deltaSec)));
       const count = props.tracks().length;
       const row = Math.floor((event.clientY - dragState.chartTopClient) / ROW_H);
       const clamped = Math.max(0, Math.min(count - 1, row));
       const next = clamped === props.trackIndex() ? null : clamped;
+
+      setPreviewStart(Math.max(0, snapMin(dragState.origStart + deltaSec)));
       setTargetRow(next);
       props.onSetDragTargetRow(next);
-    } else if (dragState.mode === "resize-r") {
+      return
+    }
+
+    if (dragState.mode === "resize-r") {
       setPreviewDur(Math.max(1, snapMin(dragState.origDur + deltaSec)));
-    } else {
+      return;
+    }
       const endSec = dragState.origStart + dragState.origDur;
       const newStart = Math.min(Math.max(snapMin(dragState.origStart + deltaSec), 0), endSec - 1);
       setPreviewStart(newStart);
       setPreviewDur(endSec - newStart);
-    }
   };
 
   const onPointerUp = (): void => {
@@ -204,7 +199,6 @@ export function EventBar(props: EventBarProps): JSX.Element {
       props.onSetDragActive(false);
       document.body.style.cursor = "";
     }
-    if (tipTimer !== undefined) clearTimeout(tipTimer);
   });
 
   const cursor = (): string => {
@@ -223,9 +217,9 @@ export function EventBar(props: EventBarProps): JSX.Element {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerCancel}
-        onPointerEnter={armTip}
+        onPointerEnter={tip.arm}
         onPointerLeave={() => {
-          hideTip();
+          tip.hide();
           if (drag() === null) setHoverZone("move");
         }}
         style={{
@@ -243,17 +237,22 @@ export function EventBar(props: EventBarProps): JSX.Element {
           <span class={styles.title}>{props.event.title}</span>
         </Show>
       </div>
-      <Show when={tipVisible()}>
+      <Show when={tip.visible()}>
         <Tooltip
-          event={props.event}
-          timeFormat={props.timeFormat}
-          barX={leftPx}
-          barW={widthPx}
-          barTop={top}
-          barBottom={() => top() + BAR_H}
-          chartW={props.chartW}
+          anchorX={leftPx}
+          anchorW={widthPx}
+          anchorTop={top}
+          anchorBottom={() => top() + BAR_H}
+          containerW={props.chartW}
           placement={() => (props.trackIndex() === 0 ? "below" : "above")}
-        />
+          style={tipAccent}
+        >
+          <div class={styles.tipTitle}>{props.event.title}</div>
+          <Show when={props.event.description !== ""}>
+            <div class={styles.tipDesc}>{props.event.description}</div>
+          </Show>
+          <div class={styles.tipRange}>{tipRange()}</div>
+        </Tooltip>
       </Show>
     </>
   );
