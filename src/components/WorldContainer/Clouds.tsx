@@ -31,7 +31,9 @@ type Cloud = {
 
 function buildCloud(random: () => number, id: number, initial: boolean): Cloud {
   const variant = Math.floor(random() * CLOUD_SRCS.length);
-  return {
+
+  
+return {
     id,
     variant,
     startAngle: Math.round((random() * 360) / 10) * 10,
@@ -47,14 +49,19 @@ function buildCloud(random: () => number, id: number, initial: boolean): Cloud {
 // timer that flips this must run a tick after insertion so the 0→1 opacity
 // transition actually plays.
 function CloudSprite(props: { cloud: Cloud; fading: () => boolean }): JSX.Element {
-  const cloud = props.cloud;
+  const {cloud} = props;
   const [shown, setShown] = createSignal(cloud.initial);
+
   if (!cloud.initial) {
     const timer = setTimeout(() => setShown(true), 20);
+
     onCleanup(() => clearTimeout(timer));
   }
+
   const opacity = () => (props.fading() || !shown() ? 0 : 1);
-  return (
+
+  
+return (
     <div
       class={`${styles.orbit} ${styles[`orbit--start-${cloud.startAngle}`]}`}
       style={{ "animation-duration": `${cloud.rotationSpeed}s` }}
@@ -105,13 +112,17 @@ export function Clouds(props: {
       timer.callback();
     }, timer.remaining);
   };
+
   const schedule = (delayMs: number, callback: () => void): void => {
     const timer: PausableTimer = { callback, remaining: Math.max(0, delayMs), startedAt: 0, handle: null };
+
     timers.add(timer);
     if (props.running()) arm(timer);
   };
+
   createEffect(() => {
     const running = props.running();
+
     for (const timer of timers) {
       if (running && timer.handle == null) {
         arm(timer);
@@ -129,14 +140,17 @@ export function Clouds(props: {
   const setFadeFlag = (id: number, on: boolean): void => {
     setFading((current) => {
       const next = new Set(current);
+
       if (on) next.add(id);
       else next.delete(id);
-      return next;
+      
+return next;
     });
   };
 
   const spawn = (initial: boolean): void => {
     const cloud = buildCloud(random, nextId++, initial);
+
     setClouds((current) => [...current, cloud]);
     schedule(cloud.lifeMs - FADE_MS, () => setFadeFlag(cloud.id, true));
     schedule(cloud.lifeMs, () => {
@@ -145,6 +159,7 @@ export function Clouds(props: {
       scheduleRespawn();
     });
   };
+
   const scheduleRespawn = (): void => {
     schedule(5000 + random() * 10000, () => {
       if (clouds().length < TARGET_ALIVE) spawn(false);

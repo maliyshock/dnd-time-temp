@@ -1,13 +1,15 @@
 import { For, onCleanup, onMount, type JSX } from "solid-js";
 import type { Toast } from "../state/types";
 import { FP } from "../styles/tokens";
-import { Icon } from "./ui/icons";
+import { WarnIcon } from "./ui/icon/glyphs/warn";
+import { CloseIcon } from "./ui/icon/glyphs/close";
 import styles from "./Toasts.module.scss";
 
 const AUTO_DISMISS_MS = 3500;
 
 function ToastCard(props: { toast: Toast; onDismiss: (id: number) => void }): JSX.Element {
   let timer: number | undefined;
+
   onMount(() => {
     timer = window.setTimeout(() => props.onDismiss(props.toast.id), AUTO_DISMISS_MS);
   });
@@ -18,7 +20,7 @@ function ToastCard(props: { toast: Toast; onDismiss: (id: number) => void }): JS
   return (
     <div class={styles.card}>
       <div class={styles.iconWrap}>
-        <Icon kind="warn" color={FP.coralInk} size={14} />
+        <WarnIcon color={FP.coralInk} size="s14" />
       </div>
       <div class={styles.message}>{props.toast.message}</div>
       <button
@@ -28,7 +30,7 @@ function ToastCard(props: { toast: Toast; onDismiss: (id: number) => void }): JS
         aria-label="Dismiss"
         onClick={() => props.onDismiss(props.toast.id)}
       >
-        <Icon kind="close" color={FP.subSoft} size={13} />
+        <CloseIcon color={FP.subSoft} size="s14" />
       </button>
     </div>
   );

@@ -53,12 +53,14 @@ describe("getNow — calendar decomposition (0-based day/month)", () => {
 
   it("never produces 31-day months or leap anomalies (30-day months always)", () => {
     const lastOfFeb = 2 * MONTH - 1;
+
     expect(getNow(lastOfFeb)).toMatchObject({ years: 0, months: 1, days: 29, hours: 23, minutes: 59, seconds: 59 });
     expect(getNow(lastOfFeb + 1)).toMatchObject({ years: 0, months: 2, days: 0, hours: 0, minutes: 0, seconds: 0 });
   });
 
   it("rolls over December 30 23:59:59 into the next year", () => {
     const lastOfYear3 = 4 * YEAR - 1;
+
     expect(getNow(lastOfYear3)).toMatchObject({ years: 3, months: 11, days: 29, hours: 23, minutes: 59, seconds: 59 });
     expect(getNow(lastOfYear3 + 1)).toMatchObject({ years: 4, months: 0, days: 0, hours: 0, minutes: 0, seconds: 0 });
   });
@@ -120,6 +122,7 @@ describe("date formats", () => {
     expect(formatDateShort(T_REF)).toBe("14.01.1245");
     expect(formatDateShort(0)).toBe("01.01.0");
     const t = 7 * YEAR + 11 * MONTH + 2 * DAY; // 3 of December, year 7
+
     expect(formatDateShort(t)).toBe("03.12.7");
   });
 });
@@ -157,16 +160,20 @@ describe("mulberry32", () => {
     const b = mulberry32(1245);
     const seqA = [a(), a(), a(), a(), a()];
     const seqB = [b(), b(), b(), b(), b()];
+
     expect(seqA).toEqual(seqB);
   });
 
   it("produces different sequences for different seeds and stays in [0, 1)", () => {
     const a = mulberry32(1);
     const c = mulberry32(2);
+
     expect(a()).not.toBe(c());
     const r = mulberry32(42);
+
     for (let i = 0; i < 1000; i++) {
       const v = r();
+
       expect(v).toBeGreaterThanOrEqual(0);
       expect(v).toBeLessThan(1);
     }
@@ -178,6 +185,7 @@ describe("generateWorldName", () => {
     for (let i = 0; i < 200; i++) {
       const name = generateWorldName();
       expect(name.length).toBeGreaterThan(0);
+
       expect(name).toMatch(/^[A-Z][a-z]*$/);
     }
   });

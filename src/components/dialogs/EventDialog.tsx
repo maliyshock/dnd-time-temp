@@ -19,7 +19,7 @@ import { Input, Label } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { Textarea } from "../ui/Textarea";
 import { Swatches } from "../ui/Swatches";
-import { Icon } from "../ui/icons";
+import { TrashIcon } from "../ui/icon/glyphs/trash";
 import { DateTimePicker } from "./DateTimePicker";
 import styles from "./EventDialog.module.scss";
 
@@ -42,7 +42,8 @@ function largestUnit(durSec: number): DurUnit {
   if (durSec % DAY === 0) return "days";
   if (durSec % HOUR === 0) return "hours";
   if (durSec % MINUTE === 0) return "minutes";
-  return "seconds";
+  
+return "seconds";
 }
 
 /** A button styled exactly like an input field (final-ui FInput with suffix). */
@@ -83,15 +84,19 @@ export function EventDialog(props: {
   const handleSave = () => {
     let ok = true;
     const trimmedTitle = title().trim();
+
     if (!trimmedTitle) {
       setTitleError("Title can't be empty");
       ok = false;
     }
+
     const dur = Number(durValue()) * UNIT_MULT[durUnit()];
+
     if (!Number.isFinite(dur) || !Number.isInteger(dur) || dur < 1) {
       setDurError("Must be at least 1 second");
       ok = false;
     }
+
     if (!ok) return;
     props.onSave({
       ...props.initial,
@@ -107,14 +112,13 @@ export function EventDialog(props: {
   return (
     <Modal onClose={() => props.onClose()}>
       <Card
-        width={460}
         title="Event"
         onClose={() => props.onClose()}
         footer={
           <>
             <Show when={props.mode === "edit"}>
               <Button kind="danger" small onClick={() => props.onDelete?.(props.initial.id)}>
-                <Icon kind="trash" color={FP.coralInk} size={13} /> Delete
+                <TrashIcon color={FP.coralInk} size="s14" /> Delete
               </Button>
             </Show>
             <div class={styles.spacer} />

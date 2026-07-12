@@ -3,11 +3,14 @@
 // inline-editable year (min 0), 6×5 day grid (30 days/month),
 // legend, hour/minute inputs and AM/PM segmented (12h mode only).
 
-import { createMemo, createSignal, Show, type JSX } from "solid-js";
+import { createMemo, createSignal, Show, type JSX, For } from "solid-js";
 import type { TimeFormat } from "../../state/types";
+import { FP } from "../../styles/tokens";
 import { MONTHS_NAMES, YEAR, MONTH, DAY, HOUR, MINUTE } from "../../constants/time";
 import { getNow, type Time } from "../../utils/getNow";
 import { IconBtn } from "../ui/IconBtn";
+import { ChevronLeftIcon } from "../ui/icon/glyphs/chevron-left";
+import { ChevronRightIcon } from "../ui/icon/glyphs/chevron-right";
 import { Input } from "../ui/Input";
 import { Segmented } from "../ui/Segmented";
 import styles from "./DateTimePicker.module.scss";
@@ -41,8 +44,10 @@ export function DateTimePicker(props: {
     setYearDraft(String(viewYear()));
     setYearEditing(true);
   };
+
   const commitYear = () => {
     const year = parseInt(yearDraft(), 10);
+
     // Reject negatives and garbage — the year can't go below 0.
     if (Number.isFinite(year) && year >= 0) setViewYear(year);
     setYearEditing(false);
@@ -58,6 +63,7 @@ export function DateTimePicker(props: {
       setViewMonth((month) => month - 1);
     }
   };
+
   const nextMonth = () => {
     if (viewMonth() === 11) {
       setViewMonth(0);
@@ -83,30 +89,39 @@ export function DateTimePicker(props: {
     selected().days + 1 === day && selected().months === viewMonth() && selected().years === viewYear();
   const isToday = (day: number) => {
     const today = todayParts();
-    return today !== null && today.days + 1 === day && today.months === viewMonth() && today.years === viewYear();
+
+
+return today !== null && today.days + 1 === day && today.months === viewMonth() && today.years === viewYear();
   };
 
   // ---- time fields ----
   const hourDisplay = () => {
     const hour = selected().hours;
     if (props.timeFormat === "24h") return pad2(hour);
-    return pad2(hour % 12 === 0 ? 12 : hour % 12);
+
+return pad2(hour % 12 === 0 ? 12 : hour % 12);
   };
+
   const onHourInput = (raw: string) => {
     const value = parseInt(raw, 10);
+
     if (!Number.isFinite(value)) return;
     if (props.timeFormat === "24h") {
       commit({ hours: clampInt(value, 0, 23) });
     } else {
       const isPM = selected().hours >= 12;
+
       commit({ hours: (clampInt(value, 1, 12) % 12) + (isPM ? 12 : 0) });
     }
   };
+
   const onMinuteInput = (raw: string) => {
     const value = parseInt(raw, 10);
+
     if (!Number.isFinite(value)) return;
     commit({ minutes: clampInt(value, 0, 59) });
   };
+
   const ampm = () => (selected().hours < 12 ? "AM" : "PM");
   const onAmPm = (value: string) => {
     commit({ hours: (selected().hours % 12) + (value === "PM" ? 12 : 0) });
@@ -116,7 +131,9 @@ export function DateTimePicker(props: {
     <div class={styles.picker}>
       {/* month stepper */}
       <div class={styles.stepper}>
-        <IconBtn kind="chev-l" title="Previous month" onClick={prevMonth} />
+        <IconBtn title="Previous month" onClick={prevMonth}>
+          <ChevronLeftIcon color={FP.primaryDeep} size="s14" />
+        </IconBtn>
         <div class={styles.monthLabel}>
           {MONTHS_NAMES[viewMonth()]} ·{" "}
           <Show
@@ -146,12 +163,14 @@ export function DateTimePicker(props: {
             />
           </Show>
         </div>
-        <IconBtn kind="chev-r" title="Next month" onClick={nextMonth} />
+        <IconBtn title="Next month" onClick={nextMonth}>
+          <ChevronRightIcon color={FP.primaryDeep} size="s14" />
+        </IconBtn>
       </div>
 
       {/* day grid: 6 columns × 5 rows of 30 */}
       <div class={styles.dayGrid}>
-        {DAYS.map((day) => (
+        <For each={DAYS}>{(day) => (
           <button
             type="button"
             onClick={() => commit({ years: viewYear(), months: viewMonth(), days: day - 1 })}
@@ -160,7 +179,7 @@ export function DateTimePicker(props: {
           >
             {day}
           </button>
-        ))}
+        )}</For>
       </div>
 
       {/* legend */}

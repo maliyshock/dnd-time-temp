@@ -4,13 +4,13 @@
 
 import { createSignal, type JSX } from "solid-js";
 import type { TimeFormat } from "../../state/types";
-import { FP } from "../../styles/tokens";
 import { formatClockShort, formatDateLong } from "../../utils/calendar";
 import { Modal } from "../ui/Modal";
 import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
-import { Icon } from "../ui/icons";
+import { WarnIcon } from "../ui/icon/glyphs/warn";
 import { DateTimePicker } from "./DateTimePicker";
+import { Note } from "../ui/Note";
 import styles from "./DateTimeDialog.module.scss";
 
 export function DateTimeDialog(props: {
@@ -24,7 +24,6 @@ export function DateTimeDialog(props: {
   return (
     <Modal onClose={() => props.onClose()}>
       <Card
-        width={420}
         title="Set date & time"
         onClose={() => props.onClose()}
         footer={
@@ -44,10 +43,9 @@ export function DateTimeDialog(props: {
           timeFormat={props.timeFormat}
           todaySec={props.valueSec}
         />
-        <div class={styles.note}>
-          <Icon kind="warn" color={FP.subSoft} size={12} />
+        <Note icon={WarnIcon}>
           Time is paused while this dialog is open; it resumes on close.
-        </div>
+        </Note>
       </Card>
     </Modal>
   );

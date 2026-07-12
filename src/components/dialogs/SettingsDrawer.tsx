@@ -3,11 +3,13 @@
 // mode, Close button and a "Cookie settings" link.
 
 import { Show, type JSX } from "solid-js";
+import { FP } from "../../styles/tokens";
 import type { Settings, TimeFormat } from "../../state/types";
 import { formatClockShort } from "../../utils/calendar";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { IconBtn } from "../ui/IconBtn";
+import { CloseIcon } from "../ui/icon/glyphs/close";
 import { Segmented } from "../ui/Segmented";
 import { Toggle } from "../ui/Toggle";
 import styles from "./SettingsDrawer.module.scss";
@@ -38,7 +40,9 @@ export function SettingsDrawer(props: {
       <div class={styles.panel}>
         <div class={styles.header}>
           <div class={styles.title}>Settings</div>
-          <IconBtn kind="close" title="Close" onClick={() => props.onClose()} />
+          <IconBtn title="Close" onClick={() => props.onClose()}>
+            <CloseIcon color={FP.primaryDeep} size="s14" />
+          </IconBtn>
         </div>
 
         <Row

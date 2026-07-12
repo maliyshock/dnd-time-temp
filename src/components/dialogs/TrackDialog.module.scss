@@ -1,5 +1,3 @@
-@use "../../styles/mixins" as mx;
-
 .iconChip {
 	width: 34px;
 	height: 34px;
@@ -32,7 +30,3 @@
 	flex: 1;
 }
 
-.note {
-	@include mx.dialog-note;
-	font-family: var(--fp-font);
-}

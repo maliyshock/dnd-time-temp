@@ -1,6 +1,6 @@
 import { Show, onMount, type JSX } from "solid-js";
 import { FP } from "../../styles/tokens";
-import { Icon } from "./icons";
+import { WarnIcon } from "./icon/glyphs/warn";
 import styles from "./Input.module.scss";
 
 /** Shared class for native form fields: no UA outline, design placeholder color. */
@@ -23,10 +23,12 @@ export function Input(props: {
   autofocus?: boolean;
 }) {
   let inputEl: HTMLInputElement | undefined;
+
   onMount(() => {
     if (props.autofocus) inputEl?.focus();
   });
-  return (
+  
+return (
     <div class={styles.field}>
       <Show when={props.label}>
         <Label>{props.label}</Label>
@@ -51,7 +53,7 @@ export function Input(props: {
       </div>
       <Show when={props.error}>
         <div class={styles.errorRow}>
-          <Icon kind="warn" color={FP.coralInk} size={12} />
+          <WarnIcon color={FP.coralInk} size="s12" />
           <span class={styles.errorText}>{props.error}</span>
         </div>
       </Show>

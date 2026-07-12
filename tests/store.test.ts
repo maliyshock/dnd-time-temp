@@ -1,13 +1,15 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { createAppStore, type AppStore } from "../src/state/store";
-import { STORE_KEY, save, load, ERA_YEAR, type StorageLike, type Snapshot } from "../src/state/persistence";
+import { STORE_KEY, save, load, ERA_YEAR, type StorageLike, type Snapshot } from "../src/state/persistence/persistence";
 import { secOf } from "../src/state/timeEngine";
 import { DAY, HOUR, MINUTE, YEAR } from "../src/constants/time";
 import type { PersistShapeV1, TimeElement } from "../src/state/types";
 
 function memStorage(): StorageLike & { data: Map<string, string> } {
   const data = new Map<string, string>();
-  return {
+
+
+return {
     data,
     getItem: (k) => data.get(k) ?? null,
     setItem: (k, v) => {
@@ -17,10 +19,13 @@ function memStorage(): StorageLike & { data: Map<string, string> } {
 }
 
 const createdStores: AppStore[] = [];
+
 function newStore(opts: Parameters<typeof createAppStore>[0]): AppStore {
   const store = createAppStore(opts);
+
   createdStores.push(store);
-  return store;
+
+return store;
 }
 
 /** Store wired to a fake clock + fake storage. */
@@ -28,7 +33,9 @@ function makeStore(startMs = 1_000_000) {
   const clock = { t: startMs };
   const storage = memStorage();
   const store = newStore({ storage, now: () => clock.t });
-  return { store, clock, storage };
+
+
+return { store, clock, storage };
 }
 
 // 14 Jan (day index 13) 11:42:07, Year 1245.
@@ -43,6 +50,7 @@ afterEach(() => {
 describe("initial load", () => {
   it("seeds the demo world on empty storage", () => {
     const { store } = makeStore();
+
     expect(store.worlds()).toHaveLength(1);
     expect(store.activeWorld().name).toBe("Tumblewick");
     expect(store.running()).toBe(true);
@@ -56,9 +64,11 @@ describe("initial load", () => {
     const seeded = load(storage, 0); // demo
     const runningWorlds = seeded.worlds.map((w) => ({ ...w, running: true, anchorMs: 0 }));
     const snap: Snapshot = { ...seeded, worlds: runningWorlds };
+
     save(storage, snap, 10_000);
 
     const store = newStore({ storage, now: () => 70_000 }); // 60 s later
+
     expect(store.running()).toBe(true);
     expect(store.currentSec()).toBe(DEMO_SEC + 10 + 60); // 10 s ran before save + 60 s catch-up
   });
@@ -67,6 +77,7 @@ describe("initial load", () => {
 describe("play / pause / step / setTime", () => {
   it("play starts the clock; currentSec follows the fake clock", () => {
     const { store, clock } = makeStore();
+
     store.play();
     expect(store.running()).toBe(true);
     clock.t += 10_000;
@@ -76,6 +87,7 @@ describe("play / pause / step / setTime", () => {
 
   it("play is a no-op while already running (anchor preserved)", () => {
     const { store, clock } = makeStore();
+
     store.play();
     clock.t += 1_000;
     store.play();
@@ -85,6 +97,7 @@ describe("play / pause / step / setTime", () => {
 
   it("pause folds elapsed time and freezes the clock", () => {
     const { store, clock } = makeStore();
+
     store.play();
     clock.t += 5_000;
     store.pause();
@@ -96,6 +109,7 @@ describe("play / pause / step / setTime", () => {
 
   it("toggleRunning flips the state", () => {
     const { store } = makeStore();
+
     expect(store.running()).toBe(true); // seed starts running
     store.toggleRunning();
     expect(store.running()).toBe(false);
@@ -105,6 +119,7 @@ describe("play / pause / step / setTime", () => {
 
   it("stepTime works while paused and clamps at zero", () => {
     const { store } = makeStore();
+
     store.setTime(50);
     store.stepTime(-3600);
     expect(store.currentSec()).toBe(0);
@@ -114,6 +129,7 @@ describe("play / pause / step / setTime", () => {
 
   it("stepTime works while running without losing flow (§4.1.6)", () => {
     const { store, clock } = makeStore();
+
     store.play();
     clock.t += 10_000;
     store.stepTime(3600);
@@ -125,6 +141,7 @@ describe("play / pause / step / setTime", () => {
 
   it("setTime jumps and re-anchors a running clock", () => {
     const { store, clock } = makeStore();
+
     store.play();
     clock.t += 10_000;
     store.setTime(86_400);
@@ -139,6 +156,7 @@ describe("play / pause / step / setTime", () => {
 describe("world CRUD", () => {
   it("addWorld validates: empty / whitespace name", () => {
     const { store } = makeStore();
+
     expect(store.addWorld("")).toEqual({ ok: false, error: "World name can't be empty." });
     expect(store.addWorld("   ")).toEqual({ ok: false, error: "World name can't be empty." });
     expect(store.worlds()).toHaveLength(1);
@@ -146,6 +164,7 @@ describe("world CRUD", () => {
 
   it("addWorld validates: duplicate name, case-insensitive and trimmed", () => {
     const { store } = makeStore();
+
     expect(store.addWorld("tumblewick")).toEqual({
       ok: false,
       error: "A world with this name already exists.",
@@ -159,9 +178,11 @@ describe("world CRUD", () => {
   it("addWorld creates a paused world at year 1 day start with default tracks, no events", () => {
     const { store } = makeStore();
     const res = store.addWorld("  Avalon  ");
+
     expect(res.ok).toBe(true);
     const id = res.ok ? res.id : "";
     const w = store.worlds().find((x) => x.id === id)!;
+
     expect(w.name).toBe("Avalon");
     expect(w.running).toBe(false);
     expect(w.anchorMs).toBeNull();
@@ -181,6 +202,7 @@ describe("world CRUD", () => {
     const { store } = makeStore();
     const res = store.addWorld("Avalon");
     const id = res.ok ? res.id : "";
+
     expect(store.renameWorld(id, " ")).toEqual({ ok: false, error: "World name can't be empty." });
     expect(store.renameWorld(id, "Tumblewick")).toEqual({
       ok: false,
@@ -193,6 +215,7 @@ describe("world CRUD", () => {
 
   it("deleteWorld refuses to delete the last world (§4.2)", () => {
     const { store } = makeStore();
+
     expect(store.deleteWorld(store.activeWorld().id)).toBe(false);
     expect(store.worlds()).toHaveLength(1);
   });
@@ -202,6 +225,7 @@ describe("world CRUD", () => {
     const res = store.addWorld("Avalon");
     const otherId = res.ok ? res.id : "";
     const activeId = store.activeWorld().id;
+
     expect(store.deleteWorld(activeId)).toBe(true);
     expect(store.worlds()).toHaveLength(1);
     expect(store.activeWorld().id).toBe(otherId);
@@ -211,12 +235,14 @@ describe("world CRUD", () => {
     const { store } = makeStore();
     const res = store.addWorld("Avalon");
     const otherId = res.ok ? res.id : "";
+
     expect(store.deleteWorld(otherId)).toBe(true);
     expect(store.activeWorld().name).toBe("Tumblewick");
   });
 
   it("deleteWorld returns false for an unknown id", () => {
     const { store } = makeStore();
+
     store.addWorld("Avalon");
     expect(store.deleteWorld("ghost")).toBe(false);
     expect(store.worlds()).toHaveLength(2);
@@ -234,6 +260,7 @@ describe("world CRUD", () => {
     expect(store.running()).toBe(false); // Avalon has its own paused clock
 
     const tumble = store.worlds().find((w) => w.id === tumbleId)!;
+
     expect(tumble.running).toBe(true); // still flowing in the background
     clock.t += 30_000;
     expect(secOf(tumble, clock.t)).toBe(DEMO_SEC + 30);
@@ -248,10 +275,12 @@ describe("tracks", () => {
   it("upsertTrack adds a new track and updates an existing one", () => {
     const { store } = makeStore();
     const before = store.activeWorld().tracks.length;
+
     store.upsertTrack({ id: "t-new", name: "Weather", icon: "globe" });
     expect(store.activeWorld().tracks).toHaveLength(before + 1);
     store.upsertTrack({ id: "t-new", name: "Omens", icon: null });
     const t = store.activeWorld().tracks.find((x) => x.id === "t-new")!;
+
     expect(t.name).toBe("Omens");
     expect(t.icon).toBeNull();
     expect(store.activeWorld().tracks).toHaveLength(before + 1);
@@ -260,6 +289,7 @@ describe("tracks", () => {
   it("upsertTrack trims the name and ignores empty names", () => {
     const { store } = makeStore();
     const before = store.activeWorld().tracks.length;
+
     store.upsertTrack({ id: "t-x", name: "   ", icon: null });
     expect(store.activeWorld().tracks).toHaveLength(before);
     store.upsertTrack({ id: "t-x", name: "  Rumors  ", icon: null });
@@ -270,6 +300,7 @@ describe("tracks", () => {
     const { store } = makeStore();
     const victim = store.activeWorld().tracks[0];
     const hadEvents = store.activeWorld().events.some((e) => e.trackId === victim.id);
+
     expect(hadEvents).toBe(true);
     expect(store.deleteTrack(victim.id)).toBe(true);
     expect(store.activeWorld().tracks.some((t) => t.id === victim.id)).toBe(false);
@@ -279,16 +310,20 @@ describe("tracks", () => {
   it("the last track can't be deleted", () => {
     const { store } = makeStore();
     const tracks = [...store.activeWorld().tracks];
+
     for (let i = 0; i < tracks.length - 1; i++) {
       expect(store.deleteTrack(tracks[i].id)).toBe(true);
     }
+
     const last = tracks[tracks.length - 1];
+
     expect(store.deleteTrack(last.id)).toBe(false);
     expect(store.activeWorld().tracks).toHaveLength(1);
   });
 
   it("deleteTrack with an unknown id is a no-op returning false", () => {
     const { store } = makeStore();
+
     expect(store.deleteTrack("nope")).toBe(false);
     expect(store.activeWorld().tracks.length).toBeGreaterThan(1);
   });
@@ -309,8 +344,10 @@ describe("events", () => {
   it("upsertEvent adds a new event to the active world", () => {
     const { store } = makeStore();
     const trackId = store.activeWorld().tracks[0].id;
+
     store.upsertEvent(ev({ trackId }));
     const got = store.activeWorld().events.find((e) => e.id === "e-test")!;
+
     expect(got.title).toBe("Test event");
     expect(got.startSec).toBe(1000);
     expect(got.durSec).toBe(600);
@@ -319,11 +356,14 @@ describe("events", () => {
   it("upsertEvent updates an existing event by id", () => {
     const { store } = makeStore();
     const trackId = store.activeWorld().tracks[0].id;
+
     store.upsertEvent(ev({ trackId }));
     const before = store.activeWorld().events.length;
+
     store.upsertEvent(ev({ trackId, title: "Renamed", durSec: 60 }));
     expect(store.activeWorld().events.length).toBe(before);
     const got = store.activeWorld().events.find((e) => e.id === "e-test")!;
+
     expect(got.title).toBe("Renamed");
     expect(got.durSec).toBe(60);
   });
@@ -331,8 +371,10 @@ describe("events", () => {
   it("upsertEvent clamps startSec at 0 and floors durSec to an integer >= 1", () => {
     const { store } = makeStore();
     const trackId = store.activeWorld().tracks[0].id;
+
     store.upsertEvent(ev({ trackId, startSec: -50, durSec: 0.4 }));
     let got = store.activeWorld().events.find((e) => e.id === "e-test")!;
+
     expect(got.startSec).toBe(0);
     expect(got.durSec).toBe(1);
     store.upsertEvent(ev({ trackId, startSec: 10, durSec: 5.7 }));
@@ -344,6 +386,7 @@ describe("events", () => {
     const { store } = makeStore();
     const seedCount = store.activeWorld().events.length;
     const victim = store.activeWorld().events[0].id;
+
     store.deleteEvent(victim);
     expect(store.activeWorld().events.length).toBe(seedCount - 1);
     expect(store.activeWorld().events.some((e) => e.id === victim)).toBe(false);
@@ -353,6 +396,7 @@ describe("events", () => {
 describe("settings & consent", () => {
   it("setSetting updates the reactive settings object", () => {
     const { store } = makeStore();
+
     expect(store.settings.timeFormat).toBe("24h");
     store.setSetting("timeFormat", "12h");
     expect(store.settings.timeFormat).toBe("12h");
@@ -363,6 +407,7 @@ describe("settings & consent", () => {
 
   it("setConsent records the choice", () => {
     const { store } = makeStore();
+
     store.setConsent("accepted");
     expect(store.consent()).toBe("accepted");
     store.setConsent("declined");
@@ -373,10 +418,12 @@ describe("settings & consent", () => {
 describe("toasts", () => {
   it("pushToast adds, dismissToast removes by id", () => {
     const { store } = makeStore();
+
     store.pushToast("first");
     store.pushToast("second");
     expect(store.toasts().map((t) => t.message)).toEqual(["first", "second"]);
     const firstId = store.toasts()[0].id;
+
     store.dismissToast(firstId);
     expect(store.toasts().map((t) => t.message)).toEqual(["second"]);
   });
@@ -384,6 +431,7 @@ describe("toasts", () => {
   it("toasts auto-dismiss after 3.5 s", () => {
     vi.useFakeTimers();
     const { store } = makeStore();
+
     store.pushToast("ephemeral");
     expect(store.toasts()).toHaveLength(1);
     vi.advanceTimersByTime(3_499);
@@ -397,6 +445,7 @@ describe("persistence wiring", () => {
   it("seeds are persisted immediately on first run (§4.8)", () => {
     const { storage } = makeStore();
     const shape = JSON.parse(storage.data.get(STORE_KEY)!) as PersistShapeV1;
+
     expect(shape.v).toBe(1);
     expect(shape.worlds).toHaveLength(1);
   });
@@ -404,9 +453,11 @@ describe("persistence wiring", () => {
   it("mutations schedule a trailing throttled save (~1 s)", () => {
     vi.useFakeTimers();
     const { store, storage } = makeStore();
+
     store.addWorld("Avalon");
     // The first-run seed save exists, but the mutation hasn't been flushed yet.
     let shape = JSON.parse(storage.data.get(STORE_KEY)!) as PersistShapeV1;
+
     expect(shape.worlds).toHaveLength(1); // not yet
     vi.advanceTimersByTime(1_000);
     shape = JSON.parse(storage.data.get(STORE_KEY)!) as PersistShapeV1;
@@ -417,11 +468,13 @@ describe("persistence wiring", () => {
   it("coalesces a burst of mutations into one trailing save", () => {
     vi.useFakeTimers();
     const { store, storage } = makeStore();
+
     store.addWorld("Avalon");
     store.setSetting("showStars", false);
     store.setConsent("accepted");
     vi.advanceTimersByTime(1_000);
     const shape = JSON.parse(storage.data.get(STORE_KEY)!) as PersistShapeV1;
+
     expect(shape.worlds).toHaveLength(2);
     expect(shape.settings.showStars).toBe(false);
     expect(shape.consent).toBe("accepted");
@@ -429,11 +482,13 @@ describe("persistence wiring", () => {
 
   it("persistNow saves immediately", () => {
     const { store, storage, clock } = makeStore();
+
     store.play();
     clock.t += 5_000;
     store.persistNow();
     const shape = JSON.parse(storage.data.get(STORE_KEY)!) as PersistShapeV1;
     const w = shape.worlds[0];
+
     expect(w.running).toBe(true);
     expect(w.sec).toBe(DEMO_SEC + 5); // folded at save time
     expect(w.savedAtMs).toBe(clock.t);
@@ -441,6 +496,7 @@ describe("persistence wiring", () => {
 
   it("a new store picks up where the previous one left off", () => {
     const { store, storage, clock } = makeStore();
+
     store.play();
     clock.t += 5_000;
     store.setSetting("timeFormat", "12h");
@@ -448,6 +504,7 @@ describe("persistence wiring", () => {
 
     clock.t += 60_000;
     const store2 = newStore({ storage, now: () => clock.t });
+
     expect(store2.running()).toBe(true);
     expect(store2.currentSec()).toBe(DEMO_SEC + 65);
     expect(store2.settings.timeFormat).toBe("12h");
@@ -461,6 +518,7 @@ describe("dispose", () => {
     const storage = memStorage();
     const setItem = vi.spyOn(storage, "setItem");
     const store = createAppStore({ storage, now: () => clock.t });
+
     setItem.mockClear(); // ignore the initial seed write
     store.stepTime(60); // schedules a trailing save ~1 s later
     store.dispose();
@@ -471,6 +529,7 @@ describe("dispose", () => {
   it("clears pending toast auto-dismiss timers", () => {
     vi.useFakeTimers();
     const { store } = makeStore();
+
     store.pushToast("boom");
     expect(store.toasts()).toHaveLength(1);
     store.dispose();

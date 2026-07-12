@@ -6,7 +6,7 @@
 import { createSignal, onCleanup, Show, type JSX } from "solid-js";
 import { FP } from "../../styles/tokens";
 import { Button } from "../ui/Button";
-import { Icon } from "../ui/icons";
+import { ScrollIcon } from "../ui/icon/glyphs/scroll";
 import styles from "./CookieBanner.module.scss";
 
 type Variant = {
@@ -65,6 +65,7 @@ export function CookieBanner(props: {
       dismissTimer = undefined;
     }
   };
+
   onCleanup(clearDismiss);
 
   const choose = (nextChoice: "accepted" | "declined") => {
@@ -72,6 +73,7 @@ export function CookieBanner(props: {
     setChoice(nextChoice);
     dismissTimer = window.setTimeout(() => props.onDismiss(), 4000);
   };
+
   const closeNow = () => {
     clearDismiss();
     props.onDismiss();
@@ -81,7 +83,7 @@ export function CookieBanner(props: {
     <div class={styles.banner}>
       <div class={styles.body}>
         <div class={styles.iconBox}>
-          <Icon kind="scroll" color={FP.primary} size={24} />
+          <ScrollIcon color={FP.primary} size="s24" />
         </div>
         <Show
           when={choice() === null}

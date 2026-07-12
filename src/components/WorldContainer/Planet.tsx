@@ -1,5 +1,5 @@
 import { Show, type JSX } from "solid-js";
-import { PlayIcon, StopIcon } from "../ui/icons";
+import { PlayIcon, StopIcon } from "./PlanetToggleIcons";
 import groundDesktop from "../../assets/small_world/ground.webp";
 import groundMobile from "../../assets/small_world/ground_mob.webp";
 import atmoDesktop from "../../assets/small_world/atmo.webp";

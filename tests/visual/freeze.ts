@@ -11,6 +11,7 @@ export async function freeze(page: Page): Promise<void> {
     } catch {
       /* private mode — store uses in-memory fallback */
     }
+
     Math.random = () => 0.42; // pins the StarField seed
     Date.now = () => Date.parse("2026-06-25T12:00:00Z");
   });

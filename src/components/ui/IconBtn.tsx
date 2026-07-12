@@ -1,8 +1,9 @@
-import { FP } from "../../styles/tokens";
-import { Icon, type IconKind } from "./icons";
+import type { JSX } from "solid-js";
 import styles from "./IconBtn.module.scss";
 
-export function IconBtn(props: { kind: IconKind; color?: string; onClick?: () => void; title?: string }) {
+type IconBtnProps = { children: JSX.Element; onClick?: () => void; title?: string };
+
+export function IconBtn(props: IconBtnProps) {
   return (
     <button
       type="button"
@@ -11,7 +12,7 @@ export function IconBtn(props: { kind: IconKind; color?: string; onClick?: () =>
       aria-label={props.title}
       onClick={() => props.onClick?.()}
     >
-      <Icon kind={props.kind} color={props.color ?? FP.primaryDeep} size={14} />
+      {props.children}
     </button>
   );
 }

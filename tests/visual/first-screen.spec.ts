@@ -17,6 +17,7 @@ test("clock block — component baseline", async ({ page }) => {
   await freeze(page);
   await page.goto("/");
   const clock = page.getByTestId("clock-block");
+
   await clock.waitFor();
   await settle(page);
   await expect(clock).toHaveScreenshot("clock-block.png");
@@ -27,6 +28,7 @@ test("sky — day component baseline", async ({ page }) => {
   await freeze(page);
   await page.goto("/");
   const sky = page.getByTestId("sky");
+
   await sky.waitFor();
   await settle(page);
   await expect(sky).toHaveScreenshot("sky.png");
@@ -37,6 +39,7 @@ test("sky — night component baseline", async ({ page }) => {
   await freezeNight(page);
   await page.goto("/");
   const sky = page.getByTestId("sky");
+
   await sky.waitFor();
   await settle(page);
   await expect(sky).toHaveScreenshot("sky-night.png");
@@ -47,6 +50,7 @@ test("star field — night component baseline", async ({ page }) => {
   await freezeNight(page);
   await page.goto("/");
   const starField = page.getByTestId("star-field");
+
   await starField.waitFor();
   await settle(page);
   await expect(starField).toHaveScreenshot("star-field.png");
@@ -58,6 +62,7 @@ test("planet — component baseline", async ({ page }) => {
   await freeze(page);
   await page.goto("/");
   const planet = page.getByTestId("planet");
+
   await planet.waitFor();
   await settle(page);
   await expect(planet).toHaveScreenshot("planet.png");
@@ -69,6 +74,7 @@ test("aura-clouds — component baseline", async ({ page }) => {
   await freeze(page);
   await page.goto("/");
   const auraClouds = page.getByTestId("aura-clouds");
+
   await auraClouds.waitFor();
   await settle(page);
   await expect(auraClouds).toHaveScreenshot("aura-clouds.png");
@@ -80,6 +86,7 @@ test("sun — component baseline", async ({ page }) => {
   await freeze(page);
   await page.goto("/");
   const sun = page.getByTestId("sun-layer");
+
   await sun.waitFor();
   await settle(page);
   await expect(sun).toHaveScreenshot("sun.png");
@@ -91,6 +98,7 @@ test("timeline — panel shell baseline", async ({ page }) => {
   await freeze(page);
   await page.goto("/");
   const timeline = page.getByTestId("timeline");
+
   await timeline.waitFor();
   // Fresh storage shows the cookie banner, then a dismiss toast — both overlap
   // the footer. Dismiss the banner and wait for the toast to auto-clear.
@@ -106,6 +114,7 @@ test("header — component baseline", async ({ page }) => {
   await freeze(page);
   await page.goto("/");
   const header = page.getByTestId("app-header");
+
   await header.waitFor();
   await settle(page);
   await expect(header).toHaveScreenshot("header.png");

@@ -13,7 +13,12 @@ import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
 import { IconBtn } from "../ui/IconBtn";
 import { Input } from "../ui/Input";
-import { Icon } from "../ui/icons";
+import { DiceIcon } from "../ui/icon/glyphs/dice";
+import { GlobeIcon } from "../ui/icon/glyphs/globe";
+import { WarnIcon } from "../ui/icon/glyphs/warn";
+import { PencilIcon } from "../ui/icon/glyphs/pencil";
+import { TrashIcon } from "../ui/icon/glyphs/trash";
+import { Note } from "../ui/Note";
 import styles from "./WorldsDialog.module.scss";
 
 type EditState = { kind: "edit"; id: string } | { kind: "create" } | null;
@@ -38,15 +43,18 @@ export function WorldsDialog(props: {
       revertTimer = undefined;
     }
   };
+
   const startConfirm = (id: string) => {
     clearRevert();
     setConfirming(id);
     revertTimer = window.setTimeout(() => setConfirming(null), 4000);
   };
+
   const stopConfirm = () => {
     clearRevert();
     setConfirming(null);
   };
+
   onCleanup(clearRevert);
 
   const lastWorld = () => props.worlds().length === 1;
@@ -59,22 +67,27 @@ export function WorldsDialog(props: {
     setDraftName(name);
     setEdit({ kind: "edit", id });
   };
+
   const startCreate = () => {
     stopConfirm();
     setDraftName("");
     setEdit({ kind: "create" });
   };
+
   const cancelEdit = () => {
     setEdit(null);
     setDraftName("");
   };
+
   const commitEdit = () => {
     const editState = edit();
+
     if (!editState) return;
     const ok =
       editState.kind === "create"
         ? props.onCreate(draftName())
         : props.onRename(editState.id, draftName());
+
     if (ok) cancelEdit();
   };
 
@@ -97,7 +110,7 @@ export function WorldsDialog(props: {
           onClick={() => setDraftName(generateWorldName())}
           class={styles.diceBtn}
         >
-          <Icon kind="dice" color={FP.primaryDeep} size={16} />
+          <DiceIcon color={FP.primaryDeep} size="s16" />
         </button>
         <Button kind="ghost" small onClick={cancelEdit}>
           Cancel
@@ -106,22 +119,20 @@ export function WorldsDialog(props: {
           Save
         </Button>
       </div>
-      <div class={styles.note}>
-        <Icon kind="dice" color={FP.subSoft} size={12} />
+      <Note icon={DiceIcon}>
         <Show
           when={edit()?.kind === "create"}
           fallback="Roll the dice for a random name."
         >
           Roll the dice for a random name. Date &amp; time are set from the header's date pill.
         </Show>
-      </div>
+      </Note>
     </div>
   );
 
   return (
     <Modal onClose={() => props.onClose()}>
       <Card
-        width={460}
         title="Your worlds"
         onClose={() => props.onClose()}
         footer={
@@ -136,9 +147,13 @@ export function WorldsDialog(props: {
               const active = () => world.id === props.activeId();
               const editing = () => {
                 const editState = edit();
-                return editState?.kind === "edit" && editState.id === world.id;
+
+                
+return editState?.kind === "edit" && editState.id === world.id;
               };
-              return (
+
+              
+return (
                 <div
                   onClick={() => {
                     if (!editing()) props.onSwitch(world.id);
@@ -147,7 +162,7 @@ export function WorldsDialog(props: {
                   classList={{ [styles.active]: active(), [styles.editing]: editing() }}
                 >
                   <div class={styles.avatar} classList={{ [styles.active]: active() }}>
-                    <Icon kind="globe" color={FP.primary} size={18} />
+                    <GlobeIcon color={FP.primary} size="s18" />
                   </div>
                   <Show when={!editing()} fallback={<div onClick={(event) => event.stopPropagation()} class={styles.grow}>{editor()}</div>}>
                   <div class={styles.info}>
@@ -171,16 +186,18 @@ export function WorldsDialog(props: {
                       when={confirming() === world.id}
                       fallback={
                         <>
-                          <IconBtn kind="pencil" title="Edit world" onClick={() => startEdit(world.id, world.name)} />
+                          <IconBtn title="Edit world" onClick={() => startEdit(world.id, world.name)}>
+                            <PencilIcon color={FP.primaryDeep} size="s14" />
+                          </IconBtn>
                           <div class={styles.trashWrap} classList={{ [styles.disabled]: lastWorld() }}>
                             <IconBtn
-                              kind="trash"
-                              color={FP.coralInk}
                               title="Delete world"
                               onClick={() => {
                                 if (!lastWorld()) startConfirm(world.id);
                               }}
-                            />
+                            >
+                              <TrashIcon color={FP.coralInk} size="s14" />
+                            </IconBtn>
                           </div>
                         </>
                       }
@@ -208,16 +225,15 @@ export function WorldsDialog(props: {
           <Show when={edit()?.kind === "create"}>
             <div class={styles.createRow}>
               <div class={styles.avatar}>
-                <Icon kind="globe" color={FP.primary} size={18} />
+                <GlobeIcon color={FP.primary} size="s18" />
               </div>
               {editor()}
             </div>
           </Show>
         </div>
-        <div class={styles.note}>
-          <Icon kind="warn" color={FP.subSoft} size={12} />
+        <Note icon={WarnIcon}>
           The last remaining world can't be deleted.
-        </div>
+        </Note>
       </Card>
     </Modal>
   );

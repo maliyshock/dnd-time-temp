@@ -21,10 +21,12 @@ function ensureGtag(): void {
   window.gtag = function gtag(...args: unknown[]) {
     window.dataLayer!.push(args);
   };
+
   window.gtag("js", new Date());
   window.gtag("consent", "default", { analytics_storage: "denied" });
   window.gtag("config", GA_ID, { anonymize_ip: true });
   const script = document.createElement("script");
+
   script.async = true;
   script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
   document.head.appendChild(script);

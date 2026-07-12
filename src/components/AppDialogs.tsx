@@ -23,12 +23,14 @@ export function AppDialogs(props: {
   nowSec: () => number;
   setCookieVisible: (visible: boolean) => void;
 }): JSX.Element {
-  const store = props.store;
-  const closeDialog = props.closeDialog;
+  const {store} = props;
+  const {closeDialog} = props;
 
   const dialogOf = <Kind extends ActiveDialog["kind"]>(kind: Kind) => {
     const dialog = props.activeDialog();
-    return dialog?.kind === kind ? (dialog as Extract<ActiveDialog, { kind: Kind }>) : null;
+
+    
+return dialog?.kind === kind ? (dialog as Extract<ActiveDialog, { kind: Kind }>) : null;
   };
 
   return (
@@ -75,20 +77,28 @@ export function AppDialogs(props: {
           onSwitch={(id) => store.switchWorld(id)}
           onRename={(id, name) => {
             const result = store.renameWorld(id, name);
+
             if (!result.ok) {
               store.pushToast(result.error);
-              return false;
+              
+return false;
             }
-            return true;
+
+            
+return true;
           }}
           onCreate={(name) => {
             const result = store.addWorld(name);
+
             if (!result.ok) {
               store.pushToast(result.error);
-              return false;
+              
+return false;
             }
+
             store.switchWorld(result.id);
-            return true;
+            
+return true;
           }}
           onDelete={(id) => store.deleteWorld(id)}
           onClose={closeDialog}
@@ -104,8 +114,10 @@ export function AppDialogs(props: {
             onSave={(track) => store.upsertTrack(track)}
             onDelete={(id) => {
               const ok = store.deleteTrack(id);
+
               if (!ok) store.pushToast("The last track can't be deleted.");
-              return ok;
+              
+return ok;
             }}
             onClose={closeDialog}
           />

@@ -1,9 +1,12 @@
-export const SECOND = 1;
+const SECOND = 1;
+
 export const MINUTE = SECOND * 60;
 export const HOUR = MINUTE * 60;
-export const DAY_HOURS = 24;
+const DAY_HOURS = 24;
+
 export const DAY = DAY_HOURS * HOUR;
-export const DAYS_IN_MONTH = 30;
+const DAYS_IN_MONTH = 30;
+
 export const MONTH = DAYS_IN_MONTH * DAY;
 
 export const MONTHS_NAMES: string[] = [
@@ -21,5 +24,6 @@ export const MONTHS_NAMES: string[] = [
   "December",
 ];
 
-export const MONTHS_IN_YEAR = MONTHS_NAMES.length;
+const MONTHS_IN_YEAR = MONTHS_NAMES.length;
+
 export const YEAR = MONTH * MONTHS_IN_YEAR;

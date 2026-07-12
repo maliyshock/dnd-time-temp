@@ -3,7 +3,7 @@ import { createAppStore } from "./state/store";
 import { createTicker } from "./state/ticker";
 import { createSkyGradient } from "./state/createSkyGradient";
 import { createGlobalKeys } from "./state/createGlobalKeys";
-import { uid } from "./state/persistence";
+import { uid } from "./utils/uid";
 import { DAY_START } from "./constants/sky";
 import { DAY } from "./constants/time";
 import { starAlphaAt } from "./utils/skymath";
@@ -23,6 +23,7 @@ import styles from "./App.module.scss";
 export default function App() {
   const store = createAppStore();
   const ticker = createTicker();
+
   onCleanup(() => {
     ticker.dispose();
     store.dispose();
@@ -65,8 +66,10 @@ export default function App() {
   // already paused when the modal opened
   let wasRunningBeforeModal = false;
   let modalWasOpen = false;
+
   createEffect(() => {
     const open = activeDialog() !== null;
+
     untrack(() => {
       if (open && !modalWasOpen) {
         wasRunningBeforeModal = store.running();
@@ -74,6 +77,7 @@ export default function App() {
       } else if (!open && modalWasOpen && wasRunningBeforeModal) {
         store.play();
       }
+
       modalWasOpen = open;
     });
   });
@@ -139,6 +143,7 @@ export default function App() {
         onSetAddMode={setAddMode}
         onEventClick={(id) => {
           const event = store.activeWorld().events.find((candidate) => candidate.id === id);
+
           if (event) setActiveDialog({ kind: "event", mode: "edit", initial: { ...event } });
         }}
         onEventChange={(event) => store.upsertEvent(event)}
@@ -160,6 +165,7 @@ export default function App() {
         }}
         onTrackClick={(id) => {
           const track = store.activeWorld().tracks.find((candidate) => candidate.id === id);
+
           if (track) setActiveDialog({ kind: "track", mode: "edit", track: { ...track } });
         }}
         onAddTrack={() =>

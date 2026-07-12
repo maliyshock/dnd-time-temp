@@ -3,17 +3,18 @@
 // the spec defines tracks (name + optional icon) but no CRUD UI, so
 // this stays in the established dialog language (Card + Modal + ui kit).
 
-import { createSignal, Show, type JSX } from "solid-js";
+import { createSignal, Show, type JSX, For } from "solid-js";
 import type { Track, TrackIcon } from "../../state/types";
 import { FP } from "../../styles/tokens";
 import { Modal } from "../ui/Modal";
 import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
 import { Input, Label } from "../ui/Input";
-import { Icon } from "../ui/icons";
+import { TrashIcon } from "../ui/icon/glyphs/trash";
+import { WarnIcon } from "../ui/icon/glyphs/warn";
+import { TRACK_ICONS, TRACK_ICON_KINDS } from "../ui/icon/trackIcons";
+import { Note } from "../ui/Note";
 import styles from "./TrackDialog.module.scss";
-
-const ICON_OPTIONS: TrackIcon[] = ["compass", "scroll", "swords", "cake", "globe", "calendar"];
 
 export function TrackDialog(props: {
   mode: "create" | "edit";
@@ -33,15 +34,19 @@ export function TrackDialog(props: {
   const submit = (): void => {
     if (name().trim() === "") {
       setNameError("Track name can't be empty");
-      return;
+      
+return;
     }
+
     props.onSave({ id: props.initial.id, name: name().trim(), icon: icon() });
     props.onClose();
   };
 
   const iconChip = (kind: TrackIcon | null): JSX.Element => {
     const selected = () => icon() === kind;
-    return (
+
+    
+return (
       <button
         type="button"
         title={kind ?? "No icon"}
@@ -53,7 +58,12 @@ export function TrackDialog(props: {
           when={kind}
           fallback={<span class={styles.iconChipDash} />}
         >
-          {(iconKind) => <Icon kind={iconKind()} color={FP.primary} size={16} />}
+          {(iconKind) => {
+            const Glyph = TRACK_ICONS[iconKind()];
+
+            
+return <Glyph color={FP.primary} size="s16" />;
+          }}
         </Show>
       </button>
     );
@@ -62,7 +72,6 @@ export function TrackDialog(props: {
   return (
     <Modal onClose={() => props.onClose()}>
       <Card
-        width={400}
         title={props.mode === "edit" ? "Edit track" : "New track"}
         onClose={() => props.onClose()}
         footer={
@@ -72,7 +81,7 @@ export function TrackDialog(props: {
                 when={confirmingDelete()}
                 fallback={
                   <Button kind="danger" small onClick={() => setConfirmingDelete(true)}>
-                    <Icon kind="trash" color={FP.coralInk} size={13} /> Delete
+                    <TrashIcon color={FP.coralInk} size="s14" /> Delete
                   </Button>
                 }
               >
@@ -122,15 +131,14 @@ export function TrackDialog(props: {
           <Label>Icon</Label>
           <div class={styles.iconGrid}>
             {iconChip(null)}
-            {ICON_OPTIONS.map((kind) => iconChip(kind))}
+            <For each={TRACK_ICON_KINDS}>{(kind) => iconChip(kind)}</For>
           </div>
         </div>
         <Show when={props.mode === "edit" && props.eventCount > 0}>
-          <div class={styles.note}>
-            <Icon kind="warn" color={FP.subSoft} size={12} />
+          <Note icon={WarnIcon}>
             Deleting this track also deletes its {props.eventCount} event
             {props.eventCount === 1 ? "" : "s"}.
-          </div>
+          </Note>
         </Show>
       </Card>
     </Modal>
