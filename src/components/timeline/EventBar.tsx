@@ -13,11 +13,15 @@
 
 import { createMemo, createSignal, onCleanup, Show, type JSX } from "solid-js";
 import type { TimeElement, TimeFormat, Track } from "../../state/types";
-import { HOUR, MINUTE } from "../../constants/time";
+import { HOUR } from "../../constants/time";
 import { formatClockShort, formatDuration } from "../../utils/calendar";
 import { BAR_H, BAR_TOP, ROW_H } from "./geometry";
-import { Tooltip } from "./Tooltip";
-import { createHoverTooltip } from "./createHoverTooltip";
+import { movePreviewStart } from "./utils/movePreviewStart";
+import { resizeLeftPreview } from "./utils/resizeLeftPreview";
+import { resizeRightPreview } from "./utils/resizeRightPreview";
+import { rowUnderPointer } from "./utils/rowUnderPointer";
+import { Tooltip } from "./tooltip";
+import { createHoverTooltip } from "./tooltip/createHoverTooltip";
 import styles from "./EventBar.module.scss";
 
 const MIN_BAR_W = 14;
@@ -58,7 +62,7 @@ export type EventBarProps = {
   onChange: (event: TimeElement) => void;
 };
 
-const snapMin = (sec: number): number => Math.round(sec / MINUTE) * MINUTE;
+const activeDragCursor = (mode: DragMode): string => (mode === "move" ? "grabbing" : "ew-resize");
 
 export function EventBar(props: EventBarProps): JSX.Element {
   let barEl: HTMLDivElement | undefined;
@@ -68,10 +72,7 @@ export function EventBar(props: EventBarProps): JSX.Element {
   const [previewDur, setPreviewDur] = createSignal<number | null>(null);
   const [targetRow, setTargetRow] = createSignal<number | null>(null);
   const [hoverZone, setHoverZone] = createSignal<DragMode>("move");
-  const tip = createHoverTooltip(
-    TOOLTIP_DELAY_MS,
-    () => drag() !== null || props.anyDragActive() || props.addMode(),
-  );
+  const tip = createHoverTooltip(TOOLTIP_DELAY_MS, () => drag() !== null || props.anyDragActive() || props.addMode());
 
   const startSec = () => previewStart() ?? props.event.startSec;
   const durSec = () => previewDur() ?? props.event.durSec;
@@ -101,8 +102,8 @@ export function EventBar(props: EventBarProps): JSX.Element {
 
     if (offset <= edge) return "resize-l";
     if (rect.width - offset <= edge) return "resize-r";
-    
-return "move";
+
+    return "move";
   };
 
   const endDrag = (): void => {
@@ -134,52 +135,52 @@ return "move";
     });
   };
 
+  const ensureDragStarted = (dragState: DragState, event: PointerEvent): boolean => {
+    if (dragState.moved) return true;
+    const deltaX = event.clientX - dragState.startX;
+    const deltaY = event.clientY - dragState.startY;
+
+    if (Math.hypot(deltaX, deltaY) < DRAG_THRESHOLD) return false;
+    setDrag({ ...dragState, moved: true });
+    props.onSetDragActive(true);
+    tip.hide();
+    document.body.style.cursor = activeDragCursor(dragState.mode);
+
+    return true;
+  };
+
+  const applyMovePreview = (dragState: DragState, deltaSec: number, clientY: number): void => {
+    const row = rowUnderPointer(clientY, dragState.chartTopClient, props.tracks().length);
+    const next = row === props.trackIndex() ? null : row;
+
+    setPreviewStart(movePreviewStart(dragState.origStart, deltaSec));
+    setTargetRow(next);
+    props.onSetDragTargetRow(next);
+  };
+
   const onPointerMove = (event: PointerEvent): void => {
     const dragState = drag();
 
     if (dragState === null) {
       setHoverZone(zoneAt(event.clientX)); // cursor feedback only
-      
-return;
+
+      return;
     }
 
-    const deltaX = event.clientX - dragState.startX;
-    const deltaY = event.clientY - dragState.startY;
+    if (!ensureDragStarted(dragState, event)) return;
 
-    if (!dragState.moved) {
-      if (Math.hypot(deltaX, deltaY) < DRAG_THRESHOLD) return;
-      setDrag({ ...dragState, moved: true });
-      props.onSetDragActive(true);
-      tip.hide();
-      document.body.style.cursor = dragState.mode === "move" ? "grabbing" : "ew-resize";
-    }
-
-    const deltaSec = (deltaX / props.pxPerHour()) * HOUR;
+    const deltaSec = ((event.clientX - dragState.startX) / props.pxPerHour()) * HOUR;
 
     if (dragState.mode === "move") {
-      const count = props.tracks().length;
-      const row = Math.floor((event.clientY - dragState.chartTopClient) / ROW_H);
-      const clamped = Math.max(0, Math.min(count - 1, row));
-      const next = clamped === props.trackIndex() ? null : clamped;
+      applyMovePreview(dragState, deltaSec, event.clientY);
+    } else if (dragState.mode === "resize-r") {
+      setPreviewDur(resizeRightPreview(dragState.origDur, deltaSec));
+    } else {
+      const preview = resizeLeftPreview(dragState.origStart, dragState.origDur, deltaSec);
 
-      setPreviewStart(Math.max(0, snapMin(dragState.origStart + deltaSec)));
-      setTargetRow(next);
-      props.onSetDragTargetRow(next);
-      
-return
+      setPreviewStart(preview.start);
+      setPreviewDur(preview.dur);
     }
-
-    if (dragState.mode === "resize-r") {
-      setPreviewDur(Math.max(1, snapMin(dragState.origDur + deltaSec)));
-      
-return;
-    }
-
-      const endSec = dragState.origStart + dragState.origDur;
-      const newStart = Math.min(Math.max(snapMin(dragState.origStart + deltaSec), 0), endSec - 1);
-
-      setPreviewStart(newStart);
-      setPreviewDur(endSec - newStart);
   };
 
   const onPointerUp = (): void => {
@@ -193,8 +194,8 @@ return;
     endDrag();
     if (!dragState.moved) {
       props.onClick(props.event.id);
-      
-return;
+
+      return;
     }
 
     const tracks = props.tracks();
@@ -218,9 +219,9 @@ return;
   const cursor = (): string => {
     const dragState = drag();
 
-    if (dragState !== null && dragState.moved) return dragState.mode === "move" ? "grabbing" : "ew-resize";
-    
-return hoverZone() === "move" ? "grab" : "ew-resize";
+    if (dragState !== null && dragState.moved) return activeDragCursor(dragState.mode);
+
+    return hoverZone() === "move" ? "grab" : "ew-resize";
   };
 
   return (
@@ -239,13 +240,13 @@ return hoverZone() === "move" ? "grab" : "ew-resize";
           if (drag() === null) setHoverZone("move");
         }}
         style={{
-          left: `${leftPx()}px`,
-          top: `${top()}px`,
-          width: `${widthPx()}px`,
-          height: `${BAR_H}px`,
+          "left": `${leftPx()}px`,
+          "top": `${top()}px`,
+          "width": `${widthPx()}px`,
+          "height": `${BAR_H}px`,
           "--ev-bg": `var(--ev-${props.event.color}-bg)`,
           "--ev-text": `var(--ev-${props.event.color}-text)`,
-          cursor: cursor(),
+          "cursor": cursor(),
           "pointer-events": props.addMode() ? "none" : "auto",
         }}
       >
