@@ -11,11 +11,12 @@ import {
   load,
   save,
   uid,
+  ERA_YEAR,
   STORE_KEY,
   type Snapshot,
   type StorageLike,
 } from "./persistence";
-import { fromParts } from "../utils/calendar";
+import { YEAR } from "../constants/time";
 
 export { secOf } from "./timeEngine";
 
@@ -208,7 +209,7 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
           // New worlds start paused at the default date: day start.
           // Default start: beginning of a day in the product's flavor era
           // (user decision 2026-06-11; spec leaves the date unspecified).
-          sec: fromParts({ year: 1245, month: 0, day: 1, hour: 0, minute: 0, second: 0 }),
+          sec: ERA_YEAR * YEAR,
           running: false,
           anchorMs: null,
           tracks: defaultTracks(),

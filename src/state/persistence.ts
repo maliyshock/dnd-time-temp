@@ -14,8 +14,10 @@ import {
   type World,
 } from "./types";
 import { secOf } from "./timeEngine";
-import { HOUR } from "../constants/time";
-import { fromParts } from "../utils/calendar";
+import { DAY, HOUR, MINUTE, YEAR } from "../constants/time";
+
+export const ERA_YEAR = 1245;
+const DEMO_START_DAY = 14;
 
 export type StorageLike = {
   getItem(key: string): string | null;
@@ -100,7 +102,7 @@ const DEMO_EVENTS: ReadonlyArray<{
 /** First-run demo state: running Tumblewick from 14 Jan 1245, 11:42:07. */
 export function seedDemo(nowMs: number = Date.now()): Snapshot {
   const tracks = defaultTracks();
-  const dayBase = fromParts({ year: 1245, month: 0, day: 14, hour: 0, minute: 0, second: 0 });
+  const dayBase = ERA_YEAR * YEAR + (DEMO_START_DAY - 1) * DAY;
   const events: TimeElement[] = DEMO_EVENTS.map((eventDef) => ({
     id: uid(),
     trackId: tracks[eventDef.track].id,
@@ -113,7 +115,7 @@ export function seedDemo(nowMs: number = Date.now()): Snapshot {
   const world: World = {
     id: uid(),
     name: "Tumblewick",
-    sec: fromParts({ year: 1245, month: 0, day: 14, hour: 11, minute: 42, second: 7 }),
+    sec: dayBase + 11 * HOUR + 42 * MINUTE + 7,
     running: true,
     anchorMs: nowMs,
     tracks,

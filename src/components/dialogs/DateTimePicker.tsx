@@ -5,8 +5,8 @@
 
 import { createMemo, createSignal, Show, type JSX } from "solid-js";
 import type { TimeFormat } from "../../state/types";
-import { MONTHS_NAMES } from "../../constants/time";
-import { fromParts, toParts, type DateParts } from "../../utils/calendar";
+import { MONTHS_NAMES, YEAR, MONTH, DAY, HOUR, MINUTE } from "../../constants/time";
+import { getNow, type Time } from "../../utils/getNow";
 import { IconBtn } from "../ui/IconBtn";
 import { Input } from "../ui/Input";
 import { Segmented } from "../ui/Segmented";
@@ -23,15 +23,15 @@ export function DateTimePicker(props: {
   timeFormat: TimeFormat;
   todaySec?: number;
 }): JSX.Element {
-  const selected = createMemo(() => toParts(props.valueSec));
-  const todayParts = createMemo<DateParts | null>(() =>
-    props.todaySec != null ? toParts(props.todaySec) : null,
+  const selected = createMemo(() => getNow(props.valueSec));
+  const todayParts = createMemo<Time | null>(() =>
+    props.todaySec != null ? getNow(props.todaySec) : null,
   );
 
   // View month/year (what the grid shows) — starts at the selected date.
-  const init = toParts(props.valueSec);
-  const [viewMonth, setViewMonth] = createSignal(init.month);
-  const [viewYear, setViewYear] = createSignal(init.year);
+  const init = getNow(props.valueSec);
+  const [viewMonth, setViewMonth] = createSignal(init.months);
+  const [viewYear, setViewYear] = createSignal(init.years);
 
   // Inline year editing (click the year → number input, min 0).
   const [yearEditing, setYearEditing] = createSignal(false);
@@ -67,20 +67,28 @@ export function DateTimePicker(props: {
     }
   };
 
-  const commit = (patch: Partial<DateParts>) => {
-    props.onChange(Math.max(0, fromParts({ ...selected(), ...patch })));
+  const partsToSec = (parts: Time): number =>
+    parts.years * YEAR +
+    parts.months * MONTH +
+    parts.days * DAY +
+    parts.hours * HOUR +
+    parts.minutes * MINUTE +
+    parts.seconds;
+
+  const commit = (patch: Partial<Time>) => {
+    props.onChange(Math.max(0, partsToSec({ ...selected(), ...patch })));
   };
 
   const isSelected = (day: number) =>
-    selected().day === day && selected().month === viewMonth() && selected().year === viewYear();
+    selected().days + 1 === day && selected().months === viewMonth() && selected().years === viewYear();
   const isToday = (day: number) => {
     const today = todayParts();
-    return today !== null && today.day === day && today.month === viewMonth() && today.year === viewYear();
+    return today !== null && today.days + 1 === day && today.months === viewMonth() && today.years === viewYear();
   };
 
   // ---- time fields ----
   const hourDisplay = () => {
-    const hour = selected().hour;
+    const hour = selected().hours;
     if (props.timeFormat === "24h") return pad2(hour);
     return pad2(hour % 12 === 0 ? 12 : hour % 12);
   };
@@ -88,20 +96,20 @@ export function DateTimePicker(props: {
     const value = parseInt(raw, 10);
     if (!Number.isFinite(value)) return;
     if (props.timeFormat === "24h") {
-      commit({ hour: clampInt(value, 0, 23) });
+      commit({ hours: clampInt(value, 0, 23) });
     } else {
-      const isPM = selected().hour >= 12;
-      commit({ hour: (clampInt(value, 1, 12) % 12) + (isPM ? 12 : 0) });
+      const isPM = selected().hours >= 12;
+      commit({ hours: (clampInt(value, 1, 12) % 12) + (isPM ? 12 : 0) });
     }
   };
   const onMinuteInput = (raw: string) => {
     const value = parseInt(raw, 10);
     if (!Number.isFinite(value)) return;
-    commit({ minute: clampInt(value, 0, 59) });
+    commit({ minutes: clampInt(value, 0, 59) });
   };
-  const ampm = () => (selected().hour < 12 ? "AM" : "PM");
+  const ampm = () => (selected().hours < 12 ? "AM" : "PM");
   const onAmPm = (value: string) => {
-    commit({ hour: (selected().hour % 12) + (value === "PM" ? 12 : 0) });
+    commit({ hours: (selected().hours % 12) + (value === "PM" ? 12 : 0) });
   };
 
   return (
@@ -146,7 +154,7 @@ export function DateTimePicker(props: {
         {DAYS.map((day) => (
           <button
             type="button"
-            onClick={() => commit({ year: viewYear(), month: viewMonth(), day })}
+            onClick={() => commit({ years: viewYear(), months: viewMonth(), days: day - 1 })}
             class={styles.day}
             classList={{ [styles.today]: isToday(day), [styles.selected]: isSelected(day) }}
           >
@@ -166,7 +174,7 @@ export function DateTimePicker(props: {
       {/* time of day */}
       <div class={styles.timeGrid}>
         <Input label="Hour" type="number" suffix="▾" value={hourDisplay()} onInput={onHourInput} />
-        <Input label="Minute" type="number" suffix="▾" value={pad2(selected().minute)} onInput={onMinuteInput} />
+        <Input label="Minute" type="number" suffix="▾" value={pad2(selected().minutes)} onInput={onMinuteInput} />
         <Show when={props.timeFormat === "12h"}>
           <Segmented options={["AM", "PM"]} value={ampm()} onChange={onAmPm} small />
         </Show>

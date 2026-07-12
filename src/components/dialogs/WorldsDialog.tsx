@@ -7,7 +7,7 @@ import { createSignal, For, onCleanup, Show, type JSX } from "solid-js";
 import type { TimeFormat, World } from "../../state/types";
 import { FP } from "../../styles/tokens";
 import { formatClockShort, formatDateLong } from "../../utils/calendar";
-import { randomWorldName } from "../../utils/names";
+import { generateWorldName } from "../../utils/generateWorldName";
 import { Modal } from "../ui/Modal";
 import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
@@ -94,7 +94,7 @@ export function WorldsDialog(props: {
           type="button"
           title="Roll a random name"
           aria-label="Roll a random name"
-          onClick={() => setDraftName(randomWorldName())}
+          onClick={() => setDraftName(generateWorldName())}
           class={styles.diceBtn}
         >
           <Icon kind="dice" color={FP.primaryDeep} size={16} />

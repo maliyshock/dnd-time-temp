@@ -1,8 +1,8 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { createAppStore, type AppStore } from "../src/state/store";
-import { STORE_KEY, save, load, type StorageLike, type Snapshot } from "../src/state/persistence";
+import { STORE_KEY, save, load, ERA_YEAR, type StorageLike, type Snapshot } from "../src/state/persistence";
 import { secOf } from "../src/state/timeEngine";
-import { fromParts } from "../src/utils/calendar";
+import { DAY, HOUR, MINUTE, YEAR } from "../src/constants/time";
 import type { PersistShapeV1, TimeElement } from "../src/state/types";
 
 function memStorage(): StorageLike & { data: Map<string, string> } {
@@ -31,8 +31,9 @@ function makeStore(startMs = 1_000_000) {
   return { store, clock, storage };
 }
 
-const DEMO_SEC = fromParts({ year: 1245, month: 0, day: 14, hour: 11, minute: 42, second: 7 });
-const NEW_WORLD_SEC = fromParts({ year: 1245, month: 0, day: 1, hour: 0, minute: 0, second: 0 });
+// 14 Jan (day index 13) 11:42:07, Year 1245.
+const DEMO_SEC = ERA_YEAR * YEAR + 13 * DAY + 11 * HOUR + 42 * MINUTE + 7;
+const NEW_WORLD_SEC = ERA_YEAR * YEAR;
 
 afterEach(() => {
   while (createdStores.length) createdStores.pop()!.dispose();

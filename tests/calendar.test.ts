@@ -2,18 +2,16 @@
 import { describe, it, expect } from "vitest";
 import { MINUTE, HOUR, DAY, MONTH, YEAR, MONTHS_NAMES } from "../src/constants/time";
 import {
-  toParts,
-  fromParts,
   formatClock,
   formatClockShort,
   formatDateLong,
   formatDateMedium,
   formatDateShort,
   formatDuration,
-  type DateParts,
 } from "../src/utils/calendar";
+import { getNow } from "../src/utils/getNow";
 import { mulberry32 } from "../src/utils/rng";
-import { randomWorldName } from "../src/utils/names";
+import { generateWorldName } from "../src/utils/generateWorldName";
 
 // 14 of January, Year 1245, 11:42:07
 const T_REF =
@@ -35,69 +33,34 @@ describe("calendar constants", () => {
   });
 });
 
-describe("toParts", () => {
-  it("maps 0 to the epoch: Year 0, 1 of January, 00:00:00", () => {
-    expect(toParts(0)).toEqual({ year: 0, month: 0, day: 1, hour: 0, minute: 0, second: 0 });
+describe("getNow — calendar decomposition (0-based day/month)", () => {
+  it("maps 0 to the epoch: Year 0, January, day index 0, 00:00:00", () => {
+    expect(getNow(0)).toMatchObject({ years: 0, months: 0, days: 0, hours: 0, minutes: 0, seconds: 0 });
   });
 
   it("maps the last second of day 1", () => {
-    expect(toParts(86399)).toEqual({ year: 0, month: 0, day: 1, hour: 23, minute: 59, second: 59 });
+    expect(getNow(86399)).toMatchObject({ years: 0, months: 0, days: 0, hours: 23, minutes: 59, seconds: 59 });
   });
 
-  it("maps the reference moment 14 Jan 1245 11:42:07", () => {
-    expect(toParts(T_REF)).toEqual({ year: 1245, month: 0, day: 14, hour: 11, minute: 42, second: 7 });
+  it("maps the reference moment 14 Jan 1245 11:42:07 (day index 13)", () => {
+    expect(getNow(T_REF)).toMatchObject({ years: 1245, months: 0, days: 13, hours: 11, minutes: 42, seconds: 7 });
   });
 
-  it("floors fractional seconds first", () => {
-    expect(toParts(0.999)).toEqual({ year: 0, month: 0, day: 1, hour: 0, minute: 0, second: 0 });
-    expect(toParts(T_REF + 0.5).second).toBe(7);
+  it("floors fractional seconds", () => {
+    expect(getNow(0.999)).toMatchObject({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+    expect(getNow(T_REF + 0.5).seconds).toBe(7);
   });
 
   it("never produces 31-day months or leap anomalies (30-day months always)", () => {
-    // last second of February (month 1) of year 0
     const lastOfFeb = 2 * MONTH - 1;
-    expect(toParts(lastOfFeb)).toEqual({ year: 0, month: 1, day: 30, hour: 23, minute: 59, second: 59 });
-    // next second is 1 of March
-    expect(toParts(lastOfFeb + 1)).toEqual({ year: 0, month: 2, day: 1, hour: 0, minute: 0, second: 0 });
+    expect(getNow(lastOfFeb)).toMatchObject({ years: 0, months: 1, days: 29, hours: 23, minutes: 59, seconds: 59 });
+    expect(getNow(lastOfFeb + 1)).toMatchObject({ years: 0, months: 2, days: 0, hours: 0, minutes: 0, seconds: 0 });
   });
 
   it("rolls over December 30 23:59:59 into the next year", () => {
     const lastOfYear3 = 4 * YEAR - 1;
-    expect(toParts(lastOfYear3)).toEqual({ year: 3, month: 11, day: 30, hour: 23, minute: 59, second: 59 });
-    expect(toParts(lastOfYear3 + 1)).toEqual({ year: 4, month: 0, day: 1, hour: 0, minute: 0, second: 0 });
-  });
-});
-
-describe("fromParts / round-trip", () => {
-  it("maps the epoch parts to 0", () => {
-    expect(fromParts({ year: 0, month: 0, day: 1, hour: 0, minute: 0, second: 0 })).toBe(0);
-  });
-
-  it("maps 14 Jan 1245 11:42:07 to the exact second count", () => {
-    const p: DateParts = { year: 1245, month: 0, day: 14, hour: 11, minute: 42, second: 7 };
-    expect(fromParts(p)).toBe(38725645327);
-    expect(fromParts(p)).toBe(T_REF);
-    expect(toParts(38725645327)).toEqual(p);
-  });
-
-  it("round-trips fromParts(toParts(x)) === x for assorted values", () => {
-    const samples = [
-      0,
-      1,
-      59,
-      86399,
-      86400,
-      MONTH,
-      YEAR - 1,
-      YEAR,
-      // large mid-year value: 17 of June, Year 1245, 13:07:09
-      1245 * YEAR + 5 * MONTH + 16 * DAY + 13 * HOUR + 7 * MINUTE + 9,
-      T_REF,
-      9999 * YEAR + 11 * MONTH + 29 * DAY + 23 * HOUR + 59 * MINUTE + 59,
-    ];
-    for (const x of samples) {
-      expect(fromParts(toParts(x))).toBe(x);
-    }
+    expect(getNow(lastOfYear3)).toMatchObject({ years: 3, months: 11, days: 29, hours: 23, minutes: 59, seconds: 59 });
+    expect(getNow(lastOfYear3 + 1)).toMatchObject({ years: 4, months: 0, days: 0, hours: 0, minutes: 0, seconds: 0 });
   });
 });
 
@@ -210,30 +173,12 @@ describe("mulberry32", () => {
   });
 });
 
-describe("randomWorldName", () => {
-  it("returns a non-empty capitalized name and is deterministic with a seeded rng", () => {
-    const n1 = randomWorldName(mulberry32(7));
-    const n2 = randomWorldName(mulberry32(7));
-    expect(n1).toBe(n2);
-    expect(n1.length).toBeGreaterThan(0);
-    expect(n1[0]).toBe(n1[0].toUpperCase());
-  });
-
-  it("generates one- and two-word names over many draws, all well-formed", () => {
-    const rand = mulberry32(1337);
-    let sawOneWord = false;
-    let sawTwoWord = false;
+describe("generateWorldName", () => {
+  it("returns a non-empty single-word name starting with an uppercase letter", () => {
     for (let i = 0; i < 200; i++) {
-      const name = randomWorldName(rand);
-      expect(name).toMatch(/^[A-Z][a-z]+( [A-Z][a-z]+)?$/);
-      if (name.includes(" ")) sawTwoWord = true;
-      else sawOneWord = true;
+      const name = generateWorldName();
+      expect(name.length).toBeGreaterThan(0);
+      expect(name).toMatch(/^[A-Z][a-z]*$/);
     }
-    expect(sawOneWord).toBe(true);
-    expect(sawTwoWord).toBe(true);
-  });
-
-  it("uses Math.random by default without throwing", () => {
-    expect(typeof randomWorldName()).toBe("string");
   });
 });

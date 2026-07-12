@@ -66,3 +66,19 @@ describe("getTimeByUnit — seconds in day", () => {
     expect(getTimeByUnit({ seconds })).toBe(expected);
   });
 });
+
+describe("getTimeByUnit — month-of-year (0-based)", () => {
+  test.each`
+    seconds                  | expected
+    ${0}                     | ${0}
+    ${MONTH - 1}             | ${0}
+    ${MONTH}                 | ${1}
+    ${MONTH * 2 + 123}       | ${2}
+    ${MONTH * 11}            | ${11}
+    ${YEAR - 1}              | ${11}
+    ${YEAR}                  | ${0}
+    ${YEAR + MONTH * 3 + 10} | ${3}
+  `("seconds=$seconds -> $expected", ({ seconds, expected }) => {
+    expect(getTimeByUnit({ seconds, unit: MONTH, per: YEAR })).toBe(expected);
+  });
+});

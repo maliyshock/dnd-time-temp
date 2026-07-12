@@ -4,11 +4,11 @@ import {
   seedDemo,
   load,
   save,
+  ERA_YEAR,
   type StorageLike,
   type Snapshot,
 } from "../src/state/persistence";
-import { fromParts } from "../src/utils/calendar";
-import { HOUR } from "../src/constants/time";
+import { DAY, HOUR, MINUTE, YEAR } from "../src/constants/time";
 import { DEFAULT_SETTINGS, type PersistShapeV1, type World } from "../src/state/types";
 
 function memStorage(initial: Record<string, string> = {}): StorageLike & { data: Map<string, string> } {
@@ -22,8 +22,9 @@ function memStorage(initial: Record<string, string> = {}): StorageLike & { data:
   };
 }
 
-const DEMO_SEC = fromParts({ year: 1245, month: 0, day: 14, hour: 11, minute: 42, second: 7 });
-const DAY_BASE = fromParts({ year: 1245, month: 0, day: 14, hour: 0, minute: 0, second: 0 });
+// 14 Jan (day index 13), Year 1245.
+const DAY_BASE = ERA_YEAR * YEAR + 13 * DAY;
+const DEMO_SEC = DAY_BASE + 11 * HOUR + 42 * MINUTE + 7;
 
 describe("seedDemo", () => {
   it("creates the running Tumblewick world at 14 January 1245, 11:42:07", () => {
