@@ -122,7 +122,7 @@ export function Card(props: {
 
 Вот как следуюет делать:
 ```
-export function Card({width,title,onClose, footer, children }: CardProps) 
+export function Card(props: CardProps) 
 ```
 
 

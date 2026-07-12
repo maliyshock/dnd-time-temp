@@ -16,6 +16,8 @@ import type { TimeElement, TimeFormat, Track } from "../../state/types";
 import { HOUR } from "../../constants/time";
 import { formatClockShort, formatDuration } from "../../utils/calendar";
 import { BAR_H, BAR_TOP, ROW_H } from "./geometry";
+import { dropTrackId } from "./utils/dropTrackId";
+import { setBodyDragCursor, type DragMode } from "./utils/setBodyDragCursor";
 import { movePreviewStart } from "./utils/movePreviewStart";
 import { resizeLeftPreview } from "./utils/resizeLeftPreview";
 import { resizeRightPreview } from "./utils/resizeRightPreview";
@@ -28,8 +30,6 @@ const MIN_BAR_W = 14;
 const EDGE_ZONE = 8;
 const DRAG_THRESHOLD = 3;
 const TOOLTIP_DELAY_MS = 450;
-
-type DragMode = "move" | "resize-l" | "resize-r";
 
 type DragState = {
   mode: DragMode;
@@ -61,8 +61,6 @@ export type EventBarProps = {
   onClick: (id: string) => void;
   onChange: (event: TimeElement) => void;
 };
-
-const activeDragCursor = (mode: DragMode): string => (mode === "move" ? "grabbing" : "ew-resize");
 
 export function EventBar(props: EventBarProps): JSX.Element {
   let barEl: HTMLDivElement | undefined;
@@ -113,7 +111,7 @@ export function EventBar(props: EventBarProps): JSX.Element {
     setTargetRow(null);
     props.onSetDragTargetRow(null);
     props.onSetDragActive(false);
-    document.body.style.cursor = "";
+    setBodyDragCursor(null);
   };
 
   const onPointerDown = (event: PointerEvent): void => {
@@ -144,7 +142,7 @@ export function EventBar(props: EventBarProps): JSX.Element {
     setDrag({ ...dragState, moved: true });
     props.onSetDragActive(true);
     tip.hide();
-    document.body.style.cursor = activeDragCursor(dragState.mode);
+    setBodyDragCursor(dragState.mode);
 
     return true;
   };
@@ -172,15 +170,19 @@ export function EventBar(props: EventBarProps): JSX.Element {
     const deltaSec = ((event.clientX - dragState.startX) / props.pxPerHour()) * HOUR;
 
     if (dragState.mode === "move") {
-      applyMovePreview(dragState, deltaSec, event.clientY);
-    } else if (dragState.mode === "resize-r") {
-      setPreviewDur(resizeRightPreview(dragState.origDur, deltaSec));
-    } else {
-      const preview = resizeLeftPreview(dragState.origStart, dragState.origDur, deltaSec);
-
-      setPreviewStart(preview.start);
-      setPreviewDur(preview.dur);
+      return applyMovePreview(dragState, deltaSec, event.clientY);
     }
+
+    if (dragState.mode === "resize-r") {
+      setPreviewDur(resizeRightPreview(dragState.origDur, deltaSec));
+
+      return;
+    }
+
+    const preview = resizeLeftPreview(dragState.origStart, dragState.origDur, deltaSec);
+
+    setPreviewStart(preview.start);
+    setPreviewDur(preview.dur);
   };
 
   const onPointerUp = (): void => {
@@ -198,10 +200,12 @@ export function EventBar(props: EventBarProps): JSX.Element {
       return;
     }
 
-    const tracks = props.tracks();
-    const trackId = row !== null && tracks[row] !== undefined ? tracks[row].id : props.event.trackId;
-
-    props.onChange({ ...props.event, startSec: newStart, durSec: newDur, trackId });
+    props.onChange({
+      ...props.event,
+      startSec: newStart,
+      durSec: newDur,
+      trackId: dropTrackId(row, props.tracks(), props.event.trackId),
+    });
   };
 
   const onPointerCancel = (): void => {
@@ -212,17 +216,11 @@ export function EventBar(props: EventBarProps): JSX.Element {
     if (drag() !== null) {
       props.onSetDragTargetRow(null);
       props.onSetDragActive(false);
-      document.body.style.cursor = "";
+      setBodyDragCursor(null);
     }
   });
 
-  const cursor = (): string => {
-    const dragState = drag();
-
-    if (dragState !== null && dragState.moved) return activeDragCursor(dragState.mode);
-
-    return hoverZone() === "move" ? "grab" : "ew-resize";
-  };
+  const cursor = (): string => (hoverZone() === "move" ? "grab" : "ew-resize");
 
   return (
     <>

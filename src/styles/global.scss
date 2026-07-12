@@ -82,6 +82,20 @@ input[type="number"] {
 	appearance: textfield;
 }
 
+/* ---- global drag cursor (toggled by setBodyDragCursor) ---- */
+
+/* The `*` + !important is required: element-level cursors (inline bar cursor,
+   button pointer) would win over a body-only rule while dragging across them. */
+body.drag-cursor-move,
+body.drag-cursor-move * {
+	cursor: grabbing !important;
+}
+
+body.drag-cursor-resize,
+body.drag-cursor-resize * {
+	cursor: ew-resize !important;
+}
+
 /* ---- overlay motion ---- */
 
 @keyframes dialog-pop {
