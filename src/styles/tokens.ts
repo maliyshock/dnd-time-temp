@@ -51,14 +51,3 @@ export const EVENT_PALETTE: EventSwatch[] = [
   { name: "gray", bg: "#AEBFCB", text: "#37495A" },
 ];
 
-export function swatchOf(color: EventColor): EventSwatch {
-  return EVENT_PALETTE.find((swatch) => swatch.name === color) ?? EVENT_PALETTE[0];
-}
-
-/** Planet pixel colors. */
-export const PLANET_COLORS = {
-  water: "#3D9BE0",
-  waterDark: "#2E7DBD",
-  land: "#6FCB6A",
-  landDark: "#4FA251",
-} as const;

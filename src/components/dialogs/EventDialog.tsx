@@ -19,7 +19,7 @@ import { Input, Label } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { Textarea } from "../ui/Textarea";
 import { Swatches } from "../ui/Swatches";
-import { Icon } from "../ui/icons";
+import { TrashIcon } from "../ui/icon/glyphs/trash";
 import { DateTimePicker } from "./DateTimePicker";
 import styles from "./EventDialog.module.scss";
 
@@ -114,7 +114,7 @@ export function EventDialog(props: {
           <>
             <Show when={props.mode === "edit"}>
               <Button kind="danger" small onClick={() => props.onDelete?.(props.initial.id)}>
-                <Icon kind="trash" color={FP.coralInk} size={13} /> Delete
+                <TrashIcon color={FP.coralInk} size="s14" /> Delete
               </Button>
             </Show>
             <div class={styles.spacer} />

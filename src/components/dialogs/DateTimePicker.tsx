@@ -5,9 +5,12 @@
 
 import { createMemo, createSignal, Show, type JSX } from "solid-js";
 import type { TimeFormat } from "../../state/types";
+import { FP } from "../../styles/tokens";
 import { MONTHS_NAMES } from "../../constants/time";
 import { fromParts, toParts, type DateParts } from "../../utils/calendar";
 import { IconBtn } from "../ui/IconBtn";
+import { ChevronLeftIcon } from "../ui/icon/glyphs/chevron-left";
+import { ChevronRightIcon } from "../ui/icon/glyphs/chevron-right";
 import { Input } from "../ui/Input";
 import { Segmented } from "../ui/Segmented";
 import styles from "./DateTimePicker.module.scss";
@@ -108,7 +111,9 @@ export function DateTimePicker(props: {
     <div class={styles.picker}>
       {/* month stepper */}
       <div class={styles.stepper}>
-        <IconBtn kind="chev-l" title="Previous month" onClick={prevMonth} />
+        <IconBtn title="Previous month" onClick={prevMonth}>
+          <ChevronLeftIcon color={FP.primaryDeep} size="s14" />
+        </IconBtn>
         <div class={styles.monthLabel}>
           {MONTHS_NAMES[viewMonth()]} ·{" "}
           <Show
@@ -138,7 +143,9 @@ export function DateTimePicker(props: {
             />
           </Show>
         </div>
-        <IconBtn kind="chev-r" title="Next month" onClick={nextMonth} />
+        <IconBtn title="Next month" onClick={nextMonth}>
+          <ChevronRightIcon color={FP.primaryDeep} size="s14" />
+        </IconBtn>
       </div>
 
       {/* day grid: 6 columns × 5 rows of 30 */}

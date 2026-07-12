@@ -29,17 +29,26 @@ import {
   formatDateLong,
   formatDateMedium,
 } from "../../utils/calendar";
-import { Icon, type IconKind } from "../ui/icons";
+import type { IconComponent } from "../ui/icon/IconFrame";
+import { EyeOffIcon } from "../ui/icon/glyphs/eye-off";
+import { EllipsisVerticalIcon } from "../ui/icon/glyphs/ellipsis-vertical";
+import { ListIcon } from "../ui/icon/glyphs/list";
+import { PlusIcon } from "../ui/icon/glyphs/plus";
+import { SignpostIcon } from "../ui/icon/glyphs/signpost";
+import { PencilIcon } from "../ui/icon/glyphs/pencil";
+import { ChevronLeftIcon } from "../ui/icon/glyphs/chevron-left";
+import { ChevronRightIcon } from "../ui/icon/glyphs/chevron-right";
+import { TRACK_ICONS } from "../ui/icon/trackIcons";
 import { EventBar } from "./EventBar";
 import { ROW_H } from "./geometry";
 import styles from "./Timeline.module.scss";
 
 // Toolbar label-mode toggles, in time-tracker header order (EyeClosed →
 // EllipsisVertical → List).
-const LABEL_MODE_TOGGLES: { mode: TrackLabelMode; icon: IconKind; label: string }[] = [
-  { mode: "hidden", icon: "eye-off", label: "Hide labels" },
-  { mode: "icon", icon: "ellipsis-v", label: "Auto labels" },
-  { mode: "full", icon: "list", label: "Show labels" },
+const LABEL_MODE_TOGGLES: { mode: TrackLabelMode; icon: IconComponent; label: string }[] = [
+  { mode: "hidden", icon: EyeOffIcon, label: "Hide labels" },
+  { mode: "icon", icon: EllipsisVerticalIcon, label: "Auto labels" },
+  { mode: "full", icon: ListIcon, label: "Show labels" },
 ];
 
 // Concave quarter-circle that fills the notch between a rounded toolbar tab and
@@ -296,7 +305,10 @@ export function Timeline(props: TimelineProps): JSX.Element {
                   [styles.toolBtnActive]: props.trackLabelMode() === item.mode,
                 }}
               >
-                <Icon kind={item.icon} color="currentColor" size={16} />
+                {(() => {
+                  const Glyph = item.icon;
+                  return <Glyph color="currentColor" size="s16" />;
+                })()}
               </button>
             )}
           </For>
@@ -311,7 +323,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
             class={styles.toolBtn}
             classList={{ [styles.toolBtnActive]: props.addMode() }}
           >
-            <Icon kind="plus" color="currentColor" size={16} />
+            <PlusIcon color="currentColor" size="s16" />
           </button>
           <button
             type="button"
@@ -320,7 +332,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
             onClick={centerOnNow}
             class={styles.toolBtn}
           >
-            <Icon kind="signpost" color="currentColor" size={16} />
+            <SignpostIcon color="currentColor" size="s16" />
           </button>
         </Toolbar>
       </header>
@@ -503,7 +515,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
               class={`${styles.edgePill} ${styles.edgePillLeft}`}
               style={{ "--pill-top": pillTop() }}
             >
-              <Icon kind="chev-l" color="#FFFFFF" size={11} />
+              <ChevronLeftIcon color="#FFFFFF" size="s12" />
               <span>now · {formatClockShort(props.nowSec(), props.timeFormat())}</span>
             </button>
           </Show>
@@ -522,7 +534,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
               style={{ "--pill-top": pillTop() }}
             >
               <span>now · {formatClockShort(props.nowSec(), props.timeFormat())}</span>
-              <Icon kind="chev-r" color="#FFFFFF" size={11} />
+              <ChevronRightIcon color="#FFFFFF" size="s12" />
             </button>
           </Show>
 
@@ -556,13 +568,16 @@ export function Timeline(props: TimelineProps): JSX.Element {
                       >
                         <Show when={props.trackLabelMode() !== "hidden" && track.icon !== null}>
                           <div class={styles.trackIcon}>
-                            <Icon kind={track.icon!} color="var(--tl-text)" size={20} />
+                            {(() => {
+                              const Glyph = TRACK_ICONS[track.icon!];
+                              return <Glyph color="var(--tl-text)" size="s20" />;
+                            })()}
                           </div>
                         </Show>
                         <Show when={props.trackLabelMode() === "full"}>
                           <div class={styles.trackName}>{track.name}</div>
                           <div class={styles.trackPencil}>
-                            <Icon kind="pencil" color="var(--tl-text)" size={16} />
+                            <PencilIcon color="var(--tl-text)" size="s16" />
                           </div>
                         </Show>
                       </div>

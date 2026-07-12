@@ -14,7 +14,7 @@ function randomBetween(random: () => number, min: number, max: number, round = t
   return round ? Math.round(value) : value;
 }
 
-export function buildProbabilityPool(items: StarDictionaryItem[], scale = 100): StarVariation[] {
+function buildProbabilityPool(items: StarDictionaryItem[], scale = 100): StarVariation[] {
   const totalChance = items.reduce((sum, item) => sum + item.chance, 0);
   return items.flatMap(({ name, chance }) => {
     const count = Math.round((chance / totalChance) * scale);

@@ -1,5 +1,8 @@
 import type { JSX } from "solid-js";
-import { Icon, type IconKind } from "./ui/icons";
+import type { IconComponent } from "./ui/icon/IconFrame";
+import { GlobeIcon } from "./ui/icon/glyphs/globe";
+import { CalendarIcon } from "./ui/icon/glyphs/calendar";
+import { ChevronRightIcon } from "./ui/icon/glyphs/chevron-right";
 import { Gear } from "./ui/header-icons";
 import styles from "./Header.module.scss";
 
@@ -13,8 +16,10 @@ export function Header(props: {
   onOpenDatePicker: () => void;
   onOpenSettings: () => void;
 }): JSX.Element {
+
+  // TODO: should be a component
   const pill = (
-    icon: IconKind,
+    PillIcon: IconComponent,
     label: string,
     value: () => string,
     onClick: () => void,
@@ -23,10 +28,10 @@ export function Header(props: {
     <div classList={{ [styles.pill]: true, [styles.adaptive]: adaptive }}>
       <span class={styles.pillLabel}>{label}</span>
       <button type="button" class={styles.badge} onClick={onClick}>
-        <Icon kind={icon} color={ICON_COLOR} size={24} />
+        <PillIcon color={ICON_COLOR} size="s24" />
         <span class={styles.pillValue}>{value()}</span>
         <span class={styles.pillIcon}>
-          <Icon kind="chev-r" color={ICON_COLOR} size={24} />
+          <ChevronRightIcon color={ICON_COLOR} size="s24" />
         </span>
       </button>
     </div>
@@ -35,8 +40,8 @@ export function Header(props: {
   return (
     <header data-testid="app-header" class={styles.header}>
       <h1 class={styles.dateTime}>
-        {pill("globe", "This is", () => props.worldName(), () => props.onOpenWorlds())}
-        {pill("calendar", "Today is", () => props.dateText(), () => props.onOpenDatePicker(), true)}
+        {pill(GlobeIcon, "This is", () => props.worldName(), () => props.onOpenWorlds())}
+        {pill(CalendarIcon, "Today is", () => props.dateText(), () => props.onOpenDatePicker(), true)}
       </h1>
 
       <div role="toolbar" aria-label="Main actions" class={styles.actions}>

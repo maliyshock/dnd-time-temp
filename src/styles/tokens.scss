@@ -51,6 +51,18 @@ $event-palette: (
 	--fp-font: "Fredoka", sans-serif;
 	--font-display: "DynaPuff", "Fredoka", sans-serif;
 
+	--icon-size-12: 12px;
+	--icon-size-14: 14px;
+	--icon-size-16: 16px;
+	--icon-size-18: 18px;
+	--icon-size-20: 20px;
+	--icon-size-24: 24px;
+
+	--font-size-12: 12px;
+
+	--space-6: 6px;
+
+	// tl = time line
 	--tl-bg: rgba(255, 255, 255, 0.04);
 	--tl-surface: rgba(255, 255, 255, 0.08);
 	--tl-text: #a6d5ff;

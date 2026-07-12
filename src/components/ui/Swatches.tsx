@@ -1,7 +1,7 @@
 import { For, Show } from "solid-js";
 import type { EventColor } from "../../state/types";
 import { EVENT_PALETTE } from "../../styles/tokens";
-import { Icon } from "./icons";
+import { CheckIcon } from "./icon/glyphs/check";
 import styles from "./Swatches.module.scss";
 
 export function Swatches(props: { selected: EventColor; onSelect: (color: EventColor) => void }) {
@@ -20,7 +20,7 @@ export function Swatches(props: { selected: EventColor; onSelect: (color: EventC
           >
             <Show when={swatch.name === props.selected}>
               <div class={styles.check}>
-                <Icon kind="check" color={swatch.text} size={13} />
+                <CheckIcon color={swatch.text} size="s14" />
               </div>
             </Show>
           </button>
