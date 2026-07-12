@@ -3,7 +3,7 @@ import { createAppStore } from "./state/store";
 import { createTicker } from "./state/ticker";
 import { createSkyGradient } from "./state/createSkyGradient";
 import { createGlobalKeys } from "./state/createGlobalKeys";
-import { uid } from "./state/persistence";
+import { uid } from "./utils/uid";
 import { DAY_START } from "./constants/sky";
 import { DAY } from "./constants/time";
 import { starAlphaAt } from "./utils/skymath";

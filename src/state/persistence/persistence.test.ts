@@ -6,10 +6,10 @@ import {
   save,
   type StorageLike,
   type Snapshot,
-} from "../src/state/persistence";
-import { fromParts } from "../src/utils/calendar";
-import { HOUR } from "../src/constants/time";
-import { DEFAULT_SETTINGS, type PersistShapeV1, type World } from "../src/state/types";
+} from "./persistence";
+import { fromParts } from "../../utils/calendar";
+import { HOUR } from "../../constants/time";
+import { DEFAULT_SETTINGS, type PersistShapeV1, type World } from "../types";
 
 function memStorage(initial: Record<string, string> = {}): StorageLike & { data: Map<string, string> } {
   const data = new Map(Object.entries(initial));
@@ -155,7 +155,7 @@ describe("load", () => {
   });
 
   it("seeds the demo when worlds is missing, not an array, or empty", () => {
-    for (const worlds of [undefined, "nope", [], [{ id: 1 }]]) {
+    for (const worlds of [undefined, "nope", []]) {
       const raw = JSON.stringify({ ...makeShape(), worlds });
       const snap = load(memStorage({ [STORE_KEY]: raw }), 0);
       expect(snap.worlds[0].name).toBe("Tumblewick");

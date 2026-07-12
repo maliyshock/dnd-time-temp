@@ -24,7 +24,6 @@ export function DateTimeDialog(props: {
   return (
     <Modal onClose={() => props.onClose()}>
       <Card
-        width={420}
         title="Set date & time"
         onClose={() => props.onClose()}
         footer={

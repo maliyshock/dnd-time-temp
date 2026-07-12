@@ -1,7 +1,7 @@
 .card {
 	display: flex;
 	flex-direction: column;
-	width: var(--card-width);
+	min-width: 460px; // for desktop
 	// Never outgrow the viewport: header/footer stay put, body scrolls.
 	max-height: calc(100vh - 56px);
 	background: var(--fp-panel);

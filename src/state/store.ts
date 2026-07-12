@@ -10,12 +10,12 @@ import {
   defaultTracks,
   load,
   save,
-  uid,
   STORE_KEY,
   type Snapshot,
   type StorageLike,
-} from "./persistence";
+} from "./persistence/persistence";
 import { fromParts } from "../utils/calendar";
+import { uid } from "../utils/uid";
 
 export { secOf } from "./timeEngine";
 

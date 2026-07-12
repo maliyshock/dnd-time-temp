@@ -66,7 +66,6 @@ export function TrackDialog(props: {
   return (
     <Modal onClose={() => props.onClose()}>
       <Card
-        width={400}
         title={props.mode === "edit" ? "Edit track" : "New track"}
         onClose={() => props.onClose()}
         footer={

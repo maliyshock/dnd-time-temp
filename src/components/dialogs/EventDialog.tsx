@@ -107,7 +107,6 @@ export function EventDialog(props: {
   return (
     <Modal onClose={() => props.onClose()}>
       <Card
-        width={460}
         title="Event"
         onClose={() => props.onClose()}
         footer={

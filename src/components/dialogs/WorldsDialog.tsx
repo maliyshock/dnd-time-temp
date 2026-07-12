@@ -125,7 +125,6 @@ export function WorldsDialog(props: {
   return (
     <Modal onClose={() => props.onClose()}>
       <Card
-        width={460}
         title="Your worlds"
         onClose={() => props.onClose()}
         footer={

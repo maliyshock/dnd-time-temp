@@ -124,3 +124,8 @@ export function Card(props: {
 ```
 export function Card({width,title,onClose, footer, children }: CardProps) 
 ```
+
+
+## Касты типов
+Не сужай непроверенные данные через as — сужай через нативные guard'ы (typeof, in, Array.isArray, проверки на null). as — это необеспеченное утверждение: оно отключает ровно ту проверку компилятора, ради которой guard и пишется.
+Вообще as в коде почти в 99% случаев плохо.
