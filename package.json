@@ -11,6 +11,7 @@
     "test:visual": "playwright test",
     "test:visual:update": "playwright test --update-snapshots",
     "test:visual:update:one": "playwright test --update-snapshots -g",
+    "check": "rc=0; npx -y fallow dead-code --changed-since HEAD || rc=1; npx -y fallow dupes --changed-since HEAD || rc=1; npx -y fallow health --changed-since HEAD || rc=1; exit $rc",
     "typecheck": "tsc -b"
   },
   "dependencies": {
