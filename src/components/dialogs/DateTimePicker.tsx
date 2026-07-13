@@ -6,7 +6,7 @@
 import { createMemo, createSignal, Show, type JSX, For } from "solid-js";
 import type { TimeFormat } from "../../state/types";
 import { FP } from "../../styles/tokens";
-import { MONTHS_NAMES, YEAR, MONTH, DAY, HOUR, MINUTE } from "../../constants/time";
+import { MONTHS_NAMES, YEAR, MONTH, DAY, HOUR, MINUTE, DAYS_IN_MONTH } from "../../constants/time";
 import { getNow, type Time } from "../../utils/getNow";
 import { IconBtn } from "../ui/IconBtn";
 import { ChevronLeftIcon } from "../ui/icon/glyphs/chevron-left";
@@ -15,7 +15,7 @@ import { Input } from "../ui/Input";
 import { Segmented } from "../ui/Segmented";
 import styles from "./DateTimePicker.module.scss";
 
-const DAYS = Array.from({ length: 30 }, (_, index) => index + 1);
+const DAYS = Array.from({ length: DAYS_IN_MONTH }, (_, index) => index + 1);
 
 const pad2 = (value: number): string => String(value).padStart(2, "0");
 const clampInt = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));

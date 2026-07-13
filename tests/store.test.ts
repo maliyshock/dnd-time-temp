@@ -59,7 +59,7 @@ describe("initial load", () => {
     expect(store.settings.timeFormat).toBe("24h");
   });
 
-  it("restores a persisted snapshot with catch-up", () => {
+  it("restores a persisted snapshot at exactly the saved sec — no catch-up over the closed gap", () => {
     const storage = memStorage();
     const seeded = load(storage, 0); // demo
     const runningWorlds = seeded.worlds.map((w) => ({ ...w, running: true, anchorMs: 0 }));
@@ -70,7 +70,7 @@ describe("initial load", () => {
     const store = newStore({ storage, now: () => 70_000 }); // 60 s later
 
     expect(store.running()).toBe(true);
-    expect(store.currentSec()).toBe(DEMO_SEC + 10 + 60); // 10 s ran before save + 60 s catch-up
+    expect(store.currentSec()).toBe(DEMO_SEC + 10); // 10 s ran before save; the closed 60 s don't count
   });
 });
 
@@ -487,11 +487,8 @@ describe("persistence wiring", () => {
     clock.t += 5_000;
     store.persistNow();
     const shape = JSON.parse(storage.data.get(STORE_KEY)!) as PersistShapeV1;
-    const w = shape.worlds[0];
 
-    expect(w.running).toBe(true);
-    expect(w.sec).toBe(DEMO_SEC + 5); // folded at save time
-    expect(w.savedAtMs).toBe(clock.t);
+    expect(shape.worlds[0].sec).toBe(DEMO_SEC + 5); // folded at save time
   });
 
   it("a new store picks up where the previous one left off", () => {
@@ -506,7 +503,7 @@ describe("persistence wiring", () => {
     const store2 = newStore({ storage, now: () => clock.t });
 
     expect(store2.running()).toBe(true);
-    expect(store2.currentSec()).toBe(DEMO_SEC + 65);
+    expect(store2.currentSec()).toBe(DEMO_SEC + 5); // saved moment; the closed 60 s don't count
     expect(store2.settings.timeFormat).toBe("12h");
   });
 });
@@ -519,9 +516,9 @@ describe("dispose", () => {
     const setItem = vi.spyOn(storage, "setItem");
     const store = createAppStore({ storage, now: () => clock.t });
 
-    setItem.mockClear(); // ignore the initial seed write
-    store.stepTime(60); // schedules a trailing save ~1 s later
+    store.stepTime(60); // checkpoints immediately and schedules a trailing save ~1 s later
     store.dispose();
+    setItem.mockClear(); // only writes after dispose matter here
     vi.advanceTimersByTime(2000);
     expect(setItem).not.toHaveBeenCalled();
   });

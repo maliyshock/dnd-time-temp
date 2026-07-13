@@ -6,8 +6,9 @@ import { createRoot } from "solid-js";
 import { createStore } from "solid-js/store";
 import type { Consent, Settings, TimeElement, Toast, Track, World } from "./types";
 import { atTime, paused, played, secOf, stepped } from "./timeEngine";
-import { defaultTracks, load, save, ERA_YEAR, STORE_KEY, type Snapshot, type StorageLike } from "./persistence/persistence";
+import { defaultTracks, load, save, saveClock, ERA_YEAR, STORE_KEY, type Snapshot, type StorageLike } from "./persistence/persistence";
 import { YEAR } from "../constants/time";
+import { TOAST_AUTO_DISMISS_MS } from "../constants/toast";
 import { uid } from "../utils/uid";
 
 export { secOf } from "./timeEngine";
@@ -16,7 +17,7 @@ const ERR_EMPTY_NAME = "World name can't be empty.";
 const ERR_DUPLICATE_NAME = "A world with this name already exists.";
 
 const SAVE_THROTTLE_MS = 1000;
-const TOAST_DISMISS_MS = 3500;
+const CLOCK_AUTOSAVE_MS = 1000;
 
 type NameErrorArgs = {
   name: string;
@@ -95,6 +96,8 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
       toasts: [] as Toast[],
     });
 
+    const activeWorld = (): World => state.worlds.find(world => world.id === state.activeWorldId) ?? state.worlds[0];
+
     /* ----------------------------- persistence ----------------------------- */
 
     let saveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -123,19 +126,32 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
       }, SAVE_THROTTLE_MS);
     };
 
+    const checkpointClock = (): void => {
+      const active = activeWorld();
+
+      saveClock(storage, { lastActiveWorldId: active.id, lastActiveTime: secOf(active, now()) });
+    };
+
+    // Closing the tab must not lose the time ticked since the last mutation:
+    // the active running clock is checkpointed every second (two fields, not
+    // the full snapshot), and load resumes from the last checkpoint — time
+    // never advances while the tab is closed.
+    const autosaveTimer = setInterval(() => {
+      if (activeWorld().running) checkpointClock();
+    }, CLOCK_AUTOSAVE_MS);
+
     // First run: nothing stored yet — persist the seeded state right away so
     // a visit with no interactions still keeps its demo world.
     if (storage.getItem(STORE_KEY) == null) persistNow();
 
     /* ------------------------------- helpers ------------------------------- */
 
-    const activeWorld = (): World => state.worlds.find(world => world.id === state.activeWorldId) ?? state.worlds[0];
-
     /** All time mutations go through the pure engine functions. */
     const mutateActive = (update: (world: World) => World): void => {
       const id = state.activeWorldId;
 
       setState("worlds", worlds => worlds.map(world => (world.id === id ? update(world) : world)));
+      checkpointClock();
       schedulePersist();
     };
 
@@ -170,7 +186,7 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
       setState("toasts", toasts => [...toasts, toast]);
       toastTimers.set(
         toast.id,
-        setTimeout(() => dismissToast(toast.id), TOAST_DISMISS_MS),
+        setTimeout(() => dismissToast(toast.id), TOAST_AUTO_DISMISS_MS),
       );
     };
 
@@ -254,11 +270,13 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
         return true;
       },
 
-      // Does NOT pause either world: each keeps its own clock.
+      // Does NOT pause either world: each keeps its own clock. Persists
+      // immediately so the outgoing world's ticked time is folded into the
+      // snapshot before the checkpoint starts tracking the new world.
       switchWorld: id => {
         if (!state.worlds.some(world => world.id === id)) return;
         setState("activeWorldId", id);
-        schedulePersist();
+        persistNow();
       },
 
       upsertEvent: event => {
@@ -334,6 +352,7 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
       dispose: () => {
         for (const timer of toastTimers.values()) clearTimeout(timer);
         toastTimers.clear();
+        clearInterval(autosaveTimer);
         if (saveTimer != null) {
           clearTimeout(saveTimer);
           saveTimer = null;

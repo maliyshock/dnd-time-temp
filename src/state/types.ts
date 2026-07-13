@@ -72,9 +72,12 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export type Consent = "accepted" | "declined" | null;
 
-export type PersistedWorld = Omit<World, "anchorMs"> & {
-  /** Wall-clock ms at the moment of saving; used for catch-up. */
-  savedAtMs: number;
+export type PersistedWorld = Omit<World, "anchorMs" | "running">;
+
+/** Fast-path checkpoint of the active world's clock, written every second. */
+export type LastActiveClock = {
+  lastActiveWorldId: string;
+  lastActiveTime: number;
 };
 
 export type PersistShapeV1 = {

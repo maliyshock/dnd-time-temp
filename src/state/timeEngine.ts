@@ -1,14 +1,15 @@
 // Anchor-based time engine. A running world stores game seconds
 // (`sec`) plus the wall-clock instant (`anchorMs`) they were anchored at;
-// current game time is derived, so background tabs and reload catch-up
-// are automatic. All functions are pure — they never mutate `w`.
+// current game time is derived, so a backgrounded tab stays correct with
+// no ticking. All functions are pure — they never mutate `w`.
 
 import type { World } from "./types";
+import { MS_PER_SEC } from "../constants/time";
 
 /** Current game seconds of a world at wall-clock `nowMs`. Never below 0. */
 export function secOf(world: Pick<World, "sec" | "running" | "anchorMs">, nowMs: number): number {
   return world.running && world.anchorMs != null
-    ? Math.max(0, world.sec + (nowMs - world.anchorMs) / 1000)
+    ? Math.max(0, world.sec + (nowMs - world.anchorMs) / MS_PER_SEC)
     : world.sec;
 }
 

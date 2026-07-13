@@ -3,15 +3,14 @@ import type { Toast } from "../state/types";
 import { FP } from "../styles/tokens";
 import { WarnIcon } from "./ui/icon/glyphs/warn";
 import { CloseIcon } from "./ui/icon/glyphs/close";
+import { TOAST_AUTO_DISMISS_MS } from "../constants/toast";
 import styles from "./Toasts.module.scss";
-
-const AUTO_DISMISS_MS = 3500;
 
 function ToastCard(props: { toast: Toast; onDismiss: (id: number) => void }): JSX.Element {
   let timer: number | undefined;
 
   onMount(() => {
-    timer = window.setTimeout(() => props.onDismiss(props.toast.id), AUTO_DISMISS_MS);
+    timer = window.setTimeout(() => props.onDismiss(props.toast.id), TOAST_AUTO_DISMISS_MS);
   });
   onCleanup(() => {
     if (timer !== undefined) clearTimeout(timer);

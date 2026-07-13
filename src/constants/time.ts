@@ -1,11 +1,13 @@
 const SECOND = 1;
 
+export const MS_PER_SEC = 1000;
+
 export const MINUTE = SECOND * 60;
 export const HOUR = MINUTE * 60;
 const DAY_HOURS = 24;
 
 export const DAY = DAY_HOURS * HOUR;
-const DAYS_IN_MONTH = 30;
+export const DAYS_IN_MONTH = 30;
 
 export const MONTH = DAYS_IN_MONTH * DAY;
 
