@@ -1,0 +1,171 @@
+.orbit {
+  height: 100vh;
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  z-index: var(--sun-layer, 10);
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(30%);
+  transition: transform 1s;
+
+  @media (min-width: 900px) {
+    align-items: end;
+    transform: translateX(-50%) translateY(-30svh);
+  }
+
+  @media (min-width: 1200px) {
+    // Day arc: the whole orbit pivots on the world container's left-mid edge,
+    // so the sun swings across the sky from the bottom-of-screen horizon.
+    height: calc(45vw - 35px);
+    transform-origin: 50% 0%;
+    left: 0;
+    top: 50%;
+    bottom: auto;
+    transform: rotate(var(--sun-angle, 0deg));
+  }
+}
+
+.container {
+  position: relative;
+  width: 70px;
+  height: 70px;
+  transition: transform 1s;
+}
+
+.elevator {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  transition: transform 1s;
+  transform: translateY(calc(var(--radiants) * 30vh));
+
+  @media (min-width: 1200px) {
+    transform: translateY(calc(var(--amplitude) * 30vh));
+  }
+}
+
+.body {
+  position: relative;
+  z-index: var(--world-aura-layer, 15);
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: transform 0.1s;
+
+  &:active {
+    transform: scale(0.95);
+  }
+}
+
+.crown {
+  position: absolute;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transform-origin: 50% 50%;
+  transform: scale(2.5);
+  opacity: 0.3;
+
+  & > * {
+    position: absolute;
+  }
+}
+
+.crownContainer {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  animation: sun-spin-reverse 100s infinite linear;
+  animation-play-state: var(--anim-state, running);
+
+  & > * {
+    position: absolute;
+  }
+
+  &:nth-child(1) {
+    animation-duration: 120s;
+  }
+}
+
+.crownSpikes,
+.starCrown {
+  width: 100%;
+  height: 100%;
+  animation-play-state: var(--anim-state, running);
+}
+
+.crownSpikes {
+  color: #ffc900;
+  animation: sun-pulse-spike 5s infinite ease;
+}
+
+.starCrown {
+  color: orange;
+  animation: sun-pulse-crown 7s infinite ease;
+}
+
+.crownContainer:nth-child(1) .starCrown {
+  color: #ffe07b;
+  animation: sun-pulse-crown-2 4s infinite ease;
+}
+
+.crownContainer:nth-child(1) .crownSpikes {
+  color: #ff8a58;
+  animation: sun-pulse-spike-2 5s infinite ease;
+}
+
+.yolk {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  height: 100%;
+
+  border-radius: 50%;
+  background-color: orange;
+  box-shadow: 0 0 35px 5px yellow, 0 0 25px 10px yellow inset;
+
+  transition: transform 1s;
+  transform: rotate(calc(-1 * var(--sun-angle, 0deg)));
+}
+
+@keyframes sun-spin-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@mixin sun-pulse($name, $min, $max, $opacity) {
+  @keyframes #{$name} {
+    0% {
+      opacity: 1;
+      transform: scale($max);
+    }
+    50% {
+      opacity: $opacity;
+      transform: scale($min);
+    }
+    100% {
+      opacity: 1;
+      transform: scale($max);
+    }
+  }
+}
+
+@include sun-pulse(sun-pulse-spike, 0.7, 1, 0.3);
+@include sun-pulse(sun-pulse-crown, 0.8, 0.9, 0.6);
+@include sun-pulse(sun-pulse-crown-2, 0.6, 0.9, 0.6);
+@include sun-pulse(sun-pulse-spike-2, 0.4, 1, 0.6);

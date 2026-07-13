@@ -1,0 +1,140 @@
+$tablet-portrait: 600px;
+
+.header {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	align-items: center;
+	z-index: var(--layout-header);
+	padding: 1rem;
+
+	@media (min-width: $tablet-portrait) {
+		padding: 1.5rem 3rem;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+}
+
+.dateTime {
+	margin: 0;
+	display: flex;
+	gap: 1rem;
+	font-family: var(--font-display);
+	font-size: 1.5rem;
+	font-weight: 400;
+	line-height: 2rem;
+	color: rgba(255, 255, 255, 0.7);
+
+	@media (min-width: $tablet-portrait) {
+		flex-direction: column;
+	}
+}
+
+.pill {
+	display: inline-flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 1rem;
+}
+
+.pillLabel {
+	display: none;
+
+	@media (min-width: $tablet-portrait) {
+		display: inline;
+	}
+}
+
+.pillValue {
+	max-width: 12rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.pillIcon {
+	display: inline-flex;
+	align-items: center;
+}
+
+// Date pill collapses to just its leading icon on phones.
+.adaptive {
+	.pillValue,
+	.pillIcon {
+		display: none;
+
+		@media (min-width: $tablet-portrait) {
+			display: inline-flex;
+		}
+	}
+}
+
+.badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	height: 2.75rem;
+	padding: 0 1rem;
+	border: 1px solid transparent;
+	border-radius: 1rem;
+	background: rgba(255, 255, 255, 0.1);
+	color: #ffffff;
+	font: inherit;
+	white-space: nowrap;
+	box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+	cursor: pointer;
+	transition: background-color 150ms ease-in-out;
+
+	&:hover {
+		background: color-mix(in srgb, var(--fp-primary) 80%, transparent);
+	}
+}
+
+.actions {
+	display: flex;
+	justify-content: space-between;
+	flex-shrink: 0;
+	margin-left: auto;
+	gap: 1.5rem;
+	padding: 0.75rem 1.5rem;
+	border-radius: 2rem;
+	border: 1px solid transparent;
+
+	@media (min-width: $tablet-portrait) {
+		justify-content: normal;
+		width: auto;
+		padding: 1.5rem;
+		border-color: rgba(255, 255, 255, 0.1);
+	}
+}
+
+.button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 2rem;
+	height: 2rem;
+	color: #ffffff;
+	background: transparent;
+	cursor: pointer;
+	transition: opacity 200ms ease-in-out;
+
+	@media (min-width: $tablet-portrait) {
+		width: 3rem;
+		height: 3rem;
+	}
+}
+
+// Inactive (e.g. sound off): dimmed until hover/active.
+.transparent {
+	opacity: 0.2;
+
+	&:hover {
+		opacity: 0.4;
+	}
+
+	&:active {
+		opacity: 0.6;
+	}
+}

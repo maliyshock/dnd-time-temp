@@ -1,0 +1,7 @@
+// Full-screen star layer: above the gradient, below all content.
+.starLayer {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+}

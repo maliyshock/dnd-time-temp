@@ -1,0 +1,65 @@
+.panel {
+	width: 340px;
+	background: var(--fp-panel);
+	border-radius: 24px 0 0 24px;
+	box-shadow: var(--fp-shadow-float);
+	font-family: var(--fp-font);
+	padding: 20px 24px;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+}
+
+.header {
+	display: flex;
+	align-items: center;
+	margin-bottom: 6px;
+}
+
+.title {
+	flex: 1;
+	font-size: 18px;
+	font-weight: 600;
+	color: var(--fp-ink);
+}
+
+.spacer {
+	flex: 1;
+}
+
+.row {
+	padding: 14px 0;
+	border-bottom: 1px solid var(--fp-line-soft);
+}
+
+.rowMain {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.rowLabel {
+	flex: 1;
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--fp-ink);
+}
+
+.rowHint {
+	font-size: 11.5px;
+	color: var(--fp-sub-soft);
+	margin-top: 5px;
+}
+
+.cookieLink {
+	align-self: center;
+	margin-top: 10px;
+	font-size: 11.5px;
+	color: var(--fp-sub-soft);
+	font-family: inherit;
+	background: transparent;
+
+	&:hover {
+		text-decoration: underline;
+	}
+}

@@ -22,15 +22,19 @@ export const FP = {
   shadow: "0 3px 0 rgba(40,110,160,0.25)",
   shadowFloat: "0 14px 40px rgba(30,80,130,0.25), 0 3px 0 rgba(40,110,160,0.2)",
   font: "'Fredoka', sans-serif",
+  // Display font for the first screen (clock, headings) — matches the
+  // time-tracker source. Body/UI text uses `font` (Fredoka). See
+  // docs/ui-migration.md. DynaPuff falls back to Fredoka before it loads.
+  fontDisplay: "'DynaPuff', 'Fredoka', sans-serif",
 } as const;
 
-export interface EventSwatch {
+export type EventSwatch = {
   name: EventColor;
   bg: string;
   text: string;
-}
+};
 
-/** Full 13-color event palette (spec §4.3.2). */
+/** Full 13-color event palette. */
 export const EVENT_PALETTE: EventSwatch[] = [
   { name: "sky", bg: "#79D2F2", text: "#155E7E" },
   { name: "blue", bg: "#5BB1EE", text: "#FFFFFF" },
@@ -47,14 +51,3 @@ export const EVENT_PALETTE: EventSwatch[] = [
   { name: "gray", bg: "#AEBFCB", text: "#37495A" },
 ];
 
-export function swatchOf(color: EventColor): EventSwatch {
-  return EVENT_PALETTE.find((c) => c.name === color) ?? EVENT_PALETTE[0];
-}
-
-/** Planet pixel colors (design-spec §5). */
-export const PLANET_COLORS = {
-  water: "#3D9BE0",
-  waterDark: "#2E7DBD",
-  land: "#6FCB6A",
-  landDark: "#4FA251",
-} as const;

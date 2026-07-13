@@ -1,0 +1,461 @@
+// Timeline (E1a shell + E1b ruler/rows): panel container, frosted backdrop,
+// editor caркас, tab-chrome toolbar, footer, hour ruler, date rail, chart with
+// day-boundary dividers and track-label column. Events/cursor (E1c) still live as
+// inline styles inside the scroll area. Dynamic geometry is passed in via CSS
+// custom properties (--label-w, --ruler-h, --rail-h, --row-h, --px-per-hour,
+// --x, --y…). Theme colors come from the --tl-* tokens (tokens.scss); the panel
+// root carries data-tl-theme.
+
+.panel {
+	position: relative;
+	// Above the first-screen world layer (--layout-main): the planet image
+	// overflows down over the timeline top and would otherwise swallow clicks on
+	// the toolbar. Mirrors the time-tracker root (z-index: 30).
+	z-index: 30;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	font-family: var(--fp-font);
+	color: var(--tl-text);
+}
+
+// ---- frosted body: backdrop + editor caркас + footer ----
+
+.body {
+	position: relative;
+	z-index: 1;
+	flex: 1;
+}
+
+.backdropOverlay {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	background-color: var(--tl-bg);
+	border-radius: var(--tl-radius);
+	backdrop-filter: blur(var(--tl-blur));
+}
+
+.editor {
+	position: relative;
+	z-index: 2;
+	width: 100%;
+	display: flex;
+	flex-direction: column;
+	user-select: none;
+}
+
+.editorBody {
+	position: relative;
+	width: 100%;
+
+	&.addCursor {
+		cursor: copy;
+	}
+}
+
+.editorWrapper {
+	position: relative;
+	padding: 16px 24px 0;
+}
+
+.footer {
+	position: relative;
+	z-index: 2;
+	padding: 8px;
+}
+
+.footerBtn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	width: 100%;
+	padding: 12px;
+	border-radius: 12px;
+	background: transparent;
+	color: var(--tl-ink-chrome);
+	font-family: var(--font-display);
+	font-size: 14px;
+	font-weight: 400;
+	transition: background-color 0.15s ease;
+
+	&:hover {
+		background-color: var(--tl-surface);
+	}
+}
+
+.footerPlus {
+	font-size: 18px;
+	line-height: 1;
+}
+
+// ---- date rail (day/date labels; time-tracker CursorHolder date-traveler) ----
+
+// Date rail band: sits under the hour ruler, inside the scroll clip. Subtle
+// whitish wash mirrors time-tracker .cursor-holder (bg-accent/5).
+.dateBand {
+	position: absolute;
+	left: 0;
+	top: var(--ruler-h);
+	width: 100%;
+	height: var(--rail-h);
+	background-color: color-mix(in srgb, var(--tl-text-strong) 5%, transparent);
+}
+
+// One day's slice of the rail — the containing block that lets its sticky
+// label pin to the scroller's left edge and get pushed out when the day ends.
+.railSegment {
+	position: absolute;
+	top: 0;
+	height: 100%;
+}
+
+// Each date label carries a small day-boundary tick to its left, mirroring
+// .cursor-holder__date-traveler::before (2×8, timeline-line, 16px gap).
+.railLabel {
+	position: sticky;
+	left: 0;
+	display: inline-flex;
+	align-items: center;
+	gap: 16px;
+	height: 100%;
+	white-space: nowrap;
+	// Neutral sans (time-tracker rail uses the default body font, not the rounded
+	// display font shared by the ruler/track labels).
+	font-family: "Inter", system-ui, sans-serif;
+	font-size: 16px;
+	font-weight: 400;
+	color: var(--tl-text);
+
+	&::before {
+		content: "";
+		display: block;
+		flex-shrink: 0;
+		width: 2px;
+		height: 8px;
+		border-radius: 2px;
+		background-color: var(--tl-line);
+	}
+}
+
+// ---- now-cursor (time-tracker Cursor): accent line + chip on the date rail ----
+
+// Zero-width anchor placed at the "now" x; children position against it.
+.cursor {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 0;
+	z-index: 3;
+	pointer-events: none;
+}
+
+.cursorBody {
+	position: absolute;
+	right: -60px;
+	top: var(--ruler-h);
+	height: var(--rail-h);
+	display: flex;
+	align-items: center;
+}
+
+.cursorTail {
+	position: absolute;
+	right: 85%;
+	top: 0;
+	height: 100%;
+	width: 480px;
+	z-index: 1;
+	background: linear-gradient(
+		270deg,
+		var(--tl-accent) 0.05%,
+		var(--tl-accent) 12.55%,
+		rgba(0, 110, 211, 0) 46.72%
+	);
+	pointer-events: none;
+}
+
+.cursorLine {
+	position: absolute;
+	left: -1px;
+	top: var(--ruler-h);
+	bottom: 0;
+	width: 2px;
+	background-color: var(--tl-accent);
+}
+
+.cursorDiamond {
+	position: absolute;
+	left: 0;
+	top: calc(var(--ruler-h) + var(--rail-h));
+	width: 8px;
+	height: 8px;
+	border-radius: 1px;
+	background-color: var(--tl-accent);
+	transform: translate(-50%, -50%) rotate(45deg);
+}
+
+// todo: looks super weird
+.cursorChip {
+	position: relative;
+	z-index: 10;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 116px;
+	height: var(--rail-h);
+	padding: 0 14px;
+	border: none;
+	border-radius: 999px;
+	background-color: var(--tl-accent);
+	color: var(--tl-text);
+	white-space: nowrap;
+	font-family: "Inter", system-ui, sans-serif;
+	font-size: 14px;
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+	pointer-events: auto;
+	cursor: pointer;
+}
+
+// Time reads in the display font (time-tracker font-dyna span).
+.cursorTime {
+	font-family: var(--font-display);
+}
+
+.addHint {
+	position: absolute;
+	right: 0;
+	top: calc(var(--ruler-h) + 4px);
+	white-space: nowrap;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.6px;
+	text-transform: uppercase;
+	color: var(--tl-text);
+}
+
+// ---- labels column + scroll area (ruler & chart share the clip box) ----
+
+.chartRow {
+	position: relative;
+}
+
+.labelColumn {
+	position: absolute;
+	left: 0;
+	top: calc(var(--ruler-h) + var(--rail-h));
+	z-index: 1;
+	width: var(--label-w);
+	box-sizing: border-box;
+	overflow: hidden;
+}
+
+.trackLabel {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	box-sizing: border-box;
+	height: var(--row-h);
+	padding: 0 16px;
+	border-top: 1px solid var(--tl-line);
+	border-right: 1px solid var(--tl-line);
+	background-color: color-mix(in srgb, var(--tl-surface) 80%, transparent);
+	box-shadow: 5px 0 4px rgba(0, 0, 0, 0.1);
+	backdrop-filter: blur(2px);
+	color: var(--tl-text);
+	font-family: var(--font-display);
+	overflow: hidden;
+	cursor: pointer;
+	transition:
+		background-color 0.15s ease,
+		max-width 0.2s ease,
+		padding 0.2s ease;
+
+	&:hover {
+		background-color: color-mix(in srgb, var(--tl-accent) 8%, var(--tl-surface));
+	}
+}
+
+.trackLabelIcon {
+	justify-content: center;
+	padding: 0;
+}
+
+.trackLabelHidden {
+	padding: 0;
+	cursor: default;
+}
+
+.trackIcon {
+	flex-shrink: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.trackName {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 16px;
+	font-weight: 400;
+	line-height: 1.25;
+}
+
+.trackPencil {
+	flex-shrink: 0;
+	display: flex;
+	opacity: 0;
+	transition: opacity 0.2s ease;
+
+	.trackLabel:hover & {
+		opacity: 1;
+	}
+}
+
+.scrollArea {
+	position: relative;
+	z-index: 0;
+	width: var(--chart-w);
+	height: calc(var(--ruler-h) + var(--rail-h) + var(--chart-h));
+	overflow-x: auto;
+	overflow-y: hidden;
+	overscroll-behavior-x: contain;
+	scrollbar-width: none;
+
+	&::-webkit-scrollbar {
+		display: none;
+	}
+}
+
+.content {
+	position: relative;
+	height: 100%;
+}
+
+// ---- hour ruler (time-tracker TimeRuler + TimeUnit) ----
+
+.ruler {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: var(--ruler-h);
+}
+
+// ---- chart grid + row dividers ----
+
+.chart {
+	position: absolute;
+	left: 0;
+	top: calc(var(--ruler-h) + var(--rail-h));
+	width: 100%;
+	height: var(--chart-h);
+}
+
+// Vertical delimiter at each day boundary (time-tracker cursor-holder rail).
+.dayDivider {
+	position: absolute;
+	left: var(--x);
+	top: 0;
+	bottom: 0;
+	width: 2px;
+	background-color: var(--tl-line);
+	pointer-events: none;
+}
+
+.rowDivider {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: var(--y);
+	height: 1px;
+	background-color: var(--tl-line);
+}
+
+// ---- off-screen "now" edge indicators: gradient wash + jump-to-now pill ----
+
+// Viewport-anchored chrome layered over the scroller; z-index 0 keeps it in
+// the same stacking slot the indicators had inside the scroll area.
+.edgeLayer {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	pointer-events: none;
+}
+
+.edgeWash {
+	position: absolute;
+	top: var(--wash-top);
+	height: var(--wash-h);
+	width: 56px;
+	pointer-events: none;
+}
+
+.edgeWashLeft {
+	left: 0;
+	background: linear-gradient(90deg, rgba(255, 138, 112, 0.18), transparent);
+}
+
+.edgeWashRight {
+	right: 0;
+	background: linear-gradient(270deg, rgba(255, 138, 112, 0.18), transparent);
+}
+
+.edgePill {
+	position: absolute;
+	top: var(--pill-top);
+	transform: translateY(-50%);
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	background: var(--fp-coral);
+	color: #ffffff;
+	border-radius: 999px;
+	padding: 6px 13px;
+	font-size: 12px;
+	font-weight: 700;
+	font-family: var(--fp-font);
+	box-shadow: var(--fp-shadow);
+	white-space: nowrap;
+	z-index: 4;
+	pointer-events: auto;
+}
+
+.edgePillLeft {
+	left: 10px;
+}
+
+.edgePillRight {
+	right: 10px;
+}
+
+// ---- add-mode ghost cursor: dashed placement line + "click to place" pill ----
+.ghostCursor {
+	position: absolute;
+	left: var(--ghost-x);
+	top: 0;
+	bottom: 0;
+	width: 0;
+	border-left: 2px dashed #e8a93c;
+	pointer-events: none;
+	z-index: 5;
+}
+
+.ghostPill {
+	position: absolute;
+	top: 96px;
+	left: 10px;
+	white-space: nowrap;
+	background: var(--fp-yellow);
+	color: var(--fp-yellow-ink);
+	border-radius: 999px;
+	padding: 4px 11px;
+	font-size: 11.5px;
+	font-weight: 700;
+	font-family: var(--fp-font);
+	box-shadow: var(--fp-shadow);
+}

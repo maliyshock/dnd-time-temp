@@ -1,0 +1,41 @@
+.card {
+	position: absolute;
+	z-index: 6;
+	width: max-content;
+	max-width: 250px;
+	padding: 10px 13px;
+	border-radius: 14px;
+	background: var(--tip-bg);
+	color: var(--tip-text);
+	font-family: var(--fp-font);
+	text-align: left;
+	pointer-events: none;
+	opacity: 0;
+}
+
+// Revealed only once measured, so the one-frame reposition after measuring the
+// card width is not visible.
+.ready {
+	opacity: 1;
+}
+
+.above {
+	transform: translateY(-100%);
+}
+
+.tail {
+	position: absolute;
+	width: 10px;
+	height: 10px;
+	background: var(--tip-bg);
+	border-radius: 2px;
+	transform: rotate(45deg);
+}
+
+.above .tail {
+	bottom: -5px;
+}
+
+.below .tail {
+	top: -5px;
+}

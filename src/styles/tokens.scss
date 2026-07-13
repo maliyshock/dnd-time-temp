@@ -1,0 +1,118 @@
+@use "sass:list";
+
+// Sky gradient channels. Registered with real types so a `transition` on them
+// interpolates numerically — an unregistered custom property is a string and
+// snaps. Initial values are the midnight sky (SKY_GRADIENTS ZERO_TIME).
+@property --sky-top {
+	syntax: "<color>";
+	inherits: false;
+	initial-value: #0f0c29;
+}
+
+@property --sky-bot {
+	syntax: "<color>";
+	inherits: false;
+	initial-value: #302b63;
+}
+
+@property --sky-ang {
+	syntax: "<angle>";
+	inherits: false;
+	initial-value: 45deg;
+}
+
+// pallet for timeline events
+$event-palette: (
+	"sky":        (#79D2F2, #155E7E),
+	"blue":       (#5BB1EE, #FFFFFF),
+	"deep-ocean": (#3D7EC2, #FFFFFF),
+	"blueberry":  (#6B7FE3, #FFFFFF),
+	"grape":      (#A88BE8, #FFFFFF),
+	"purple":     (#8F6FD8, #FFFFFF),
+	"fuchsia":    (#E07BD0, #FFFFFF),
+	"tomato":     (#FF8A70, #FFFFFF),
+	"cream":      (#FFE3B3, #8A6420),
+	"yellow":     (#FFD66B, #7A5A12),
+	"green":      (#8BD276, #2F5D23),
+	"mint":       (#5FD3B2, #0F5C44),
+	"gray":       (#AEBFCB, #37495A),
+);
+
+:root {
+	--background-layer: 1;
+	--stars-layer: 2;
+	--sun-layer: 10;
+	--world-aura-layer: 15;
+	--cloud-layer-before: 19;
+	--world-layer: 20;
+	--cloud-layer-after: 21;
+	--layout-layer: 100;
+	--layout-main: 10;
+	--layout-header: 200;
+	--overlay-layer: 9999;
+
+	--fp-ink: #2B4A60;
+	--fp-sub: #7FA3BB;
+	--fp-sub-soft: #9FB9CB;
+	--fp-primary: #3D9BE0;
+	--fp-primary-deep: #2B6A93;
+	--fp-yellow: #FFD66B;
+	--fp-yellow-ink: #7A5A12;
+	--fp-coral: #FF8A70;
+	--fp-coral-ink: #B85C44;
+	--fp-panel: #FFFFFF;
+	--fp-chip: #EAF5FC;
+	--fp-chip-coral: #FDEEE9;
+	--fp-line: rgba(110, 165, 200, 0.28);
+	--fp-line-soft: rgba(110, 165, 200, 0.16);
+	--fp-input-bg: #F4FAFE;
+	--fp-shadow: 0 3px 0 rgba(40, 110, 160, 0.25);
+	--fp-shadow-float: 0 14px 40px rgba(30, 80, 130, 0.25), 0 3px 0 rgba(40, 110, 160, 0.2);
+
+	--fp-font: "Fredoka", sans-serif;
+	--font-display: "DynaPuff", "Fredoka", sans-serif;
+
+	--icon-size-12: 12px;
+	--icon-size-14: 14px;
+	--icon-size-16: 16px;
+	--icon-size-18: 18px;
+	--icon-size-20: 20px;
+	--icon-size-24: 24px;
+
+	--font-size-12: 12px;
+
+	--space-6: 6px;
+
+	// tl = time line
+	--tl-bg: rgba(255, 255, 255, 0.04);
+	--tl-surface: rgba(255, 255, 255, 0.08);
+	--tl-text: #a6d5ff;
+	--tl-text-strong: #eaf6ff;
+	--tl-ink-chrome: oklch(0.885 0 89.876);
+	--tl-accent: #006ed3;
+	--tl-line: color-mix(in srgb, #a6d5ff, transparent 90%);
+	--tl-radius: 16px;
+	--tl-event-radius: 4px;
+	--tl-blur: 8px;
+
+	// Event palette → --ev-<name>-bg / --ev-<name>-text (mirrors EVENT_PALETTE).
+	@each $name, $pair in $event-palette {
+		--ev-#{$name}-bg: #{list.nth($pair, 1)};
+		--ev-#{$name}-text: #{list.nth($pair, 2)};
+	}
+}
+
+// Light timeline theme (daytime). Not wired to a source yet; a later change will
+// drive `data-tl-theme` from the time of day. See tokens above.
+[data-tl-theme="light"] {
+	--tl-bg: rgba(255, 255, 255, 0.82);
+	--tl-surface: rgba(255, 255, 255, 0.94);
+	--tl-text: var(--fp-ink);
+	--tl-text-strong: var(--fp-primary-deep);
+	--tl-ink-chrome: var(--fp-primary-deep);
+	--tl-accent: var(--fp-primary);
+	--tl-line: var(--fp-line);
+	--tl-radius: 16px;
+	--tl-event-radius: 4px;
+	--tl-blur: 10px;
+}

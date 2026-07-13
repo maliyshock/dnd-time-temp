@@ -1,0 +1,100 @@
+.root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  opacity: var(--alpha);
+  transition: opacity 0.5s linear;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.field {
+  position: relative;
+  flex-shrink: 0;
+  width: var(--field-size);
+  height: var(--field-size);
+  transform-origin: 50% 50%;
+  animation: spin-reverse 1500s linear infinite;
+}
+
+.wrapper {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--size);
+  transform: rotate(var(--rot));
+  opacity: var(--opacity);
+}
+
+.spikeWrapper {
+  background: var(--glow);
+}
+
+.inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.star {
+  width: var(--size);
+  height: var(--size);
+  border-radius: 100%;
+  background-color: var(--color);
+}
+
+.spikeWrapper .star {
+  width: calc(var(--size) / 2);
+  height: calc(var(--size) / 2);
+}
+
+.spikeStar {
+  position: absolute;
+  width: calc(var(--size) * 1.5);
+  height: calc(var(--size) * 1.5);
+  color: var(--color);
+  animation: pulse-animation var(--pulse-dur) ease-in-out var(--pulse-delay) infinite;
+}
+
+[data-paused] .field,
+[data-paused] .spikeStar {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field,
+  .spikeStar {
+    animation: none;
+  }
+}
+
+@keyframes spin-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes pulse-animation {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.3;
+    transform: scale(0.7);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

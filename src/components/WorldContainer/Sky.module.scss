@@ -1,0 +1,24 @@
+.sky {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	user-select: none;
+	--anim-state: running;
+
+	&[data-paused] {
+		--anim-state: paused;
+	}
+}
+
+.auraClouds {
+	position: relative;
+	z-index: var(--world-layer);
+	display: flex;
+}
+
+.planetSlot {
+	position: relative;
+	z-index: 2;
+	display: flex;
+}

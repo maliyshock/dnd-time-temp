@@ -1,0 +1,68 @@
+$sky-tween: 2s;
+
+.app {
+	position: relative;
+	isolation: isolate;
+	min-height: 100dvh;
+	display: flex;
+	flex-direction: column;
+	background: linear-gradient(var(--sky-ang), var(--sky-top), var(--sky-bot));
+	transition:
+		--sky-top $sky-tween ease,
+		--sky-bot $sky-tween ease,
+		--sky-ang $sky-tween ease;
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+
+$tablet-landscape: 900px;
+
+// First-screen body: clocks above planet on phones, side by side (50/50) from
+// tablet-landscape up. position:relative anchors the ⌘ steps panel.
+.body {
+	position: relative;
+	flex-grow: 1;
+	width: 100%;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+
+	@media (min-width: $tablet-landscape) {
+		flex-direction: row;
+		align-content: center;
+	}
+}
+
+.clocksContainer {
+	flex-shrink: 0;
+	position: relative;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	width: 100%;
+	margin-top: auto;
+	margin-bottom: auto;
+
+	@media (min-width: $tablet-landscape) {
+		width: 50%;
+		justify-content: flex-end;
+	}
+}
+
+.worldContainer {
+	flex-shrink: 0;
+	position: relative;
+	z-index: var(--layout-main);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	margin-top: auto;
+
+	@media (min-width: $tablet-landscape) {
+		margin-top: unset;
+		width: 50%;
+	}
+}

@@ -17,13 +17,13 @@ export type EventColor =
 
 export type TrackIcon = "compass" | "scroll" | "swords" | "cake" | "globe" | "calendar";
 
-export interface Track {
+export type Track = {
   id: string;
   name: string;
   icon: TrackIcon | null;
-}
+};
 
-export interface TimeElement {
+export type TimeElement = {
   id: string;
   trackId: string;
   /** Required, non-empty. */
@@ -35,9 +35,9 @@ export interface TimeElement {
   /** Integer >= 1. */
   durSec: number;
   color: EventColor;
-}
+};
 
-export interface World {
+export type World = {
   id: string;
   /** Unique (case-insensitive), non-empty. */
   name: string;
@@ -48,19 +48,19 @@ export interface World {
   anchorMs: number | null;
   tracks: Track[];
   events: TimeElement[];
-}
+};
 
 export type TimeFormat = "12h" | "24h";
 export type TrackLabelMode = "full" | "icon" | "hidden";
 
-export interface Settings {
+export type Settings = {
   timeFormat: TimeFormat;
   showSun: boolean;
   showStars: boolean;
-  /** Whether the now-cursor chip also shows the date (§4.3.5). */
+  /** Whether the now-cursor chip also shows the date. */
   cursorShowsDate: boolean;
   trackLabelMode: TrackLabelMode;
-}
+};
 
 export const DEFAULT_SETTINGS: Settings = {
   timeFormat: "24h",
@@ -72,20 +72,20 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export type Consent = "accepted" | "declined" | null;
 
-export interface PersistedWorld extends Omit<World, "anchorMs"> {
-  /** Wall-clock ms at the moment of saving; used for catch-up (§4.1.5). */
+export type PersistedWorld = Omit<World, "anchorMs"> & {
+  /** Wall-clock ms at the moment of saving; used for catch-up. */
   savedAtMs: number;
-}
+};
 
-export interface PersistShapeV1 {
+export type PersistShapeV1 = {
   v: 1;
   activeWorldId: string;
   worlds: PersistedWorld[];
   settings: Settings;
   consent: Consent;
-}
+};
 
-export interface Toast {
+export type Toast = {
   id: number;
   message: string;
-}
+};

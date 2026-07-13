@@ -1,0 +1,431 @@
+$tablet-portrait: 600px;
+$md: 768px;
+
+$white: #ffffff;
+$white-o70: rgba(255, 255, 255, 0.7);
+$primary: oklch(0.4453 0.1256 258.47); // time-tracker --primary (step hover bg)
+$spacing: 0.25rem;
+$radius-4xl: 2rem;
+$transition-time: 0.2s;
+$steps-count: 3;
+
+@mixin button-hover-state {
+	stroke: $white-o70;
+	stroke-width: 2px;
+}
+
+@mixin value-visible-state {
+	opacity: 1;
+	display: block;
+}
+
+@mixin step-item-visible-state {
+	opacity: 1;
+	transform: translateY(0);
+}
+
+@mixin step-value-visible-state {
+	display: inline-flex;
+	transform: scale(1);
+	opacity: 1;
+}
+
+@mixin step-button-visible-state {
+	background-color: transparent;
+	transform: scale(1);
+}
+
+.clocks {
+	position: relative;
+	z-index: var(--layout-layer);
+	padding: 2rem;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	align-items: center;
+	gap: 2rem;
+	color: $white;
+	pointer-events: all;
+	background-color: rgba(0, 0, 0, 0.025);
+	font-family: var(--font-display);
+	border-radius: 14px;
+	backdrop-filter: blur(4px);
+	box-shadow: 0 0 12px rgba(255, 255, 255, 0.01);
+	transition: backdrop-filter 0.4s, box-shadow 0.4s, transform 0.4s, background 0.4s;
+
+	@media (min-width: $tablet-portrait) {
+		gap: 1rem;
+		backdrop-filter: blur(16px);
+	}
+
+	&:hover {
+		transform: scale(1.03);
+	}
+}
+
+.display {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 1rem;
+	text-align: center;
+	font-size: clamp(3rem, 10vw, 6rem);
+}
+
+.meridiem {
+	cursor: pointer;
+	font-size: 2rem;
+	opacity: 0.2;
+	transform: translateY(40%) translateX(-25%);
+}
+
+.itemWrapper {
+	position: relative;
+	pointer-events: all;
+	border-radius: $radius-4xl;
+	padding-block: calc(#{$spacing} * 2);
+
+	& > * {
+		position: relative;
+		z-index: 1;
+	}
+
+	// Vertical light streak behind the digit, swelling toward the hovered arrow.
+	&::before {
+		content: "";
+		display: block;
+		opacity: 0;
+		width: 100%;
+		position: absolute;
+		z-index: 0;
+		left: 0;
+		top: 0;
+		bottom: 0;
+		transition: transform 0.2s, transform-origin 0.2s, opacity 0.4s;
+		background: linear-gradient(0deg, transparent 0%, color-mix(in srgb, $white, transparent 80%) 50%, transparent 100%);
+	}
+
+	&:hover,
+	&:focus {
+		&::before {
+			opacity: 1;
+		}
+
+		&:has(.changer:not(.descender):hover)::before {
+			transform-origin: bottom center;
+			transform: scale(1, 1.2);
+		}
+
+		&:has(.changer.descender:hover)::before {
+			transform-origin: top center;
+			transform: scale(1, 1.2);
+		}
+
+		.fadeOut {
+			opacity: 1;
+		}
+	}
+
+	&:focus {
+		box-shadow: 0 0 3px $white;
+	}
+}
+
+.item {
+	min-width: clamp(4rem, 15vw, 8rem);
+	opacity: 1;
+	transition: opacity 0.4s;
+
+	&.fadeOut {
+		opacity: 0.2;
+	}
+}
+
+.changer {
+	--transition-time: #{$transition-time};
+
+	position: relative;
+	display: flex;
+	justify-content: center;
+
+	&.highlighted * {
+		transition: unset !important;
+	}
+
+	&.descender {
+		.changerIcon {
+			transform: scale(1, -1);
+		}
+
+		.changerValue {
+			margin-top: auto;
+			margin-bottom: calc(#{$spacing} * 2);
+
+			@media (min-width: $tablet-portrait) {
+				margin-bottom: calc(#{$spacing} * 3);
+			}
+		}
+
+		.stepsWrapper {
+			bottom: auto;
+			top: calc(100% + #{$spacing} * 4);
+		}
+
+		.stepItem {
+			transform: translateY(-100%);
+		}
+
+		@for $i from 1 through $steps-count {
+			.stepItem:nth-child(#{$i}) {
+				transition-delay: calc(var(--transition-time) * (#{$steps-count - $i}));
+			}
+		}
+	}
+
+	&:not(.descender) {
+		.stepItem {
+			transform: translateY(100%);
+		}
+
+		@for $i from 1 through $steps-count {
+			.stepItem:nth-child(#{$i}) {
+				transition-delay: calc(var(--transition-time) * #{$i});
+			}
+		}
+	}
+
+	// Hovering an arrow zone (or cmd-highlight) surfaces its value and step dots.
+	&.highlighted,
+	&:hover {
+		.changerValue {
+			@include value-visible-state;
+		}
+
+		.stepItem {
+			@include step-item-visible-state;
+		}
+	}
+
+	&.highlighted {
+		.changerButton {
+			@include button-hover-state;
+		}
+	}
+}
+
+.changerButtonWrapper {
+	position: relative;
+	width: 100%;
+	z-index: 1;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+}
+
+.changerButton {
+	appearance: none;
+	margin: 0;
+	padding: 0;
+	border: none;
+	outline: none;
+	box-shadow: none;
+	background: transparent;
+	cursor: pointer;
+	pointer-events: all;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	width: clamp(2.4rem, 8vw, 3.75rem);
+	height: clamp(2.4rem, 8vw, 3.75rem);
+	color: color-mix(in srgb, $white, transparent 95%);
+	stroke: color-mix(in srgb, $white, transparent 100%);
+	transition: stroke var(--transition-time), color var(--transition-time);
+
+	&:active {
+		transform: scale(0.95);
+	}
+
+	&:hover {
+		@include button-hover-state;
+	}
+}
+
+.changerValue {
+	position: absolute;
+	opacity: 0;
+	display: none;
+	margin-top: calc(#{$spacing} * 2);
+	color: $white-o70;
+	font-size: 1.125rem; // text-lg
+	transition: display var(--transition-time), opacity var(--transition-time);
+	transition-behavior: allow-discrete;
+
+	@media (min-width: $tablet-portrait) {
+		margin-top: calc(#{$spacing} * 3);
+	}
+
+	@media (min-width: $md) {
+		font-size: 1.5rem; // md:text-2xl
+	}
+
+	&.wide {
+		font-size: 0.75rem; // text-xs
+
+		@media (min-width: $md) {
+			font-size: 1.25rem; // md:text-xl
+		}
+	}
+}
+
+.stepsWrapper {
+	display: none;
+	position: absolute;
+	z-index: 0;
+	width: 100%;
+	bottom: calc(100% + #{$spacing} * 4);
+	flex-wrap: wrap;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	background-color: $primary;
+	transition: opacity var(--transition-time);
+	transition-behavior: allow-discrete;
+
+	@media (min-width: $tablet-portrait) {
+		display: flex;
+		opacity: 1;
+		background-color: transparent;
+	}
+}
+
+.steps {
+	overflow: hidden;
+	border: 1px solid transparent;
+	border-radius: $radius-4xl;
+	transition: border-color var(--transition-time);
+
+	&:hover {
+		border-color: $white-o70;
+
+		.stepItem {
+			transition: none;
+		}
+
+		.stepValue {
+			@include step-value-visible-state;
+		}
+
+		.stepButton {
+			@include step-button-visible-state;
+		}
+	}
+}
+
+.stepItem {
+	opacity: 0;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	width: calc(#{$spacing} * 12);
+	height: calc(#{$spacing} * 12);
+	cursor: pointer;
+	transition: transform var(--transition-time), opacity var(--transition-time);
+
+	// Whole item is the click target, so item-hover (not text-hover) recolors the value.
+	&:hover {
+		background-color: $primary;
+
+		.stepValue {
+			color: $white;
+		}
+	}
+}
+
+.stepButton {
+	appearance: none;
+	border: none;
+	padding: 0;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	background-color: $white;
+	width: #{$spacing};
+	height: #{$spacing};
+	border-radius: 100%;
+	transform: scale(0.6);
+	cursor: pointer;
+	transition: transform var(--transition-time);
+}
+
+.stepValue {
+	display: none;
+	opacity: 0;
+	transform: scale(0);
+	color: $white-o70;
+	font-size: 1.5rem; // text-2xl
+	transition: color var(--transition-time), opacity var(--transition-time), transform var(--transition-time);
+
+	&.wide {
+		font-size: 1.25rem; // text-xl
+	}
+}
+
+// --- Reveal chain (ported 1:1 from time-changer.scss) -----------------------
+
+.changer.highlighted,
+.itemWrapper:focus,
+.itemWrapper:hover {
+	.changerValue {
+		@include value-visible-state;
+	}
+}
+
+.itemWrapper:hover,
+.changer.highlighted,
+.itemWrapper:focus {
+	.changerButton {
+		color: color-mix(in srgb, $white, transparent 85%);
+	}
+}
+
+.changer.highlighted,
+.itemWrapper:focus {
+	.steps {
+		opacity: 1;
+		border-color: $white-o70;
+	}
+
+	.stepItem {
+		@include step-item-visible-state;
+	}
+}
+
+.itemWrapper:focus {
+	.changerButton {
+		@include button-hover-state;
+	}
+
+	.stepValue {
+		@include step-value-visible-state;
+	}
+
+	.stepButton {
+		@include step-button-visible-state;
+	}
+
+	.stepsWrapper {
+		display: flex;
+		opacity: 1;
+	}
+}
+
+.steps:hover,
+.changer.highlighted {
+	.stepValue {
+		@include step-value-visible-state;
+	}
+
+	.stepButton {
+		@include step-button-visible-state;
+	}
+}

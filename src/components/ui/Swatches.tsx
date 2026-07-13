@@ -1,43 +1,26 @@
-// Swatches — ported from FSwatchRow (design/project/final-ui.jsx:225-243).
-// 13 event-color swatches, 24px radius 8; selected = 2.5px primary-deep outline
-// (offset 2) + check icon in the swatch's text color.
-
 import { For, Show } from "solid-js";
 import type { EventColor } from "../../state/types";
-import { EVENT_PALETTE, FP } from "../../styles/tokens";
-import { Icon } from "./icons";
+import { EVENT_PALETTE } from "../../styles/tokens";
+import { CheckIcon } from "./icon/glyphs/check";
+import styles from "./Swatches.module.scss";
 
-export function Swatches(props: { selected: EventColor; onSelect: (c: EventColor) => void }) {
+export function Swatches(props: { selected: EventColor; onSelect: (color: EventColor) => void }) {
   return (
-    <div style={{ display: "flex", "flex-wrap": "wrap", gap: "7px" }}>
+    <div class={styles.row}>
       <For each={EVENT_PALETTE}>
-        {(c) => (
+        {(swatch) => (
           <button
             type="button"
-            aria-label={c.name}
-            title={c.name}
-            onClick={() => props.onSelect(c.name)}
-            style={{
-              width: "24px",
-              height: "24px",
-              "border-radius": "8px",
-              background: c.bg,
-              position: "relative",
-              outline: c.name === props.selected ? `2.5px solid ${FP.primaryDeep}` : "none",
-              "outline-offset": "2px",
-            }}
+            class={styles.swatch}
+            classList={{ [styles.selected]: swatch.name === props.selected }}
+            style={{ "--swatch-bg": swatch.bg }}
+            aria-label={swatch.name}
+            title={swatch.name}
+            onClick={() => props.onSelect(swatch.name)}
           >
-            <Show when={c.name === props.selected}>
-              <div
-                style={{
-                  position: "absolute",
-                  inset: "0",
-                  display: "flex",
-                  "align-items": "center",
-                  "justify-content": "center",
-                }}
-              >
-                <Icon kind="check" color={c.text} size={13} />
+            <Show when={swatch.name === props.selected}>
+              <div class={styles.check}>
+                <CheckIcon color={swatch.text} size="s14" />
               </div>
             </Show>
           </button>

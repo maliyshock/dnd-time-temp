@@ -1,19 +1,20 @@
-// CookieBanner — D&D-flavored privacy banner (design/project/final-ui.jsx:457-487,
-// spec §4.7.3). Fixed bottom-center floating card, NOT a Modal (no scrim).
+// CookieBanner — D&D-flavored privacy banner (design/project/final-ui.jsx:457-487).
+// Fixed bottom-center floating card, NOT a Modal (no scrim).
 // Title/copy/buttons are randomized at mount from 3 variant sets; after a
 // choice a themed aftermath line shows, auto-dismissing in 4 s.
 
 import { createSignal, onCleanup, Show, type JSX } from "solid-js";
 import { FP } from "../../styles/tokens";
 import { Button } from "../ui/Button";
-import { Icon } from "../ui/icons";
+import { ScrollIcon } from "../ui/icon/glyphs/scroll";
+import styles from "./CookieBanner.module.scss";
 
-interface Variant {
+type Variant = {
   title: string;
   copy: string;
   accept: string;
   decline: string;
-}
+};
 
 const VARIANTS: Variant[] = [
   {
@@ -51,7 +52,7 @@ const AFTERMATH: Record<"accepted" | "declined", string> = {
 };
 
 export function CookieBanner(props: {
-  onChoice: (c: "accepted" | "declined") => void;
+  onChoice: (choice: "accepted" | "declined") => void;
   onDismiss: () => void;
 }): JSX.Element {
   const variant = VARIANTS[Math.floor(Math.random() * VARIANTS.length)];
@@ -64,82 +65,49 @@ export function CookieBanner(props: {
       dismissTimer = undefined;
     }
   };
+
   onCleanup(clearDismiss);
 
-  const choose = (c: "accepted" | "declined") => {
-    props.onChoice(c);
-    setChoice(c);
+  const choose = (nextChoice: "accepted" | "declined") => {
+    props.onChoice(nextChoice);
+    setChoice(nextChoice);
     dismissTimer = window.setTimeout(() => props.onDismiss(), 4000);
   };
+
   const closeNow = () => {
     clearDismiss();
     props.onDismiss();
   };
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        bottom: "24px",
-        left: "50%",
-        transform: "translateX(-50%)",
-        "z-index": "900",
-        width: "min(680px, calc(100vw - 32px))",
-        background: FP.panel,
-        "border-radius": "24px",
-        "box-shadow": FP.shadowFloat,
-        "font-family": FP.font,
-        padding: "22px 26px",
-        "box-sizing": "border-box",
-        animation: "dialog-pop 0.18s ease",
-      }}
-    >
-      <div style={{ display: "flex", gap: "16px" }}>
-        <div
-          style={{
-            width: "48px",
-            height: "48px",
-            "border-radius": "16px",
-            background: FP.chip,
-            "flex-shrink": "0",
-            display: "flex",
-            "align-items": "center",
-            "justify-content": "center",
-          }}
-        >
-          <Icon kind="scroll" color={FP.primary} size={24} />
+    <div class={styles.banner}>
+      <div class={styles.body}>
+        <div class={styles.iconBox}>
+          <ScrollIcon color={FP.primary} size="s24" />
         </div>
         <Show
           when={choice() === null}
           fallback={
-            <div style={{ flex: "1", display: "flex", "align-items": "center", gap: "10px" }}>
-              <div style={{ flex: "1", "font-size": "14px", "font-weight": "600", color: FP.ink }}>
-                {AFTERMATH[choice()!]}
-              </div>
+            <div class={styles.aftermath}>
+              <div class={styles.aftermathText}>{AFTERMATH[choice()!]}</div>
               <Button kind="ghost" small onClick={closeNow}>
                 Close
               </Button>
             </div>
           }
         >
-          <div style={{ flex: "1" }}>
-            <div style={{ "font-size": "16.5px", "font-weight": "600", color: FP.ink }}>
-              {variant.title}
-            </div>
-            <div style={{ "font-size": "13px", "line-height": "1.5", color: FP.sub, "margin-top": "6px" }}>
-              {variant.copy}
-            </div>
-            <div style={{ display: "flex", gap: "10px", "margin-top": "14px", "align-items": "center" }}>
+          <div class={styles.content}>
+            <div class={styles.title}>{variant.title}</div>
+            <div class={styles.copy}>{variant.copy}</div>
+            <div class={styles.actions}>
               <Button kind="primary" onClick={() => choose("accepted")}>
                 {variant.accept}
               </Button>
               <Button kind="secondary" onClick={() => choose("declined")}>
                 {variant.decline}
               </Button>
-              <div style={{ flex: "1" }} />
-              <span style={{ "font-size": "11.5px", color: FP.subSoft }}>
-                Change later in Cookie settings
-              </span>
+              <div class={styles.spacer} />
+              <span class={styles.hint}>Change later in Cookie settings</span>
             </div>
           </div>
         </Show>

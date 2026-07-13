@@ -1,16 +1,17 @@
-// DateTimeDialog — "Set date & time" (design/project/final-ui.jsx:380-426,
-// spec §4.7.1). Wraps DateTimePicker; footer shows a live preview and Apply.
+// DateTimeDialog — "Set date & time" (design/project/final-ui.jsx:380-426).
+// Wraps DateTimePicker; footer shows a live preview and Apply.
 // The integrator pauses time while this dialog is open and resumes on close.
 
 import { createSignal, type JSX } from "solid-js";
 import type { TimeFormat } from "../../state/types";
-import { FP } from "../../styles/tokens";
-import { formatClockShort, formatDateLong } from "../../lib/calendar";
+import { formatClockShort, formatDateLong } from "../../utils/calendar";
 import { Modal } from "../ui/Modal";
 import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
-import { Icon } from "../ui/icons";
+import { WarnIcon } from "../ui/icon/glyphs/warn";
 import { DateTimePicker } from "./DateTimePicker";
+import { Note } from "../ui/Note";
+import styles from "./DateTimeDialog.module.scss";
 
 export function DateTimeDialog(props: {
   valueSec: number;
@@ -23,12 +24,11 @@ export function DateTimeDialog(props: {
   return (
     <Modal onClose={() => props.onClose()}>
       <Card
-        width={420}
         title="Set date & time"
         onClose={() => props.onClose()}
         footer={
           <>
-            <div style={{ flex: "1", "font-size": "12.5px", color: FP.sub, "font-weight": "600" }}>
+            <div class={styles.meta}>
               → {formatDateLong(sec())} · {formatClockShort(sec(), props.timeFormat)}
             </div>
             <Button kind="primary" onClick={() => props.onApply(sec())}>
@@ -43,18 +43,9 @@ export function DateTimeDialog(props: {
           timeFormat={props.timeFormat}
           todaySec={props.valueSec}
         />
-        <div
-          style={{
-            display: "flex",
-            "align-items": "center",
-            gap: "6px",
-            "font-size": "11.5px",
-            color: FP.subSoft,
-          }}
-        >
-          <Icon kind="warn" color={FP.subSoft} size={12} />
+        <Note icon={WarnIcon}>
           Time is paused while this dialog is open; it resumes on close.
-        </div>
+        </Note>
       </Card>
     </Modal>
   );

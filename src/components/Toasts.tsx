@@ -1,16 +1,15 @@
-// Toasts — top-center notification stack (design/project/final-ui.jsx:489-515,
-// spec §4.7.4). White cards with a coral warn chip; drop in from the top and
-// auto-dismiss after 3.5 s (or on the close button).
-
 import { For, onCleanup, onMount, type JSX } from "solid-js";
 import type { Toast } from "../state/types";
 import { FP } from "../styles/tokens";
-import { Icon } from "./ui/icons";
+import { WarnIcon } from "./ui/icon/glyphs/warn";
+import { CloseIcon } from "./ui/icon/glyphs/close";
+import styles from "./Toasts.module.scss";
 
 const AUTO_DISMISS_MS = 3500;
 
 function ToastCard(props: { toast: Toast; onDismiss: (id: number) => void }): JSX.Element {
   let timer: number | undefined;
+
   onMount(() => {
     timer = window.setTimeout(() => props.onDismiss(props.toast.id), AUTO_DISMISS_MS);
   });
@@ -19,46 +18,19 @@ function ToastCard(props: { toast: Toast; onDismiss: (id: number) => void }): JS
   });
 
   return (
-    <div
-      style={{
-        display: "flex",
-        "align-items": "center",
-        gap: "10px",
-        background: FP.panel,
-        "border-radius": "16px",
-        "box-shadow": FP.shadowFloat,
-        padding: "12px 16px",
-        "font-family": FP.font,
-        width: "380px",
-        "box-sizing": "border-box",
-        animation: "toast-drop 0.2s ease",
-      }}
-    >
-      <div
-        style={{
-          width: "28px",
-          height: "28px",
-          "border-radius": "50%",
-          background: FP.chipCoral,
-          "flex-shrink": "0",
-          display: "flex",
-          "align-items": "center",
-          "justify-content": "center",
-        }}
-      >
-        <Icon kind="warn" color={FP.coralInk} size={14} />
+    <div class={styles.card}>
+      <div class={styles.iconWrap}>
+        <WarnIcon color={FP.coralInk} size="s14" />
       </div>
-      <div style={{ flex: "1", "font-size": "13px", "font-weight": "600", color: FP.ink }}>
-        {props.toast.message}
-      </div>
+      <div class={styles.message}>{props.toast.message}</div>
       <button
         type="button"
+        class={styles.close}
         title="Dismiss"
         aria-label="Dismiss"
         onClick={() => props.onDismiss(props.toast.id)}
-        style={{ display: "flex", "align-items": "center", "justify-content": "center" }}
       >
-        <Icon kind="close" color={FP.subSoft} size={13} />
+        <CloseIcon color={FP.subSoft} size="s14" />
       </button>
     </div>
   );
@@ -66,21 +38,9 @@ function ToastCard(props: { toast: Toast; onDismiss: (id: number) => void }): JS
 
 export function Toasts(props: { toasts: () => Toast[]; onDismiss: (id: number) => void }): JSX.Element {
   return (
-    <div
-      style={{
-        position: "fixed",
-        top: "20px",
-        left: "50%",
-        transform: "translateX(-50%)",
-        "z-index": "1100",
-        display: "flex",
-        "flex-direction": "column",
-        "align-items": "center",
-        gap: "10px",
-      }}
-    >
+    <div class={styles.stack}>
       <For each={props.toasts()}>
-        {(t) => <ToastCard toast={t} onDismiss={(id) => props.onDismiss(id)} />}
+        {(toast) => <ToastCard toast={toast} onDismiss={(id) => props.onDismiss(id)} />}
       </For>
     </div>
   );

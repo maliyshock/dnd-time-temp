@@ -1,0 +1,29 @@
+.track {
+	position: relative;
+	width: 42px;
+	height: 24px;
+	border-radius: 999px;
+	flex-shrink: 0;
+	background: #d7e6f0;
+	transition: background 0.15s;
+}
+
+.knob {
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	background: #ffffff;
+	box-shadow: 0 1px 2px rgba(40, 90, 140, 0.3);
+	transition: left 0.15s;
+}
+
+.on {
+	background: var(--fp-primary);
+
+	.knob {
+		left: 21px;
+	}
+}

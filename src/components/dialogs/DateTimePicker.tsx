@@ -1,20 +1,24 @@
 // DateTimePicker — embeddable calendar + time-of-day panel, ported from the
 // DateTimeDialog body (design/project/final-ui.jsx:380-426). Month stepper with
-// inline-editable year (min 0, spec §4.1.1), 6×5 day grid (30 days/month),
+// inline-editable year (min 0), 6×5 day grid (30 days/month),
 // legend, hour/minute inputs and AM/PM segmented (12h mode only).
 
-import { createMemo, createSignal, Show, type JSX } from "solid-js";
+import { createMemo, createSignal, Show, type JSX, For } from "solid-js";
 import type { TimeFormat } from "../../state/types";
 import { FP } from "../../styles/tokens";
-import { MONTHS, fromParts, toParts, type DateParts } from "../../lib/calendar";
+import { MONTHS_NAMES, YEAR, MONTH, DAY, HOUR, MINUTE } from "../../constants/time";
+import { getNow, type Time } from "../../utils/getNow";
 import { IconBtn } from "../ui/IconBtn";
+import { ChevronLeftIcon } from "../ui/icon/glyphs/chevron-left";
+import { ChevronRightIcon } from "../ui/icon/glyphs/chevron-right";
 import { Input } from "../ui/Input";
 import { Segmented } from "../ui/Segmented";
+import styles from "./DateTimePicker.module.scss";
 
-const DAYS = Array.from({ length: 30 }, (_, i) => i + 1);
+const DAYS = Array.from({ length: 30 }, (_, index) => index + 1);
 
-const pad2 = (n: number): string => String(n).padStart(2, "0");
-const clampInt = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+const pad2 = (value: number): string => String(value).padStart(2, "0");
+const clampInt = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 
 export function DateTimePicker(props: {
   valueSec: number;
@@ -22,17 +26,17 @@ export function DateTimePicker(props: {
   timeFormat: TimeFormat;
   todaySec?: number;
 }): JSX.Element {
-  const selected = createMemo(() => toParts(props.valueSec));
-  const todayParts = createMemo<DateParts | null>(() =>
-    props.todaySec != null ? toParts(props.todaySec) : null,
+  const selected = createMemo(() => getNow(props.valueSec));
+  const todayParts = createMemo<Time | null>(() =>
+    props.todaySec != null ? getNow(props.todaySec) : null,
   );
 
   // View month/year (what the grid shows) — starts at the selected date.
-  const init = toParts(props.valueSec);
-  const [viewMonth, setViewMonth] = createSignal(init.month);
-  const [viewYear, setViewYear] = createSignal(init.year);
+  const init = getNow(props.valueSec);
+  const [viewMonth, setViewMonth] = createSignal(init.months);
+  const [viewYear, setViewYear] = createSignal(init.years);
 
-  // Inline year editing (click the year → number input, min 0; §4.1.1).
+  // Inline year editing (click the year → number input, min 0).
   const [yearEditing, setYearEditing] = createSignal(false);
   const [yearDraft, setYearDraft] = createSignal("");
 
@@ -40,10 +44,12 @@ export function DateTimePicker(props: {
     setYearDraft(String(viewYear()));
     setYearEditing(true);
   };
+
   const commitYear = () => {
-    const v = parseInt(yearDraft(), 10);
+    const year = parseInt(yearDraft(), 10);
+
     // Reject negatives and garbage — the year can't go below 0.
-    if (Number.isFinite(v) && v >= 0) setViewYear(v);
+    if (Number.isFinite(year) && year >= 0) setViewYear(year);
     setYearEditing(false);
   };
 
@@ -51,171 +57,143 @@ export function DateTimePicker(props: {
     if (viewMonth() === 0) {
       if (viewYear() > 0) {
         setViewMonth(11);
-        setViewYear((y) => y - 1);
+        setViewYear((year) => year - 1);
       }
     } else {
-      setViewMonth((m) => m - 1);
+      setViewMonth((month) => month - 1);
     }
   };
+
   const nextMonth = () => {
     if (viewMonth() === 11) {
       setViewMonth(0);
-      setViewYear((y) => y + 1);
+      setViewYear((year) => year + 1);
     } else {
-      setViewMonth((m) => m + 1);
+      setViewMonth((month) => month + 1);
     }
   };
 
-  const commit = (patch: Partial<DateParts>) => {
-    props.onChange(Math.max(0, fromParts({ ...selected(), ...patch })));
+  const partsToSec = (parts: Time): number =>
+    parts.years * YEAR +
+    parts.months * MONTH +
+    parts.days * DAY +
+    parts.hours * HOUR +
+    parts.minutes * MINUTE +
+    parts.seconds;
+
+  const commit = (patch: Partial<Time>) => {
+    props.onChange(Math.max(0, partsToSec({ ...selected(), ...patch })));
   };
 
-  const isSelected = (d: number) =>
-    selected().day === d && selected().month === viewMonth() && selected().year === viewYear();
-  const isToday = (d: number) => {
-    const t = todayParts();
-    return t !== null && t.day === d && t.month === viewMonth() && t.year === viewYear();
+  const isSelected = (day: number) =>
+    selected().days + 1 === day && selected().months === viewMonth() && selected().years === viewYear();
+  const isToday = (day: number) => {
+    const today = todayParts();
+
+
+return today !== null && today.days + 1 === day && today.months === viewMonth() && today.years === viewYear();
   };
 
   // ---- time fields ----
   const hourDisplay = () => {
-    const h = selected().hour;
-    if (props.timeFormat === "24h") return pad2(h);
-    return pad2(h % 12 === 0 ? 12 : h % 12);
+    const hour = selected().hours;
+    if (props.timeFormat === "24h") return pad2(hour);
+
+return pad2(hour % 12 === 0 ? 12 : hour % 12);
   };
+
   const onHourInput = (raw: string) => {
-    const v = parseInt(raw, 10);
-    if (!Number.isFinite(v)) return;
+    const value = parseInt(raw, 10);
+
+    if (!Number.isFinite(value)) return;
     if (props.timeFormat === "24h") {
-      commit({ hour: clampInt(v, 0, 23) });
+      commit({ hours: clampInt(value, 0, 23) });
     } else {
-      const isPM = selected().hour >= 12;
-      commit({ hour: (clampInt(v, 1, 12) % 12) + (isPM ? 12 : 0) });
+      const isPM = selected().hours >= 12;
+
+      commit({ hours: (clampInt(value, 1, 12) % 12) + (isPM ? 12 : 0) });
     }
   };
+
   const onMinuteInput = (raw: string) => {
-    const v = parseInt(raw, 10);
-    if (!Number.isFinite(v)) return;
-    commit({ minute: clampInt(v, 0, 59) });
+    const value = parseInt(raw, 10);
+
+    if (!Number.isFinite(value)) return;
+    commit({ minutes: clampInt(value, 0, 59) });
   };
-  const ampm = () => (selected().hour < 12 ? "AM" : "PM");
-  const onAmPm = (v: string) => {
-    commit({ hour: (selected().hour % 12) + (v === "PM" ? 12 : 0) });
+
+  const ampm = () => (selected().hours < 12 ? "AM" : "PM");
+  const onAmPm = (value: string) => {
+    commit({ hours: (selected().hours % 12) + (value === "PM" ? 12 : 0) });
   };
 
   return (
-    <div style={{ display: "flex", "flex-direction": "column", gap: "14px", "font-family": FP.font }}>
+    <div class={styles.picker}>
       {/* month stepper */}
-      <div style={{ display: "flex", "align-items": "center", gap: "8px" }}>
-        <IconBtn kind="chev-l" title="Previous month" onClick={prevMonth} />
-        <div
-          style={{
-            flex: "1",
-            "text-align": "center",
-            "font-size": "15px",
-            "font-weight": "600",
-            color: FP.ink,
-          }}
-        >
-          {MONTHS[viewMonth()]} ·{" "}
+      <div class={styles.stepper}>
+        <IconBtn title="Previous month" onClick={prevMonth}>
+          <ChevronLeftIcon color={FP.primaryDeep} size="s14" />
+        </IconBtn>
+        <div class={styles.monthLabel}>
+          {MONTHS_NAMES[viewMonth()]} ·{" "}
           <Show
             when={yearEditing()}
             fallback={
-              <span onClick={startYearEdit} style={{ cursor: "pointer" }} title="Click to edit the year">
+              <span onClick={startYearEdit} class={styles.yearBtn} title="Click to edit the year">
                 Year {viewYear()}
               </span>
             }
           >
             <input
-              ref={(el) => setTimeout(() => el.focus(), 0)}
+              ref={(input) => setTimeout(() => input.focus(), 0)}
               type="number"
               min="0"
               value={yearDraft()}
-              onInput={(e) => setYearDraft(e.currentTarget.value)}
+              onInput={(event) => setYearDraft(event.currentTarget.value)}
               onBlur={commitYear}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") commitYear();
-                if (e.key === "Escape") {
+              onKeyDown={(event) => {
+                if (event.key === "Enter") commitYear();
+                if (event.key === "Escape") {
                   // Cancel the year edit only — don't let the dialog close.
-                  e.stopPropagation();
+                  event.stopPropagation();
                   setYearEditing(false);
                 }
               }}
-              style={{
-                width: "76px",
-                "font-family": "inherit",
-                "font-size": "15px",
-                "font-weight": "600",
-                color: FP.ink,
-                background: FP.inputBg,
-                border: `1.5px solid ${FP.line}`,
-                "border-radius": "8px",
-                padding: "1px 6px",
-                outline: "none",
-              }}
+              class={styles.yearInput}
             />
           </Show>
         </div>
-        <IconBtn kind="chev-r" title="Next month" onClick={nextMonth} />
+        <IconBtn title="Next month" onClick={nextMonth}>
+          <ChevronRightIcon color={FP.primaryDeep} size="s14" />
+        </IconBtn>
       </div>
 
       {/* day grid: 6 columns × 5 rows of 30 */}
-      <div style={{ display: "grid", "grid-template-columns": "repeat(6, 1fr)", gap: "4px" }}>
-        {DAYS.map((d) => (
+      <div class={styles.dayGrid}>
+        <For each={DAYS}>{(day) => (
           <button
             type="button"
-            onClick={() => commit({ year: viewYear(), month: viewMonth(), day: d })}
-            style={{
-              height: "36px",
-              "border-radius": "10px",
-              display: "flex",
-              "align-items": "center",
-              "justify-content": "center",
-              "font-size": "13px",
-              "font-weight": "600",
-              "font-family": "inherit",
-              background: isSelected(d) ? FP.yellow : isToday(d) ? FP.chip : "transparent",
-              color: isSelected(d) ? FP.yellowInk : isToday(d) ? FP.primaryDeep : FP.ink,
-              outline: isToday(d) ? `1.5px dashed ${FP.primary}` : "none",
-              "outline-offset": "-1.5px",
-            }}
+            onClick={() => commit({ years: viewYear(), months: viewMonth(), days: day - 1 })}
+            class={styles.day}
+            classList={{ [styles.today]: isToday(day), [styles.selected]: isSelected(day) }}
           >
-            {d}
+            {day}
           </button>
-        ))}
+        )}</For>
       </div>
 
       {/* legend */}
-      <div style={{ display: "flex", "align-items": "center", gap: "6px", "font-size": "11px", color: FP.subSoft }}>
-        <span
-          style={{
-            width: "10px",
-            height: "10px",
-            "border-radius": "3px",
-            background: FP.chip,
-            outline: `1.5px dashed ${FP.primary}`,
-            "outline-offset": "-1.5px",
-            display: "inline-block",
-          }}
-        />
+      <div class={styles.legend}>
+        <span class={styles.legendToday} />
         today
-        <span
-          style={{
-            width: "10px",
-            height: "10px",
-            "border-radius": "3px",
-            background: FP.yellow,
-            display: "inline-block",
-            "margin-left": "10px",
-          }}
-        />
+        <span class={styles.legendSelected} />
         selected
       </div>
 
       {/* time of day */}
-      <div style={{ display: "grid", "grid-template-columns": "1fr 1fr auto", gap: "10px", "align-items": "end" }}>
+      <div class={styles.timeGrid}>
         <Input label="Hour" type="number" suffix="▾" value={hourDisplay()} onInput={onHourInput} />
-        <Input label="Minute" type="number" suffix="▾" value={pad2(selected().minute)} onInput={onMinuteInput} />
+        <Input label="Minute" type="number" suffix="▾" value={pad2(selected().minutes)} onInput={onMinuteInput} />
         <Show when={props.timeFormat === "12h"}>
           <Segmented options={["AM", "PM"]} value={ampm()} onChange={onAmPm} small />
         </Show>

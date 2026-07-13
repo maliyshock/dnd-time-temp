@@ -1,0 +1,102 @@
+.picker {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	font-family: var(--fp-font);
+}
+
+.stepper {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.monthLabel {
+	flex: 1;
+	text-align: center;
+	font-size: 15px;
+	font-weight: 600;
+	color: var(--fp-ink);
+}
+
+.yearBtn {
+	cursor: pointer;
+}
+
+.yearInput {
+	width: 76px;
+	font-family: inherit;
+	font-size: 15px;
+	font-weight: 600;
+	color: var(--fp-ink);
+	background: var(--fp-input-bg);
+	border: 1.5px solid var(--fp-line);
+	border-radius: 8px;
+	padding: 1px 6px;
+	outline: none;
+}
+
+.dayGrid {
+	display: grid;
+	grid-template-columns: repeat(6, 1fr);
+	gap: 4px;
+}
+
+.day {
+	height: 36px;
+	border-radius: 10px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 13px;
+	font-weight: 600;
+	font-family: inherit;
+	background: transparent;
+	color: var(--fp-ink);
+}
+
+.day.today {
+	background: var(--fp-chip);
+	color: var(--fp-primary-deep);
+	outline: 1.5px dashed var(--fp-primary);
+	outline-offset: -1.5px;
+}
+
+.day.selected {
+	background: var(--fp-yellow);
+	color: var(--fp-yellow-ink);
+}
+
+.legend {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 11px;
+	color: var(--fp-sub-soft);
+}
+
+.legendToday {
+	width: 10px;
+	height: 10px;
+	border-radius: 3px;
+	background: var(--fp-chip);
+	outline: 1.5px dashed var(--fp-primary);
+	outline-offset: -1.5px;
+	display: inline-block;
+}
+
+.legendSelected {
+	width: 10px;
+	height: 10px;
+	border-radius: 3px;
+	background: var(--fp-yellow);
+	display: inline-block;
+	margin-left: 10px;
+}
+
+.timeGrid {
+	display: grid;
+	grid-template-columns: 1fr 1fr auto;
+	gap: 10px;
+	align-items: end;
+}

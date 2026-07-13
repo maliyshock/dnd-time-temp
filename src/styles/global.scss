@@ -1,0 +1,145 @@
+@font-face {
+	font-family: "DynaPuff";
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	src: url("../assets/fonts/dyna-puff/dyna_puff_regular.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "DynaPuff";
+	font-style: normal;
+	font-weight: 500;
+	font-display: swap;
+	src: url("../assets/fonts/dyna-puff/dyna_puff_medium.woff2") format("woff2");
+}
+@font-face {
+	font-family: "DynaPuff";
+	font-style: normal;
+	font-weight: 600;
+	font-display: swap;
+	src: url("../assets/fonts/dyna-puff/dyna_puff_semi_bold.woff2") format("woff2");
+}
+@font-face {
+	font-family: "DynaPuff";
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url("../assets/fonts/dyna-puff/dyna_puff_bold.woff2") format("woff2");
+}
+
+html,
+body {
+	margin: 0;
+	padding: 0;
+	min-height: 100%;
+	overflow-x: hidden;
+	background: #16224e;
+	font-family: "Fredoka", sans-serif;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+#root {
+	min-height: 100%;
+}
+
+button {
+	font-family: inherit;
+	border: none;
+	background: none;
+	padding: 0;
+	cursor: pointer;
+}
+
+input,
+textarea,
+select {
+	font-family: inherit;
+}
+
+/* Shared native form-field reset (class applied by Input/Select/Textarea). */
+.ui-field {
+	outline: none;
+}
+
+.ui-field::placeholder {
+	color: var(--fp-sub-soft);
+	opacity: 1;
+}
+
+/* Number fields render like the design's plain inputs (suffix ▾, no spinners). */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+	-webkit-appearance: none;
+	margin: 0;
+}
+
+input[type="number"] {
+	-moz-appearance: textfield;
+	appearance: textfield;
+}
+
+/* ---- global drag cursor (toggled by setBodyDragCursor) ---- */
+
+/* The `*` + !important is required: element-level cursors (inline bar cursor,
+   button pointer) would win over a body-only rule while dragging across them. */
+body.drag-cursor-move,
+body.drag-cursor-move * {
+	cursor: grabbing !important;
+}
+
+body.drag-cursor-resize,
+body.drag-cursor-resize * {
+	cursor: ew-resize !important;
+}
+
+/* ---- overlay motion ---- */
+
+@keyframes dialog-pop {
+	from {
+		opacity: 0;
+		transform: scale(0.97);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
+@keyframes scrim-fade {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+@keyframes drawer-slide {
+	from {
+		transform: translateX(100%);
+	}
+	to {
+		transform: translateX(0);
+	}
+}
+
+@keyframes toast-drop {
+	from {
+		opacity: 0;
+		transform: translateY(-14px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ambient {
+		animation: none !important;
+	}
+}

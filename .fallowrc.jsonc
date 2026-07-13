@@ -1,0 +1,5 @@
+{
+  "overrides": [
+    { "files": ["**/*.scss"], "rules": { "unused-exports": "off" } }
+  ]
+}

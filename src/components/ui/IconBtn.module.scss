@@ -1,0 +1,23 @@
+//TODO: move width, height border radius outline to theme variables
+
+.iconBtn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 30px;
+	border-radius: 999px;
+	background: var(--fp-chip);
+	flex-shrink: 0;
+}
+
+.iconBtn.square {
+	width: 34px;
+	height: 34px;
+	border-radius: 10px;
+	outline-offset: 2px;
+}
+
+.iconBtn.selected {
+	outline: 2.5px solid var(--fp-primary-deep);
+}

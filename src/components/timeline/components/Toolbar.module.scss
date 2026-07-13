@@ -1,0 +1,40 @@
+.toolbarWrap {
+	display: inline-flex;
+	align-items: flex-end;
+}
+
+.corner {
+	display: block;
+	width: 12px;
+	height: 12px;
+	color: var(--tl-bg);
+
+	svg {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+}
+
+.cornerFlip {
+	transform: scaleX(-1);
+}
+
+.toolbar {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 6px 8px 4px;
+	background-color: var(--tl-bg);
+	border-top-left-radius: 12px;
+	border-top-right-radius: 12px;
+	backdrop-filter: blur(var(--tl-blur));
+
+	// Re-theme the reused Segmented control for the dark glass surface.
+	--seg-track-bg: var(--tl-surface);
+	--seg-thumb-bg: var(--tl-accent);
+	--seg-thumb-ink: #ffffff;
+	--seg-thumb-shadow: none;
+	--seg-ink: var(--tl-text);
+}

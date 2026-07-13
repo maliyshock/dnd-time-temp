@@ -1,0 +1,78 @@
+.banner {
+	position: fixed;
+	bottom: 24px;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 900;
+	width: min(680px, calc(100vw - 32px));
+	background: var(--fp-panel);
+	border-radius: 24px;
+	box-shadow: var(--fp-shadow-float);
+	font-family: var(--fp-font);
+	padding: 22px 26px;
+	box-sizing: border-box;
+	animation: dialog-pop 0.18s ease;
+}
+
+.body {
+	display: flex;
+	gap: 16px;
+}
+
+.iconBox {
+	width: 48px;
+	height: 48px;
+	border-radius: 16px;
+	background: var(--fp-chip);
+	flex-shrink: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.aftermath {
+	flex: 1;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.aftermathText {
+	flex: 1;
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--fp-ink);
+}
+
+.content {
+	flex: 1;
+}
+
+.title {
+	font-size: 16.5px;
+	font-weight: 600;
+	color: var(--fp-ink);
+}
+
+.copy {
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--fp-sub);
+	margin-top: 6px;
+}
+
+.actions {
+	display: flex;
+	gap: 10px;
+	margin-top: 14px;
+	align-items: center;
+}
+
+.spacer {
+	flex: 1;
+}
+
+.hint {
+	font-size: 11.5px;
+	color: var(--fp-sub-soft);
+}

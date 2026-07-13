@@ -1,0 +1,49 @@
+.stack {
+	position: fixed;
+	top: 20px;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 1100;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+}
+
+.card {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 380px;
+	box-sizing: border-box;
+	padding: 12px 16px;
+	background: var(--fp-panel);
+	border-radius: 16px;
+	box-shadow: var(--fp-shadow-float);
+	font-family: var(--fp-font);
+	animation: toast-drop 0.2s ease;
+}
+
+.iconWrap {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	background: var(--fp-chip-coral);
+	flex-shrink: 0;
+}
+
+.message {
+	flex: 1;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--fp-ink);
+}
+
+.close {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}

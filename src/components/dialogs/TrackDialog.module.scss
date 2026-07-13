@@ -1,0 +1,17 @@
+.iconChipDash {
+	width: 12px;
+	height: 2px;
+	background: var(--fp-sub-soft);
+	border-radius: 2px;
+}
+
+.iconGrid {
+	display: flex;
+	gap: 7px;
+	flex-wrap: wrap;
+}
+
+.spacer {
+	flex: 1;
+}
+

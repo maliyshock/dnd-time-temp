@@ -1,28 +1,26 @@
-// IconBtn — ported from FIconBtn (design/project/final-ui.jsx:114-123), as a
-// real <button>: 30px round chip with a 14px icon.
+import type { JSX } from "solid-js";
+import styles from "./IconBtn.module.scss";
 
-import { FP } from "../../styles/tokens";
-import { Icon, type IconKind } from "./icons";
+type IconBtnProps = {
+  children: JSX.Element;
+  onClick?: () => void;
+  title?: string;
+  square?: boolean; //TODO: variant square or shape square (or default)
+  selected?: boolean;
+};
 
-export function IconBtn(props: { kind: IconKind; color?: string; onClick?: () => void; title?: string }) {
+export function IconBtn(props: IconBtnProps) {
   return (
     <button
       type="button"
+      class={styles.iconBtn}
+      classList={{ [styles.square]: props.square, [styles.selected]: props.selected }}
       title={props.title}
       aria-label={props.title}
+      aria-pressed={props.selected}
       onClick={() => props.onClick?.()}
-      style={{
-        width: "30px",
-        height: "30px",
-        "border-radius": "999px",
-        background: FP.chip,
-        display: "flex",
-        "align-items": "center",
-        "justify-content": "center",
-        "flex-shrink": "0",
-      }}
     >
-      <Icon kind={props.kind} color={props.color ?? FP.primaryDeep} size={14} />
+      {props.children}
     </button>
   );
 }
