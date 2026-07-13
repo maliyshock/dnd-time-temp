@@ -1,10 +1,14 @@
 import { createMemo, createSignal, onCleanup, Show, type JSX } from "solid-js";
-import { calculateSunAngle, hourOfDay, skyAt } from "../../utils/skymath";
+import { calculateSunAngle } from "../../utils/skymath";
+import { useSky } from "./skyContext";
 import { SunCrownIcon, SunSpikeIcon } from "./SunGlyphs";
 import { Aura } from "./Aura";
 import styles from "./SunLayer.module.scss";
 
 const toRadians = (degrees: number): number => (degrees * Math.PI) / 180;
+
+const SWEEP_CLIP_LOW_DEG = 20;
+const SWEEP_CLIP_HIGH_DEG = 330;
 
 function useLandscape(): () => boolean {
   const query = () =>
@@ -30,7 +34,8 @@ export function SunLayer(props: {
   visible: () => boolean;
 }): JSX.Element {
   const angle = createMemo(() => calculateSunAngle(props.gameSec()));
-  const auraColor = createMemo(() => skyAt(hourOfDay(props.gameSec())).bot);
+  const sky = useSky();
+  const auraColor = () => sky().bot;
 
   const landscape = useLandscape();
   const cosine = createMemo(() => Math.cos(toRadians(angle())));
@@ -46,7 +51,7 @@ export function SunLayer(props: {
           "--sun-angle": `${angle()}deg`,
           // Disable the sweep near the angle wrap (dawn/midnight) so the sun
           // never spins a full circle across the sky.
-          transition: angle() <= 20 || angle() >= 330 ? "unset" : "transform 1s",
+          transition: angle() <= SWEEP_CLIP_LOW_DEG || angle() >= SWEEP_CLIP_HIGH_DEG ? "unset" : "transform 1s",
         }}
       >
         <div class={styles.container} style={{ transform: `translateX(${sine() * 100}%)` }}>

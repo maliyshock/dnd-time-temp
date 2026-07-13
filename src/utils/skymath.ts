@@ -13,7 +13,9 @@ export function hexLerp(fromHex: string, toHex: string, fraction: number): strin
   return `rgb(${channels[0]},${channels[1]},${channels[2]})`;
 }
 
-export function skyAt(hour: number): { top: string; bot: string; ang: number } {
+export type SkyGradient = { top: string; bot: string; ang: number };
+
+export function skyAt(hour: number): SkyGradient {
   let index = 0;
 
   while (index < SKY_GRADIENTS.length - 2 && SKY_GRADIENTS[index + 1].h <= hour) index++;

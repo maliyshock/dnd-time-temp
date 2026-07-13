@@ -1,8 +1,8 @@
 import { createMemo, createSignal } from "solid-js";
 import type { AppStore } from "./store";
-import { DAY, HOUR, MINUTE } from "../constants/time";
+import { MINUTE } from "../constants/time";
 import { floorToUnit } from "../utils/floorToUnit";
-import { unitInPeriod } from "../utils/unitInPeriod";
+import { hourOfDay as hourOfDayOf } from "../utils/skymath";
 
 const TICK_MS = 1000;
 
@@ -42,7 +42,7 @@ export function createClock({ store }: CreateClockArgs): Clock {
 
   const nowSec = createMemo(() => store.currentSecAt(nowMs()));
   const nowSecFlooredToMinute = createMemo(() => floorToUnit(nowSec(), MINUTE));
-  const hourOfDay = () => unitInPeriod({ seconds: nowSecFlooredToMinute(), unit: HOUR, per: DAY, shouldFloor: false });
+  const hourOfDay = () => hourOfDayOf(nowSecFlooredToMinute());
 
   return {
     nowMs,

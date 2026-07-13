@@ -12,6 +12,7 @@ import { applyConsent } from "./analytics";
 import { Header } from "./components/Header";
 import { ClockBlock } from "./components/ClockBlock";
 import { WorldContainer } from "./components/WorldContainer";
+import { SkyContext } from "./components/WorldContainer/skyContext";
 import { StarLayer } from "./components/StarLayer";
 import { Timeline } from "./components/timeline/Timeline";
 import { AppDialogs, type ActiveDialog } from "./components/AppDialogs";
@@ -108,7 +109,9 @@ export default function App() {
           />
         </section>
         <section class={styles.worldContainer}>
-          <WorldContainer gameSec={nowSecFlooredToMinute} running={() => store.running()} showSun={() => store.settings.showSun} onTogglePlay={togglePlay} />
+          <SkyContext.Provider value={sky}>
+            <WorldContainer gameSec={nowSecFlooredToMinute} running={() => store.running()} showSun={() => store.settings.showSun} onTogglePlay={togglePlay} />
+          </SkyContext.Provider>
         </section>
       </div>
 

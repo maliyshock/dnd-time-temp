@@ -1,9 +1,4 @@
-// WorldsDialog — "Your worlds" list (design/project/final-ui.jsx:301-350).
-// Live time/date meta per row, ACTIVE badge, edit pencil,
-// two-step inline delete confirm (auto-reverts after 4 s), last world
-// undeletable, footer "+ Add a world".
-
-import { createSignal, For, onCleanup, Show, type JSX } from "solid-js";
+import { createMemo, createSignal, For, onCleanup, Show, type JSX } from "solid-js";
 import type { TimeFormat, World } from "../../state/types";
 import { FP } from "../../styles/tokens";
 import { formatClockShort, formatDateLong } from "../../utils/calendar";
@@ -83,10 +78,7 @@ export function WorldsDialog(props: {
     const editState = edit();
 
     if (!editState) return;
-    const ok =
-      editState.kind === "create"
-        ? props.onCreate(draftName())
-        : props.onRename(editState.id, draftName());
+    const ok = editState.kind === "create" ? props.onCreate(draftName()) : props.onRename(editState.id, draftName());
 
     if (ok) cancelEdit();
   };
@@ -95,7 +87,7 @@ export function WorldsDialog(props: {
     <div class={styles.editor}>
       <div
         class={styles.editorRow}
-        onKeyDown={(event) => {
+        onKeyDown={event => {
           if (event.key === "Enter") commitEdit();
           if (event.key === "Escape") cancelEdit();
         }}
@@ -103,6 +95,7 @@ export function WorldsDialog(props: {
         <div class={styles.grow}>
           <Input value={draftName()} onInput={setDraftName} placeholder="World name" autofocus />
         </div>
+        {/*TODO: should it be an iconBtn ?*/}
         <button
           type="button"
           title="Roll a random name"
@@ -120,10 +113,7 @@ export function WorldsDialog(props: {
         </Button>
       </div>
       <Note icon={DiceIcon}>
-        <Show
-          when={edit()?.kind === "create"}
-          fallback="Roll the dice for a random name."
-        >
+        <Show when={edit()?.kind === "create"} fallback="Roll the dice for a random name.">
           Roll the dice for a random name. Date &amp; time are set from the header's date pill.
         </Show>
       </Note>
@@ -143,17 +133,16 @@ export function WorldsDialog(props: {
       >
         <div class={styles.list}>
           <For each={props.worlds()}>
-            {(world) => {
+            {world => {
               const active = () => world.id === props.activeId();
+              const liveSec = createMemo(() => props.liveSecOf(world));
               const editing = () => {
                 const editState = edit();
 
-                
-return editState?.kind === "edit" && editState.id === world.id;
+                return editState?.kind === "edit" && editState.id === world.id;
               };
 
-              
-return (
+              return (
                 <div
                   onClick={() => {
                     if (!editing()) props.onSwitch(world.id);
@@ -164,59 +153,61 @@ return (
                   <div class={styles.avatar} classList={{ [styles.active]: active() }}>
                     <GlobeIcon color={FP.primary} size="s18" />
                   </div>
-                  <Show when={!editing()} fallback={<div onClick={(event) => event.stopPropagation()} class={styles.grow}>{editor()}</div>}>
-                  <div class={styles.info}>
-                    <div class={styles.nameRow}>
-                      <span class={styles.name}>{world.name}</span>
-                      <Show when={active()}>
-                        <span class={styles.badge}>active</span>
+                  <Show
+                    when={!editing()}
+                    fallback={
+                      <div onClick={event => event.stopPropagation()} class={styles.grow}>
+                        {editor()}
+                      </div>
+                    }
+                  >
+                    <div class={styles.info}>
+                      <div class={styles.nameRow}>
+                        <span class={styles.name}>{world.name}</span>
+                        <Show when={active()}>
+                          <span class={styles.badge}>active</span>
+                        </Show>
+                      </div>
+                      <div class={styles.meta}>
+                        {formatClockShort(liveSec(), props.timeFormat())} · {formatDateLong(liveSec())}
+                      </div>
+                    </div>
+                    <div onClick={event => event.stopPropagation()} class={styles.actions} classList={{ [styles.confirming]: confirming() === world.id }}>
+                      <Show
+                        when={confirming() === world.id}
+                        fallback={
+                          <>
+                            <IconBtn title="Edit world" onClick={() => startEdit(world.id, world.name)}>
+                              <PencilIcon color={FP.primaryDeep} size="s14" />
+                            </IconBtn>
+                            <div class={styles.trashWrap} classList={{ [styles.disabled]: lastWorld() }}>
+                              <IconBtn
+                                title="Delete world"
+                                onClick={() => {
+                                  if (!lastWorld()) startConfirm(world.id);
+                                }}
+                              >
+                                <TrashIcon color={FP.coralInk} size="s14" />
+                              </IconBtn>
+                            </div>
+                          </>
+                        }
+                      >
+                        <Button
+                          kind="danger"
+                          small
+                          onClick={() => {
+                            stopConfirm();
+                            props.onDelete(world.id);
+                          }}
+                        >
+                          Delete?
+                        </Button>
+                        <Button kind="ghost" small onClick={stopConfirm}>
+                          Cancel
+                        </Button>
                       </Show>
                     </div>
-                    <div class={styles.meta}>
-                      {formatClockShort(props.liveSecOf(world), props.timeFormat())} ·{" "}
-                      {formatDateLong(props.liveSecOf(world))}
-                    </div>
-                  </div>
-                  <div
-                    onClick={(event) => event.stopPropagation()}
-                    class={styles.actions}
-                    classList={{ [styles.confirming]: confirming() === world.id }}
-                  >
-                    <Show
-                      when={confirming() === world.id}
-                      fallback={
-                        <>
-                          <IconBtn title="Edit world" onClick={() => startEdit(world.id, world.name)}>
-                            <PencilIcon color={FP.primaryDeep} size="s14" />
-                          </IconBtn>
-                          <div class={styles.trashWrap} classList={{ [styles.disabled]: lastWorld() }}>
-                            <IconBtn
-                              title="Delete world"
-                              onClick={() => {
-                                if (!lastWorld()) startConfirm(world.id);
-                              }}
-                            >
-                              <TrashIcon color={FP.coralInk} size="s14" />
-                            </IconBtn>
-                          </div>
-                        </>
-                      }
-                    >
-                      <Button
-                        kind="danger"
-                        small
-                        onClick={() => {
-                          stopConfirm();
-                          props.onDelete(world.id);
-                        }}
-                      >
-                        Delete?
-                      </Button>
-                      <Button kind="ghost" small onClick={stopConfirm}>
-                        Cancel
-                      </Button>
-                    </Show>
-                  </div>
                   </Show>
                 </div>
               );
@@ -231,9 +222,7 @@ return (
             </div>
           </Show>
         </div>
-        <Note icon={WarnIcon}>
-          The last remaining world can't be deleted.
-        </Note>
+        <Note icon={WarnIcon}>The last remaining world can't be deleted.</Note>
       </Card>
     </Modal>
   );

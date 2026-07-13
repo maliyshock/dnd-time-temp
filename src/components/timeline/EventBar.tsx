@@ -31,6 +31,7 @@ import styles from "./EventBar.module.scss";
 const EDGE_ZONE = 8;
 const DRAG_THRESHOLD = 3;
 const TOOLTIP_DELAY_MS = 450;
+const TITLE_MIN_BAR_W = 64;
 
 type DragState = {
   mode: DragMode;
@@ -81,7 +82,7 @@ export function EventBar(props: EventBarProps): JSX.Element {
   const widthPx = () => Math.max(timeToPx({ unitWidth: props.pixelsPerHour(), time: durSec() }), MIN_BAR_W);
   const top = () => props.trackIndex() * ROW_H + BAR_TOP;
   const past = createMemo(() => startSec() + durSec() < props.nowSec());
-  const showTitle = () => widthPx() > 64;
+  const showTitle = () => widthPx() > TITLE_MIN_BAR_W;
 
   const tipRange = () =>
     `${formatClockShort(props.event.startSec, props.timeFormat())} → ${formatClockShort(

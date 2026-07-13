@@ -1,5 +1,5 @@
-import { createMemo, type JSX } from "solid-js";
-import { hourOfDay, skyAt } from "../../utils/skymath";
+import { type JSX } from "solid-js";
+import { useSky } from "./skyContext";
 import { Planet } from "./Planet";
 import { SunLayer } from "./SunLayer";
 import { Clouds } from "./Clouds";
@@ -12,7 +12,7 @@ export function WorldContainer(props: {
   showSun: () => boolean;
   onTogglePlay: () => void;
 }): JSX.Element {
-  const sky = createMemo(() => skyAt(hourOfDay(props.gameSec())));
+  const sky = useSky();
 
   return (
     <div
