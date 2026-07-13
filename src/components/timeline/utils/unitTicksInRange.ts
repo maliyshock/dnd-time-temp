@@ -1,5 +1,5 @@
 import { ceilToUnit } from "./ceilToUnit";
-import { floorToUnit } from "./floorToUnit";
+import { floorToUnit } from "../../../utils/floorToUnit";
 
 type UnitTicksInRangeArgs = {
   fromSec: number;

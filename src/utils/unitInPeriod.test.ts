@@ -6,16 +6,16 @@ const WEEK = DAY * 7;
 
 describe("unitInPeriod — day-of-month (0-based)", () => {
   test.each`
-    seconds                                  | unit             | per             | expected
-    ${0}                                     | ${DAY}   | ${MONTH} | ${0}
-    ${MONTH}                         | ${DAY}   | ${0}             | ${30}
-    ${MONTH}                         | ${WEEK}          | ${0}             | ${4}
-    ${DAY - 1}                       | ${DAY}   | ${MONTH} | ${0}
-    ${DAY}                           | ${DAY}   | ${MONTH} | ${1}
-    ${DAY * 2 + 123}                 | ${DAY}   | ${MONTH} | ${2}
-    ${MONTH - 1}                     | ${DAY}   | ${MONTH} | ${29}
-    ${MONTH}                         | ${DAY}   | ${MONTH} | ${0}
-    ${MONTH + DAY * 3 + 123} | ${DAY}   | ${MONTH} | ${3}
+    seconds                  | unit    | per      | expected
+    ${0}                     | ${DAY}  | ${MONTH} | ${0}
+    ${MONTH}                 | ${DAY}  | ${0}     | ${30}
+    ${MONTH}                 | ${WEEK} | ${0}     | ${4}
+    ${DAY - 1}               | ${DAY}  | ${MONTH} | ${0}
+    ${DAY}                   | ${DAY}  | ${MONTH} | ${1}
+    ${DAY * 2 + 123}         | ${DAY}  | ${MONTH} | ${2}
+    ${MONTH - 1}             | ${DAY}  | ${MONTH} | ${29}
+    ${MONTH}                 | ${DAY}  | ${MONTH} | ${0}
+    ${MONTH + DAY * 3 + 123} | ${DAY}  | ${MONTH} | ${3}
   `("seconds=$seconds unit=$unit per=$per -> $expected", ({ seconds, unit, per, expected }) => {
     expect(unitInPeriod({ seconds, unit, per })).toBe(expected);
   });

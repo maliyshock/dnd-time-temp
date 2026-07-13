@@ -1,6 +1,6 @@
 import { For, Index, type JSX } from "solid-js";
 import { DAY, HOUR } from "../../../constants/time";
-import { getTimeByUnit } from "../../../utils/getTimeByUnit";
+import { unitInPeriod } from "../../../utils/unitInPeriod";
 import { RULER_SHIFT, RULER_SPLIT, RULER_TICK_SLOTS } from "../constants";
 import styles from "./HourRuler.module.scss";
 
@@ -24,7 +24,7 @@ export function HourRuler(props: HourRulerProps): JSX.Element {
     <Index each={props.hours()}>
       {sec => (
         <div class={styles.rulerUnit} style={{ "--x": `${props.xForSec(sec()) - RULER_SHIFT}px`, "--px-per-hour": `${props.pixelsPerHour()}px` }}>
-          <div class={styles.rulerValue}>{getTimeByUnit({ seconds: sec(), unit: HOUR, per: DAY })}</div>
+          <div class={styles.rulerValue}>{unitInPeriod({ seconds: sec(), unit: HOUR, per: DAY })}</div>
           <For each={RULER_TICK_SLOTS}>{slot => <span class={tickClass(slot)} />}</For>
           <div />
         </div>

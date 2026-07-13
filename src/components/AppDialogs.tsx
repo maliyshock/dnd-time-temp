@@ -1,6 +1,6 @@
 import { Show, type JSX } from "solid-js";
 import { createAppStore, secOf } from "../state/store";
-import type { Ticker } from "../state/ticker";
+import type { Clock } from "../state/clock";
 import type { TimeElement, Track } from "../state/types";
 import { EventDialog } from "./dialogs/EventDialog";
 import { DateTimeDialog } from "./dialogs/DateTimeDialog";
@@ -17,7 +17,7 @@ export type ActiveDialog =
 
 export function AppDialogs(props: {
   store: ReturnType<typeof createAppStore>;
-  ticker: Ticker;
+  clock: Pick<Clock, "nowMs">;
   activeDialog: () => ActiveDialog | null;
   closeDialog: () => void;
   nowSec: () => number;
@@ -72,7 +72,7 @@ return dialog?.kind === kind ? (dialog as Extract<ActiveDialog, { kind: Kind }>)
         <WorldsDialog
           worlds={() => store.worlds()}
           activeId={() => store.activeWorld().id}
-          liveSecOf={(world) => secOf(world, props.ticker.nowMs())}
+          liveSecOf={(world) => secOf(world, props.clock.nowMs())}
           timeFormat={() => store.settings.timeFormat}
           onSwitch={(id) => store.switchWorld(id)}
           onRename={(id, name) => {

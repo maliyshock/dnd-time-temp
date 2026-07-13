@@ -15,6 +15,8 @@ const FADE_MS = 2000;
 
 const CLOUD_SRCS = [cloud0, cloud1, cloud2, cloud3, cloud4, cloud5, cloud6, cloud7];
 
+// TODO: should not be hardcoded, use js create image out img src
+// see /Users/denismalyshokpetsdeli.de/other/dnd-time/src/store/slices/clouds/utils/buildCloud.ts
 // Half the source PNG widths; each cloud renders at base ±15%.
 const CLOUD_BASE_WIDTHS = [185, 160, 61, 143, 186, 257, 228, 154];
 
@@ -29,11 +31,21 @@ type Cloud = {
   initial: boolean;
 };
 
-function buildCloud(random: () => number, id: number, initial: boolean): Cloud {
+type BuildCloudArgs = {
+  random: () => number;
+  id: number;
+  initial: boolean;
+};
+
+type SetFadeFlagArgs = {
+  id: number;
+  on: boolean;
+};
+
+function buildCloud({ random, id, initial }: BuildCloudArgs): Cloud {
   const variant = Math.floor(random() * CLOUD_SRCS.length);
 
-  
-return {
+  return {
     id,
     variant,
     startAngle: Math.round((random() * 360) / 10) * 10,
@@ -45,11 +57,9 @@ return {
   };
 }
 
-// Pre-populated clouds start already faded in; respawns fade in via CSS. The
-// timer that flips this must run a tick after insertion so the 0→1 opacity
-// transition actually plays.
+// TODO: should be component
 function CloudSprite(props: { cloud: Cloud; fading: () => boolean }): JSX.Element {
-  const {cloud} = props;
+  const { cloud } = props;
   const [shown, setShown] = createSignal(cloud.initial);
 
   if (!cloud.initial) {
@@ -60,34 +70,16 @@ function CloudSprite(props: { cloud: Cloud; fading: () => boolean }): JSX.Elemen
 
   const opacity = () => (props.fading() || !shown() ? 0 : 1);
 
-  
-return (
-    <div
-      class={`${styles.orbit} ${styles[`orbit--start-${cloud.startAngle}`]}`}
-      style={{ "animation-duration": `${cloud.rotationSpeed}s` }}
-    >
-      <div
-        class={styles.cloud}
-        style={{ opacity: String(opacity()), "animation-duration": `${cloud.rotationSpeed / 2}s` }}
-      >
-        <img
-          class={styles.cloudImage}
-          src={CLOUD_SRCS[cloud.variant]}
-          width={cloud.width}
-          alt="cloud"
-          draggable={false}
-          decoding="async"
-        />
+  return (
+    <div class={`${styles.orbit} ${styles[`orbit--start-${cloud.startAngle}`]}`} style={{ "animation-duration": `${cloud.rotationSpeed}s` }}>
+      <div class={styles.cloud} style={{ "opacity": String(opacity()), "animation-duration": `${cloud.rotationSpeed / 2}s` }}>
+        <img class={styles.cloudImage} src={CLOUD_SRCS[cloud.variant]} width={cloud.width} alt="cloud" draggable={false} decoding="async" />
       </div>
     </div>
   );
 }
 
-export function Clouds(props: {
-  running: () => boolean;
-  zBehind: number;
-  zFront: number;
-}): JSX.Element {
+export function Clouds(props: { running: () => boolean; zBehind: number; zFront: number }): JSX.Element {
   const random = mulberry32(Date.now() % 100000);
   let nextId = 0;
   const [clouds, setClouds] = createSignal<Cloud[]>([]);
@@ -137,29 +129,30 @@ export function Clouds(props: {
     for (const timer of timers) if (timer.handle != null) clearTimeout(timer.handle);
   });
 
-  const setFadeFlag = (id: number, on: boolean): void => {
-    setFading((current) => {
+  const setFadeFlag = ({ id, on }: SetFadeFlagArgs): void => {
+    setFading(current => {
       const next = new Set(current);
 
       if (on) next.add(id);
       else next.delete(id);
-      
-return next;
+
+      return next;
     });
   };
 
   const spawn = (initial: boolean): void => {
-    const cloud = buildCloud(random, nextId++, initial);
+    const cloud = buildCloud({ random, id: nextId++, initial });
 
-    setClouds((current) => [...current, cloud]);
-    schedule(cloud.lifeMs - FADE_MS, () => setFadeFlag(cloud.id, true));
+    setClouds(current => [...current, cloud]);
+    schedule(cloud.lifeMs - FADE_MS, () => setFadeFlag({ id: cloud.id, on: true }));
     schedule(cloud.lifeMs, () => {
-      setClouds((current) => current.filter((candidate) => candidate.id !== cloud.id));
-      setFadeFlag(cloud.id, false);
+      setClouds(current => current.filter(candidate => candidate.id !== cloud.id));
+      setFadeFlag({ id: cloud.id, on: false });
       scheduleRespawn();
     });
   };
 
+  // TODO: magic numbers
   const scheduleRespawn = (): void => {
     schedule(5000 + random() * 10000, () => {
       if (clouds().length < TARGET_ALIVE) spawn(false);
@@ -168,14 +161,12 @@ return next;
 
   for (let index = 0; index < TARGET_ALIVE; index++) spawn(true);
 
-  const behind = () => clouds().filter((cloud) => cloud.isBefore);
-  const front = () => clouds().filter((cloud) => !cloud.isBefore);
+  const behind = () => clouds().filter(cloud => cloud.isBefore);
+  const front = () => clouds().filter(cloud => !cloud.isBefore);
 
   const group = (list: () => Cloud[], zIndex: number): JSX.Element => (
     <div class={styles.layer} style={{ "z-index": String(zIndex) }}>
-      <For each={list()}>
-        {(cloud) => <CloudSprite cloud={cloud} fading={() => fading().has(cloud.id)} />}
-      </For>
+      <For each={list()}>{cloud => <CloudSprite cloud={cloud} fading={() => fading().has(cloud.id)} />}</For>
     </div>
   );
 

@@ -1,7 +1,6 @@
 import { DAY } from "../../../constants/time";
-// TODO: getTimeByUnit  - should we use it instead?
 import { ceilToUnit } from "./ceilToUnit";
-import { floorToUnit } from "./floorToUnit";
+import { floorToUnit } from "../../../utils/floorToUnit";
 
 export type TimelineBounds = { startSec: number; endSec: number };
 

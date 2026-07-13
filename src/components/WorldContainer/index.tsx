@@ -1,20 +1,18 @@
 import { createMemo, type JSX } from "solid-js";
-import { skyAt } from "../../utils/skymath";
+import { hourOfDay, skyAt } from "../../utils/skymath";
 import { Planet } from "./Planet";
 import { SunLayer } from "./SunLayer";
 import { Clouds } from "./Clouds";
 import { Aura } from "./Aura";
 import styles from "./Sky.module.scss";
 
-// TODO: replace magic numbers with verbose constants
 export function WorldContainer(props: {
   gameSec: () => number;
   running: () => boolean;
   showSun: () => boolean;
   onTogglePlay: () => void;
 }): JSX.Element {
-  const hourOfDay = () => (props.gameSec() % 86400) / 3600;
-  const sky = createMemo(() => skyAt(hourOfDay()));
+  const sky = createMemo(() => skyAt(hourOfDay(props.gameSec())));
 
   return (
     <div

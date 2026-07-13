@@ -2,6 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { MINUTE, HOUR, DAY, MONTH, YEAR, MONTHS_NAMES } from "../src/constants/time";
 import {
+  clockPieces,
   formatClock,
   formatClockShort,
   formatDateLong,
@@ -63,6 +64,23 @@ describe("getNow — calendar decomposition (0-based day/month)", () => {
 
     expect(getNow(lastOfYear3)).toMatchObject({ years: 3, months: 11, days: 29, hours: 23, minutes: 59, seconds: 59 });
     expect(getNow(lastOfYear3 + 1)).toMatchObject({ years: 4, months: 0, days: 0, hours: 0, minutes: 0, seconds: 0 });
+  });
+});
+
+describe("clockPieces", () => {
+  const at = (hour: number, minute: number, second: number) =>
+    hour * HOUR + minute * MINUTE + second;
+
+  it("returns padded segments and empty meridiem in 24h", () => {
+    expect(clockPieces(at(21, 5, 32), "24h")).toEqual({ hours: "21", minutes: "05", seconds: "32", meridiem: "" });
+    expect(clockPieces(at(0, 5, 32), "24h")).toEqual({ hours: "00", minutes: "05", seconds: "32", meridiem: "" });
+  });
+
+  it("returns 12h segments with AM/PM meridiem", () => {
+    expect(clockPieces(at(21, 5, 32), "12h")).toEqual({ hours: "09", minutes: "05", seconds: "32", meridiem: "PM" });
+    expect(clockPieces(at(0, 5, 32), "12h")).toEqual({ hours: "12", minutes: "05", seconds: "32", meridiem: "AM" });
+    expect(clockPieces(at(12, 5, 32), "12h")).toEqual({ hours: "12", minutes: "05", seconds: "32", meridiem: "PM" });
+    expect(clockPieces(at(13, 5, 32), "12h")).toEqual({ hours: "01", minutes: "05", seconds: "32", meridiem: "PM" });
   });
 });
 

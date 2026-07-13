@@ -1,5 +1,26 @@
 @use "sass:list";
 
+// Sky gradient channels. Registered with real types so a `transition` on them
+// interpolates numerically — an unregistered custom property is a string and
+// snaps. Initial values are the midnight sky (SKY_GRADIENTS ZERO_TIME).
+@property --sky-top {
+	syntax: "<color>";
+	inherits: false;
+	initial-value: #0f0c29;
+}
+
+@property --sky-bot {
+	syntax: "<color>";
+	inherits: false;
+	initial-value: #302b63;
+}
+
+@property --sky-ang {
+	syntax: "<angle>";
+	inherits: false;
+	initial-value: 45deg;
+}
+
 // pallet for timeline events
 $event-palette: (
 	"sky":        (#79D2F2, #155E7E),

@@ -9,10 +9,17 @@ import {
   type StarDictionaryItem,
 } from "../constants/stars";
 
-function randomBetween(random: () => number, min: number, max: number, round = true): number {
+type RandomBetweenArgs = {
+  random: () => number;
+  min: number;
+  max: number;
+  round?: boolean;
+};
+
+function randomBetween({ random, min, max, round = true }: RandomBetweenArgs): number {
   const value = random() * (max - min) + min;
 
-  
+
 return round ? Math.round(value) : value;
 }
 
@@ -53,24 +60,24 @@ export type Star = {
 const VARIATION_POOL = buildProbabilityPool(STARS_DICTIONARY);
 
 export function createStar(id: number, random: () => number): Star {
-  const variation = VARIATION_POOL[randomBetween(random, 0, VARIATION_POOL.length - 1)];
+  const variation = VARIATION_POOL[randomBetween({ random, min: 0, max: VARIATION_POOL.length - 1 })];
   const color = STARS_DICTIONARY.find((item) => item.name === variation)?.color ?? "#fff";
-  const size = randomBetween(random, STAR_MIN_SIZE, STAR_MAX_SIZE);
+  const size = randomBetween({ random, min: STAR_MIN_SIZE, max: STAR_MAX_SIZE });
   const isSpike = size > SIZE_THRESHOLD;
 
-  
+
 return {
     id,
     variation,
     color,
     size,
     isSpike,
-    positionX: randomBetween(random, 0, 100),
-    positionY: randomBetween(random, 0, 100),
-    rotation: randomBetween(random, 0, 359),
-    opacity: isSpike ? randomBetween(random, 0.25, 0.85, false) : 1,
-    pulseDuration: randomBetween(random, 2.5, 4, false),
-    pulseDelay: randomBetween(random, 0, 1, false),
+    positionX: randomBetween({ random, min: 0, max: 100 }),
+    positionY: randomBetween({ random, min: 0, max: 100 }),
+    rotation: randomBetween({ random, min: 0, max: 359 }),
+    opacity: isSpike ? randomBetween({ random, min: 0.25, max: 0.85, round: false }) : 1,
+    pulseDuration: randomBetween({ random, min: 2.5, max: 4, round: false }),
+    pulseDelay: randomBetween({ random, min: 0, max: 1, round: false }),
   };
 }
 

@@ -18,6 +18,11 @@ const ERR_DUPLICATE_NAME = "A world with this name already exists.";
 const SAVE_THROTTLE_MS = 1000;
 const TOAST_DISMISS_MS = 3500;
 
+type NameErrorArgs = {
+  name: string;
+  excludeId?: string;
+};
+
 export type AppStore = {
   worlds(): World[];
   activeWorld(): World;
@@ -134,7 +139,7 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
       schedulePersist();
     };
 
-    const nameError = (name: string, excludeId?: string): string | null => {
+    const nameError = ({ name, excludeId }: NameErrorArgs): string | null => {
       const trimmed = name.trim();
 
       if (trimmed === "") return ERR_EMPTY_NAME;
@@ -205,7 +210,7 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
       },
 
       addWorld: name => {
-        const error = nameError(name);
+        const error = nameError({ name });
 
         if (error) return { ok: false, error };
         const world: World = {
@@ -228,7 +233,7 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
       },
 
       renameWorld: (id, name) => {
-        const error = nameError(name, id);
+        const error = nameError({ name, excludeId: id });
 
         if (error) return { ok: false, error };
         const trimmed = name.trim();
