@@ -1,99 +1,22 @@
-// Timeline panel (geometry/styling per
-// design/project/mock-shared.jsx:331-494 TimelineMock and
-// design/project/final-scenes.jsx:97-161 AddModeCrop/EdgeIndicatorCrop).
-//
-// Viewport-relative rendering: `viewStartSec` is the game-time at the chart's
-// left edge (clamped ≥ 0); the scale is fixed at 24 visible hours
-// (pxPerHour = chartW / 24). Wheel pans (deltaX + deltaY); day/hour labels,
-// day-boundary dividers and event bars are placed with xOf(). Header bands stack
-// ruler → date rail → chart. The now-cursor spans them; when it leaves the viewport an
-// edge pill appears and clicking it animates the view to center on "now".
-// Add mode: a 5-min-snapped dashed ghost follows the
-// pointer, the hovered row is highlighted, click → onAddAt, Esc cancels.
-
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  Index,
-  onCleanup,
-  onMount,
-  Show,
-  type JSX,
-} from "solid-js";
+import { batch, createEffect, createMemo, createSignal, For, Index, onCleanup, onMount, Show, type JSX } from "solid-js";
 import type { TimeElement, TimeFormat, Track, TrackLabelMode } from "../../state/types";
 import { DAY, HOUR } from "../../constants/time";
-import {
-  formatClockShort,
-  formatDateLong,
-  formatDateMedium,
-} from "../../utils/calendar";
-import type { IconComponent } from "../ui/icon/IconFrame";
-import { EyeOffIcon } from "../ui/icon/glyphs/eye-off";
-import { EllipsisVerticalIcon } from "../ui/icon/glyphs/ellipsis-vertical";
-import { ListIcon } from "../ui/icon/glyphs/list";
-import { PlusIcon } from "../ui/icon/glyphs/plus";
-import { SignpostIcon } from "../ui/icon/glyphs/signpost";
+import { formatClockShort, formatDateLong, formatDateMedium } from "../../utils/calendar";
 import { PencilIcon } from "../ui/icon/glyphs/pencil";
 import { ChevronLeftIcon } from "../ui/icon/glyphs/chevron-left";
 import { ChevronRightIcon } from "../ui/icon/glyphs/chevron-right";
 import { TRACK_ICONS } from "../ui/icon/trackIcons";
+import { HourRuler } from "./components/HourRuler";
+import { TimelineHeader } from "./components/TimelineHeader";
 import { EventBar } from "./EventBar";
 import { ROW_H } from "./geometry";
+import { ADD_SNAP_SEC, OFFSCREEN_RENDER_BUFFER_PX, DATE_RAIL_H, HOUR_W, LABEL_W, MIN_BAR_W, PANEL_PAD_X, RULER_H, TIME_JUMP_MIN_SEC } from "./constants";
+import { CONTENT_CHUNK_SEC, timelineBounds } from "./utils/timelineBounds";
+import { rangesOverlap } from "./utils/rangesOverlap";
+import { timeToPx } from "./utils/timeToPx";
+import { unitTicksInRange } from "./utils/unitTicksInRange";
+import { pxToTime } from "../../utils/pxToTime";
 import styles from "./Timeline.module.scss";
-
-// Toolbar label-mode toggles, in time-tracker header order (EyeClosed →
-// EllipsisVertical → List).
-const LABEL_MODE_TOGGLES: { mode: TrackLabelMode; icon: IconComponent; label: string }[] = [
-  { mode: "hidden", icon: EyeOffIcon, label: "Hide labels" },
-  { mode: "icon", icon: EllipsisVerticalIcon, label: "Auto labels" },
-  { mode: "full", icon: ListIcon, label: "Show labels" },
-];
-
-// Concave quarter-circle that fills the notch between a rounded toolbar tab and
-// the flat frosted body, so the tab reads as chrome attached to the panel.
-function RoundCorner(props: { flip?: boolean }): JSX.Element {
-  return (
-    <span class={styles.corner} classList={{ [styles.cornerFlip]: props.flip }} aria-hidden="true">
-      <svg viewBox="0 0 25 25" fill="none">
-        <path fill="currentColor" d="M25 25H0c13.807 0 25-11.193 25-25v25Z" />
-      </svg>
-    </span>
-  );
-}
-
-function Toolbar(props: { children: JSX.Element }): JSX.Element {
-  return (
-    <div class={styles.toolbarWrap}>
-      <RoundCorner />
-      <div class={styles.toolbar} role="toolbar">
-        {props.children}
-      </div>
-      <RoundCorner flip />
-    </div>
-  );
-}
-
-const PAD_X = 24;
-/** time-tracker .cursor-holder height (spacing×6). */
-const RAIL_H = 24;
-const RULER_H = 30;
-const MIN_BAR_W = 14;
-/** Fixed hour width — time-tracker DEFAULT_SCALE_SPLIT_COUNT (12) × DEFAULT_DELIMETER_SIZE (20). */
-const HOUR_W = 240;
-/** Label column width per mode — time-tracker trackLabelModeVariants (max-w-64/14/0). */
-const LABEL_W: Record<TrackLabelMode, number> = { full: 256, icon: 56, hidden: 0 };
-/** The pinned current-day label gets pushed left when the next boundary is this close. */
-const STICKY_PUSH = 240;
-const CENTER_MS = 250;
-const CULL_PAD = 200;
-/** Hour subdivisions in the ruler (time-tracker DEFAULT_SCALE_SPLIT_COUNT: 12 = 5 min). */
-const RULER_SPLIT = 12;
-/** Nudge each hour cell slightly left so the value reads centered on its tick. */
-const RULER_SHIFT = 4;
-/** Tick slots between the hour value (slot 0) and the next hour (trailing slot). */
-const RULER_TICK_SLOTS = Array.from({ length: RULER_SPLIT - 1 }, (_, index) => index + 1);
 
 export type TimelineProps = {
   nowSec: () => number; // reactive current game time
@@ -113,22 +36,17 @@ export type TimelineProps = {
   onAddTrack: () => void; // "+" under the track labels → create dialog
 };
 
-/** Per-index tick style inside an hour cell (index 0 is the hour value). */
-function tickClass(index: number): string {
-  if (index === Math.floor(RULER_SPLIT / 2)) return `${styles.rulerTick} ${styles.rulerTickMed}`;
-  if (index % 3 === 0) return styles.rulerTick;
-  
-return `${styles.rulerTick} ${styles.rulerTickFaint}`;
-}
-
 export function Timeline(props: TimelineProps): JSX.Element {
   let panelEl: HTMLDivElement | undefined;
   let scrollEl: HTMLDivElement | undefined;
 
   const [panelW, setPanelW] = createSignal(1440);
-  const [viewStartSec, setViewStartSec] = createSignal(
-    Math.max(0, props.nowSec() - 6 * HOUR),
-  );
+  const [scrollLeftPx, setScrollLeftPx] = createSignal(0);
+  // Game time is unbounded, so the scroller holds a finite day-aligned content
+  // window around the view; scrolling near an edge (or time jumps) move it.
+  const initialWindow = timelineBounds({ startSec: 0, endSec: 0 }, props.nowSec(), props.nowSec());
+  const [contentStartSec, setContentStartSec] = createSignal(initialWindow.startSec);
+  const [contentEndSec, setContentEndSec] = createSignal(initialWindow.endSec);
   // Add-mode pointer state.
   const [ghostSec, setGhostSec] = createSignal<number | null>(null);
   const [hoverRow, setHoverRow] = createSignal<number | null>(null);
@@ -138,43 +56,69 @@ export function Timeline(props: TimelineProps): JSX.Element {
 
   // ---- geometry ----
 
-  const labelW = () => LABEL_W[props.trackLabelMode()];
-  // Ruler/rail/chart span the full content width; track labels overlay the left
-  // as a sticky-style column (time-tracker). Hour width is fixed, not viewport-fit.
-  const chartW = () => Math.max(1, panelW() - PAD_X * 2);
-  const pxPerHour = () => HOUR_W;
-  const chartH = () => props.tracks().length * ROW_H;
-  const xOf = (sec: number): number => ((sec - viewStartSec()) / HOUR) * pxPerHour();
-  const secOfX = (pixelX: number): number => viewStartSec() + (pixelX / pxPerHour()) * HOUR;
-  const viewEndSec = () => secOfX(chartW());
+  const labelColumnWidth = () => LABEL_W[props.trackLabelMode()];
+  // The chart lives inside a native horizontal scroller: xForSec maps game-time
+  // to content coords (contentStartSec → x 0) and scrollLeft defines the view.
+  const chartWidth = () => Math.max(1, panelW() - PANEL_PAD_X * 2);
+  const pixelsPerHour = () => HOUR_W;
+  const chartHeight = () => props.tracks().length * ROW_H;
+  const durationToPx = (durSec: number): number => timeToPx({ unitWidth: pixelsPerHour(), time: durSec });
+  const pxToDuration = (px: number): number => pxToTime({ unitWidth: pixelsPerHour(), px });
+  const xForSec = (sec: number): number => durationToPx(sec - contentStartSec());
+  const viewStartSec = () => contentStartSec() + pxToDuration(scrollLeftPx());
+  const secForX = (pixelX: number): number => viewStartSec() + pxToDuration(pixelX);
+  const viewEndSec = () => secForX(chartWidth());
+  const contentWidth = () => xForSec(contentEndSec());
+  const dayWidth = () => durationToPx(DAY);
 
-  // ---- centering animation ("центрировать") ----
+  /** Resize the content window to fit the span; a start shift compensates
+      scrollLeft so the visible game-time stays put. */
+  const coverSpan = (fromSec: number, toSec: number): void => {
+    const current = { startSec: contentStartSec(), endSec: contentEndSec() };
+    const next = timelineBounds(current, fromSec, toSec);
 
-  let centerRaf = 0;
-  const cancelCenter = (): void => {
-    if (centerRaf !== 0) {
-      cancelAnimationFrame(centerRaf);
-      centerRaf = 0;
+    if (next === current) return;
+    // scrollLeft compensation stays outside the batch: the browser clamps
+    // scrollLeft to scrollWidth, so the grown content width must reach the DOM
+    // (on batch flush) before the assignment.
+    batch(() => {
+      setContentEndSec(next.endSec);
+      setContentStartSec(next.startSec);
+    });
+    if (next.startSec === current.startSec) return;
+    const scroller = scrollEl;
+
+    if (scroller !== undefined) {
+      scroller.scrollLeft += durationToPx(current.startSec - next.startSec);
+      setScrollLeftPx(scroller.scrollLeft);
     }
   };
 
+  // Keep the window fed while time runs nearby; far jumps are re-anchored by
+  // centerOnNow instead, so a distant "now" never drags the window around.
+  createEffect(() => {
+    const now = props.nowSec();
+    const nearWindow = now >= contentStartSec() - CONTENT_CHUNK_SEC && now <= contentEndSec() + CONTENT_CHUNK_SEC;
+
+    if (nearWindow) coverSpan(now, now);
+  });
+
   const centerOnNow = (): void => {
-    cancelCenter();
-    const from = viewStartSec();
-    const startMs = performance.now();
-    const step = (now: number): void => {
-      const progress = Math.min(1, (now - startMs) / CENTER_MS);
-      const ease = 1 - Math.pow(1 - progress, 3);
-      const target = Math.max(0, props.nowSec() - (chartW() / 2 / pxPerHour()) * HOUR);
+    const scroller = scrollEl;
 
-      setViewStartSec(Math.max(0, from + (target - from) * ease));
-      centerRaf = progress < 1 ? requestAnimationFrame(step) : 0;
-    };
+    if (scroller === undefined) return;
+    const now = props.nowSec();
+    const farJump = now < contentStartSec() - CONTENT_CHUNK_SEC || now > contentEndSec() + CONTENT_CHUNK_SEC;
 
-    centerRaf = requestAnimationFrame(step);
+    coverSpan(now, now);
+    scroller.scrollTo({
+      left: Math.max(0, xForSec(now) - chartWidth() / 2),
+      behavior: farJump ? "auto" : "smooth",
+    });
+    // A smooth scroll syncs the signal via onScroll as it animates; an instant
+    // one lands before the scroll event fires, so sync eagerly.
+    if (farJump) setScrollLeftPx(scroller.scrollLeft);
   };
-
-  onCleanup(cancelCenter);
 
   // Discrete time jumps (date picker apply, big steps, background catch-up)
   // that land the cursor outside the visible window re-center the view —
@@ -186,36 +130,34 @@ export function Timeline(props: TimelineProps): JSX.Element {
     const jump = Math.abs(now - prevNow);
 
     prevNow = now;
-    if (jump < 60) return; // continuous ticking, not a jump
+    if (jump < TIME_JUMP_MIN_SEC) return;
     if (now >= viewStartSec() && now <= viewEndSec()) return;
     centerOnNow();
   });
 
-  // ---- panel measurement + wheel pan (passive: false) ----
+  // ---- panel measurement + initial centering ----
 
   onMount(() => {
     const panel = panelEl;
+    const scroller = scrollEl;
 
-    if (panel === undefined) return;
-    setPanelW(panel.offsetWidth);
-    // Center "now" once the real width is known (fixed hour width → the seed
-    // view start would otherwise leave "now" off-screen).
-    setViewStartSec(Math.max(0, props.nowSec() - (chartW() / 2 / pxPerHour()) * HOUR));
-    const resizeObserver = new ResizeObserver(() => setPanelW(panel.offsetWidth));
+    if (panel === undefined || scroller === undefined) return;
+    // The panel can measure 0 on mount (layout not settled yet), so "now" is
+    // centered on the first nonzero measurement instead of unconditionally.
+    let centeredOnce = false;
+    const measure = (): void => {
+      setPanelW(panel.offsetWidth);
+      if (centeredOnce || panel.offsetWidth === 0) return;
+      centeredOnce = true;
+      scroller.scrollLeft = Math.max(0, xForSec(props.nowSec()) - chartWidth() / 2);
+      setScrollLeftPx(scroller.scrollLeft);
+    };
+
+    measure();
+    const resizeObserver = new ResizeObserver(measure);
 
     resizeObserver.observe(panel);
     onCleanup(() => resizeObserver.disconnect());
-
-    const onWheel = (event: WheelEvent): void => {
-      event.preventDefault();
-      cancelCenter();
-      const deltaSec = ((event.deltaX + event.deltaY) / pxPerHour()) * HOUR;
-
-      setViewStartSec((start) => Math.max(0, start + deltaSec));
-    };
-
-    panel.addEventListener("wheel", onWheel, { passive: false });
-    onCleanup(() => panel.removeEventListener("wheel", onWheel));
   });
 
   // ---- add mode: Esc cancels; ghost cleared when the mode goes off ----
@@ -224,8 +166,8 @@ export function Timeline(props: TimelineProps): JSX.Element {
     if (!props.addMode()) {
       setGhostSec(null);
       setHoverRow(null);
-      
-return;
+
+      return;
     }
 
     const onKey = (event: KeyboardEvent): void => {
@@ -239,10 +181,10 @@ return;
   const onAreaPointerMove = (event: PointerEvent): void => {
     if (!props.addMode() || scrollEl === undefined) return;
     const rect = scrollEl.getBoundingClientRect();
-    const sec = secOfX(event.clientX - rect.left);
+    const sec = secForX(event.clientX - rect.left);
 
-    setGhostSec(Math.max(0, Math.round(sec / 300) * 300)); // snap to 5 min
-    const offsetY = event.clientY - rect.top - (RULER_H + RAIL_H);
+    setGhostSec(Math.max(0, Math.round(sec / ADD_SNAP_SEC) * ADD_SNAP_SEC));
+    const offsetY = event.clientY - rect.top - (RULER_H + DATE_RAIL_H);
     const row = Math.floor(offsetY / ROW_H);
 
     setHoverRow(offsetY >= 0 && row >= 0 && row < props.tracks().length ? row : null);
@@ -257,7 +199,7 @@ return;
 
   const onAreaClick = (): void => {
     if (!props.addMode()) return;
-    const row = hoverRow();
+    const row = hoverRow(); // TODO: why it is not in SCSS ?
     const sec = ghostSec();
 
     if (row === null || sec === null) return;
@@ -268,323 +210,244 @@ return;
 
   // ---- derived render data ----
 
-  const currentDayStart = () => Math.floor(viewStartSec() / DAY) * DAY;
-  /** Day boundaries strictly inside the viewport (the dim "next day" labels). */
-  const dayBoundaries = createMemo<number[]>(() => {
-    const boundaries: number[] = [];
-    const first = Math.floor(viewStartSec() / DAY) + 1;
-    const last = Math.floor(viewEndSec() / DAY);
+  // Single virtualization range for ruler ticks, rail days, day dividers and
+  // event bars: the viewport padded by the offscreen buffer, clipped to the
+  // content bounds.
+  const renderWindow = createMemo(() => ({
+    fromSec: Math.max(contentStartSec(), secForX(-OFFSCREEN_RENDER_BUFFER_PX)),
+    toSec: Math.min(contentEndSec(), secForX(chartWidth() + OFFSCREEN_RENDER_BUFFER_PX)),
+  }));
 
-    for (let day = first; day <= last; day++) boundaries.push(day * DAY);
-    
-return boundaries;
-  });
-  /** Pinned label sits at 0, pushed left by the approaching next boundary. */
-  const pinnedLeft = () => Math.min(0, xOf(currentDayStart() + DAY) - STICKY_PUSH);
+  const railDays = createMemo<number[]>(() => unitTicksInRange({ ...renderWindow(), unitSec: DAY }));
+  const rulerHours = createMemo<number[]>(() => unitTicksInRange({ ...renderWindow(), unitSec: HOUR }));
 
-  const rulerHours = createMemo<{ x: number; value: number }[]>(() => {
-    const hours: { x: number; value: number }[] = [];
-    const first = Math.max(0, Math.floor(viewStartSec() / HOUR));
-    const last = Math.ceil(viewEndSec() / HOUR);
-
-    for (let hour = first; hour <= last; hour++) {
-      hours.push({ x: xOf(hour * HOUR) - RULER_SHIFT, value: hour % 24 });
-    }
-
-    
-return hours;
-  });
-
-  const cursorX = () => xOf(props.nowSec());
-  const pastW = () => Math.min(cursorX(), chartW());
+  const cursorX = () => xForSec(props.nowSec());
+  const cursorViewX = () => cursorX() - scrollLeftPx();
 
   const trackIndexOf = createMemo<Map<string, number>>(() => {
     const indexByTrackId = new Map<string, number>();
 
     props.tracks().forEach((track, index) => indexByTrackId.set(track.id, index));
-    
-return indexByTrackId;
+
+    return indexByTrackId;
   });
 
   /** Highlighted row: add-mode hover or an in-flight drag transfer target. */
   const washRow = () => (props.addMode() ? hoverRow() : dragRow());
 
-  const pillTop = () => `${RULER_H + RAIL_H + chartH() / 2}px`;
+  const pillTop = () => `${RULER_H + DATE_RAIL_H + chartHeight() / 2}px`;
 
   return (
     <div ref={panelEl} data-testid="timeline" data-tl-theme="dark" class={styles.panel}>
-      {/* ---- toolbar row: label-mode + add-mode (tab chrome) ---- */}
-      <header class={styles.toolbarRow}>
-        <Toolbar>
-          <For each={LABEL_MODE_TOGGLES}>
-            {(item) => (
-              <button
-                type="button"
-                aria-label={item.label}
-                aria-pressed={props.trackLabelMode() === item.mode}
-                title={item.label}
-                onClick={() => props.onSetTrackLabelMode(item.mode)}
-                class={styles.toolBtn}
-                classList={{
-                  [styles.toolBtnLabel]: true,
-                  [styles.toolBtnActive]: props.trackLabelMode() === item.mode,
-                }}
-              >
-                {(() => {
-                  const Glyph = item.icon;
-
-                  
-return <Glyph color="currentColor" size="s16" />;
-                })()}
-              </button>
-            )}
-          </For>
-        </Toolbar>
-        <Toolbar>
-          <button
-            type="button"
-            aria-label="Add event"
-            aria-pressed={props.addMode()}
-            title="Add event"
-            onClick={() => props.onSetAddMode(!props.addMode())}
-            class={styles.toolBtn}
-            classList={{ [styles.toolBtnActive]: props.addMode() }}
-          >
-            <PlusIcon color="currentColor" size="s16" />
-          </button>
-          <button
-            type="button"
-            aria-label="Center timeline on current time"
-            title="Center on now"
-            onClick={centerOnNow}
-            class={styles.toolBtn}
-          >
-            <SignpostIcon color="currentColor" size="s16" />
-          </button>
-        </Toolbar>
-      </header>
+      <TimelineHeader
+        trackLabelMode={props.trackLabelMode}
+        onSetTrackLabelMode={props.onSetTrackLabelMode}
+        addMode={props.addMode}
+        onSetAddMode={props.onSetAddMode}
+        onCenterOnNow={centerOnNow}
+      />
 
       <div class={styles.body}>
         <div class={styles.backdropOverlay} />
         <div class={styles.editor}>
           <div class={styles.editorBody} classList={{ [styles.addCursor]: props.addMode() }}>
             <div class={styles.editorWrapper}>
-              {/* ---- full-width scroll area (ruler, date rail & chart) with the track-label column overlaid on the left ---- */}
-              <div class={styles.chartRow}>
+              {/* ---- native horizontal scroller (ruler, date rail & chart) with the track-label column overlaid on the left ---- */}
+              {/* TODO: Refactor these variables, it is hard to read an understand - where these styles applies to*/}
+              <div
+                class={styles.chartRow}
+                style={{
+                  "--chart-w": `${chartWidth()}px`,
+                  "--ruler-h": `${RULER_H}px`,
+                  "--rail-h": `${DATE_RAIL_H}px`,
+                  "--chart-h": `${chartHeight()}px`,
+                }}
+              >
                 <div
                   ref={scrollEl}
+                  onScroll={event => {
+                    setScrollLeftPx(event.currentTarget.scrollLeft);
+                    coverSpan(viewStartSec(), viewEndSec());
+                  }}
                   onPointerMove={onAreaPointerMove}
                   onPointerLeave={onAreaPointerLeave}
                   onClick={onAreaClick}
                   class={styles.scrollArea}
-                  style={{
-                    "--chart-w": `${chartW()}px`,
-                    "--ruler-h": `${RULER_H}px`,
-                    "--rail-h": `${RAIL_H}px`,
-                    "--chart-h": `${chartH()}px`,
-                  }}
                 >
-                  {/* hour ruler — value + tick marks per hour (time-tracker TimeUnit) */}
-                  <div class={styles.ruler} style={{ "--ruler-h": `${RULER_H}px` }}>
-                    <Index each={rulerHours()}>
-                      {(item) => (
-                        <div
-                          class={styles.rulerUnit}
-                          style={{ "--x": `${item().x}px`, "--px-per-hour": `${pxPerHour()}px` }}
-                        >
-                          <div class={styles.rulerValue}>{item().value}</div>
-                          <For each={RULER_TICK_SLOTS}>{(slot) => <span class={tickClass(slot)} />}</For>
-                          <div />
-                        </div>
-                      )}
-                    </Index>
-                  </div>
-
-                  {/* date rail — day/date labels under the ruler (time-tracker CursorHolder) */}
-                  <div class={styles.dateBand} style={{ "--ruler-h": `${RULER_H}px`, "--rail-h": `${RAIL_H}px` }}>
-                    <div class={styles.railLabel} style={{ "--x": `${pinnedLeft()}px` }}>
-                      {formatDateLong(currentDayStart())}
+                  <div class={styles.content} style={{ width: `${contentWidth()}px` }}>
+                    <div class={styles.ruler}>
+                      <HourRuler hours={rulerHours} xForSec={xForSec} pixelsPerHour={pixelsPerHour} />
                     </div>
-                    <For each={dayBoundaries()}>
-                      {(sec) => (
-                        <div class={styles.railLabel} style={{ "--x": `${xOf(sec)}px` }}>
-                          {formatDateLong(sec)}
+
+                    {/* date rail — a sticky label per day pins to the left edge and
+                      is pushed out by its own day segment ending */}
+                    <div class={styles.dateBand}>
+                      <For each={railDays()}>
+                        {sec => (
+                          <div class={styles.railSegment} style={{ left: `${xForSec(sec)}px`, width: `${dayWidth()}px` }}>
+                            <div class={styles.railLabel}>{formatDateLong(sec)}</div>
+                          </div>
+                        )}
+                      </For>
+                    </div>
+
+                    {/* chart */}
+                    <div class={styles.chart}>
+                      {/* day-boundary vertical dividers (time-tracker rail delimiters) */}
+                      <For each={railDays()}>{sec => <div class={styles.dayDivider} style={{ "--x": `${xForSec(sec)}px` }} />}</For>
+                      <Index each={props.tracks()}>{(_, index) => <div class={styles.rowDivider} style={{ "--y": `${index * ROW_H}px` }} />}</Index>
+
+                      {/* past wash up to the cursor */}
+                      <Show when={cursorX() > 0}>
+                        <div
+                          style={{
+                            "position": "absolute",
+                            "left": "0",
+                            "top": "0",
+                            "bottom": "0",
+                            "width": `${Math.min(cursorX(), contentWidth())}px`,
+                            "background": "rgba(140,180,205,0.08)",
+                            "pointer-events": "none",
+                          }}
+                        />
+                      </Show>
+
+                      {/* event bars (culled outside the render window) */}
+                      <For each={props.events()}>
+                        {event => {
+                          const trackIndex = () => trackIndexOf().get(event.trackId) ?? 0;
+                          const visible = createMemo(() => {
+                            const { fromSec, toSec } = renderWindow();
+                            const spanSec = Math.max(event.durSec, pxToDuration(MIN_BAR_W));
+
+                            return rangesOverlap({ aFrom: fromSec, aTo: toSec, bFrom: event.startSec, bTo: event.startSec + spanSec });
+                          });
+
+                          return (
+                            <Show when={visible()}>
+                              <EventBar
+                                event={event}
+                                trackIndex={trackIndex}
+                                tracks={props.tracks}
+                                xForSec={xForSec}
+                                pixelsPerHour={pixelsPerHour}
+                                chartWidth={chartWidth}
+                                viewLeft={scrollLeftPx}
+                                nowSec={props.nowSec}
+                                timeFormat={props.timeFormat}
+                                addMode={props.addMode}
+                                anyDragActive={dragActive}
+                                onSetDragActive={setDragActive}
+                                onSetDragTargetRow={setDragRow}
+                                onClick={props.onEventClick}
+                                onChange={props.onEventChange}
+                              />
+                            </Show>
+                          );
+                        }}
+                      </For>
+
+                      {/*TODO: move away from inline styles*/}
+                      {/* highlighted row: add-mode hover / drag transfer target */}
+                      <Show when={washRow() !== null}>
+                        <div
+                          style={{
+                            "position": "absolute",
+                            "left": "0",
+                            "right": "0",
+                            "top": `${(washRow() ?? 0) * ROW_H}px`,
+                            "height": `${ROW_H}px`,
+                            "background": "rgba(255,214,107,0.14)",
+                            "box-shadow": "inset 0 0 0 1.5px rgba(255,193,40,0.55)",
+                            "pointer-events": "none",
+                            "z-index": "2",
+                          }}
+                        />
+                      </Show>
+                    </div>
+
+                    <Show when={cursorX() >= 0 && cursorX() <= contentWidth()}>
+                      <div class={styles.cursor} style={{ left: `${cursorX()}px` }}>
+                        <span class={styles.cursorLine} aria-hidden="true" />
+                        <span class={styles.cursorDiamond} aria-hidden="true" />
+                        <div class={styles.cursorBody}>
+                          <span class={styles.cursorTail} aria-hidden="true" />
+                          <button
+                            type="button"
+                            class={styles.cursorChip}
+                            onClick={event => {
+                              event.stopPropagation();
+                              props.onToggleCursorDate();
+                            }}
+                          >
+                            <Show when={props.cursorShowsDate()}>
+                              <span>{formatDateMedium(props.nowSec())},&nbsp;</span>
+                            </Show>
+                            <span class={styles.cursorTime}>{formatClockShort(props.nowSec(), props.timeFormat())}</span>
+                          </button>
                         </div>
-                      )}
-                    </For>
-                    <Show when={props.addMode()}>
-                      <div class={styles.addHint}>add mode on — esc to cancel</div>
+                      </div>
+                    </Show>
+
+                    {/* add-mode ghost cursor */}
+                    <Show when={props.addMode() && ghostSec() !== null}>
+                      <div class={styles.ghostCursor} style={{ "--ghost-x": `${xForSec(ghostSec() ?? 0) - 1}px` }}>
+                        <div class={styles.ghostPill}>click to place · {formatClockShort(ghostSec() ?? 0, props.timeFormat())}</div>
+                      </div>
                     </Show>
                   </div>
+                </div>
 
-                  {/* chart */}
-                  <div
-                    class={styles.chart}
-                    style={{
-                      "--ruler-h": `${RULER_H}px`,
-                      "--rail-h": `${RAIL_H}px`,
-                      "--chart-h": `${chartH()}px`,
-                    }}
-                  >
-                    {/* day-boundary vertical dividers (time-tracker rail delimiters) */}
-                    <For each={dayBoundaries()}>
-                      {(sec) => <div class={styles.dayDivider} style={{ "--x": `${xOf(sec)}px` }} />}
-                    </For>
-                    <Index each={props.tracks()}>
-                      {(_, index) => <div class={styles.rowDivider} style={{ "--y": `${index * ROW_H}px` }} />}
-                    </Index>
-
-            {/* past wash up to the cursor */}
-            <Show when={pastW() > 0}>
-              <div
-                style={{
-                  position: "absolute",
-                  left: "0",
-                  top: "0",
-                  bottom: "0",
-                  width: `${pastW()}px`,
-                  background: "rgba(140,180,205,0.08)",
-                  "pointer-events": "none",
-                }}
-              />
-            </Show>
-
-            {/* event bars (culled outside viewport ± CULL_PAD) */}
-            <For each={props.events()}>
-              {(event) => {
-                const trackIndex = () => trackIndexOf().get(event.trackId) ?? 0;
-                const visible = createMemo(() => {
-                  const leftPx = xOf(event.startSec);
-                  const widthPx = Math.max((event.durSec / HOUR) * pxPerHour(), MIN_BAR_W);
-
-                  
-return leftPx < chartW() + CULL_PAD && leftPx + widthPx > -CULL_PAD;
-                });
-
-                
-return (
-                  <Show when={visible()}>
-                    <EventBar
-                      event={event}
-                      trackIndex={trackIndex}
-                      tracks={props.tracks}
-                      xOf={xOf}
-                      pxPerHour={pxPerHour}
-                      chartW={chartW}
-                      nowSec={props.nowSec}
-                      timeFormat={props.timeFormat}
-                      addMode={props.addMode}
-                      anyDragActive={dragActive}
-                      onSetDragActive={setDragActive}
-                      onSetDragTargetRow={setDragRow}
-                      onClick={props.onEventClick}
-                      onChange={props.onEventChange}
+                {/* viewport-anchored chrome over the scroller: edge indicators
+                    when "now" is off-screen + the add-mode hint */}
+                <div class={styles.edgeLayer}>
+                  <Show when={cursorViewX() < 0}>
+                    <div
+                      class={`${styles.edgeWash} ${styles.edgeWashLeft}`}
+                      style={{ "--wash-top": `${RULER_H + DATE_RAIL_H}px`, "--wash-h": `${chartHeight()}px` }}
                     />
+                    <button
+                      type="button"
+                      onClick={event => {
+                        event.stopPropagation();
+                        centerOnNow();
+                      }}
+                      class={`${styles.edgePill} ${styles.edgePillLeft}`}
+                      style={{ "--pill-top": pillTop() }}
+                    >
+                      <ChevronLeftIcon color="#FFFFFF" size="s12" />
+                      <span>now · {formatClockShort(props.nowSec(), props.timeFormat())}</span>
+                    </button>
                   </Show>
-                );
-              }}
-            </For>
+                  <Show when={cursorViewX() > chartWidth()}>
+                    <div
+                      class={`${styles.edgeWash} ${styles.edgeWashRight}`}
+                      style={{ "--wash-top": `${RULER_H + DATE_RAIL_H}px`, "--wash-h": `${chartHeight()}px` }}
+                    />
+                    {/*TODO: why it is not a component?*/}
+                    <button
+                      type="button"
+                      onClick={event => {
+                        event.stopPropagation();
+                        centerOnNow();
+                      }}
+                      class={`${styles.edgePill} ${styles.edgePillRight}`}
+                      style={{ "--pill-top": pillTop() }}
+                    >
+                      <span>now · {formatClockShort(props.nowSec(), props.timeFormat())}</span>
 
-            {/* highlighted row: add-mode hover / drag transfer target */}
-            <Show when={washRow() !== null}>
-              <div
-                style={{
-                  position: "absolute",
-                  left: "0",
-                  right: "0",
-                  top: `${(washRow() ?? 0) * ROW_H}px`,
-                  height: `${ROW_H}px`,
-                  background: "rgba(255,214,107,0.14)",
-                  "box-shadow": "inset 0 0 0 1.5px rgba(255,193,40,0.55)",
-                  "pointer-events": "none",
-                  "z-index": "2",
-                }}
-              />
-            </Show>
-          </div>
-
-          {/* now-cursor (time-tracker Cursor): chip on the date rail with a
-              downward diamond at its foot; the accent line drops from the rail
-              into the chart and never rises into the ruler above. */}
-          <Show when={cursorX() >= 0 && cursorX() <= chartW()}>
-            <div class={styles.cursor} style={{ left: `${cursorX()}px` }}>
-              <span class={styles.cursorLine} aria-hidden="true" />
-              <span class={styles.cursorDiamond} aria-hidden="true" />
-              <div class={styles.cursorBody}>
-                <span class={styles.cursorTail} aria-hidden="true" />
-                <button
-                  type="button"
-                  class={styles.cursorChip}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    props.onToggleCursorDate();
-                  }}
-                >
-                  <Show when={props.cursorShowsDate()}>
-                    <span>{formatDateMedium(props.nowSec())},&nbsp;</span>
+                      {/*TODO: property should not be a color value. It should be human readable abstraction name attached to the color through design system tokens. Otherwise it is hard to read and undersatnd what is this collor + unconsistancy issues*/}
+                      <ChevronRightIcon color="#FFFFFF" size="s12" />
+                    </button>
                   </Show>
-                  <span class={styles.cursorTime}>
-                    {formatClockShort(props.nowSec(), props.timeFormat())}
-                  </span>
-                </button>
-              </div>
-            </div>
-          </Show>
+                  <Show when={props.addMode()}>
+                    <div class={styles.addHint}>add mode on — esc to cancel</div>
+                  </Show>
+                </div>
 
-          {/* edge indicators when "now" is off-screen */}
-          <Show when={cursorX() < 0}>
-            <div
-              class={`${styles.edgeWash} ${styles.edgeWashLeft}`}
-              style={{ "--wash-top": `${RULER_H + RAIL_H}px`, "--wash-h": `${chartH()}px` }}
-            />
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                centerOnNow();
-              }}
-              class={`${styles.edgePill} ${styles.edgePillLeft}`}
-              style={{ "--pill-top": pillTop() }}
-            >
-              <ChevronLeftIcon color="#FFFFFF" size="s12" />
-              <span>now · {formatClockShort(props.nowSec(), props.timeFormat())}</span>
-            </button>
-          </Show>
-          <Show when={cursorX() > chartW()}>
-            <div
-              class={`${styles.edgeWash} ${styles.edgeWashRight}`}
-              style={{ "--wash-top": `${RULER_H + RAIL_H}px`, "--wash-h": `${chartH()}px` }}
-            />
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                centerOnNow();
-              }}
-              class={`${styles.edgePill} ${styles.edgePillRight}`}
-              style={{ "--pill-top": pillTop() }}
-            >
-              <span>now · {formatClockShort(props.nowSec(), props.timeFormat())}</span>
-              <ChevronRightIcon color="#FFFFFF" size="s12" />
-            </button>
-          </Show>
-
-          {/* add-mode ghost cursor */}
-          <Show when={props.addMode() && ghostSec() !== null}>
-            <div class={styles.ghostCursor} style={{ "--ghost-x": `${xOf(ghostSec() ?? 0) - 1}px` }}>
-              <div class={styles.ghostPill}>
-                click to place · {formatClockShort(ghostSec() ?? 0, props.timeFormat())}
-              </div>
-            </div>
-          </Show>
-        </div>
-
-                <div
-                  class={styles.labelColumn}
-                  style={{ "--label-w": `${labelW()}px`, "--ruler-h": `${RULER_H}px`, "--rail-h": `${RAIL_H}px` }}
-                >
+                <div class={styles.labelColumn} style={{ "--label-w": `${labelColumnWidth()}px` }}>
                   <For each={props.tracks()}>
-                    {(track) => (
+                    {track => (
                       <div
                         class={styles.trackLabel}
                         classList={{
@@ -602,14 +465,14 @@ return (
                             {(() => {
                               const Glyph = TRACK_ICONS[track.icon!];
 
-                              
-return <Glyph color="var(--tl-text)" size="s20" />;
+                              return <Glyph color="var(--tl-text)" size="s20" />;
                             })()}
                           </div>
                         </Show>
                         <Show when={props.trackLabelMode() === "full"}>
                           <div class={styles.trackName}>{track.name}</div>
                           <div class={styles.trackPencil}>
+                            {/*todo: prop color should have a human readable name like "pink" or "wheat" or "white"*/}
                             <PencilIcon color="var(--tl-text)" size="s16" />
                           </div>
                         </Show>

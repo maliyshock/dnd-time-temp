@@ -13,20 +13,21 @@
 
 import { createMemo, createSignal, onCleanup, Show, type JSX } from "solid-js";
 import type { TimeElement, TimeFormat, Track } from "../../state/types";
-import { HOUR } from "../../constants/time";
 import { formatClockShort, formatDuration } from "../../utils/calendar";
 import { BAR_H, BAR_TOP, ROW_H } from "./geometry";
+import { MIN_BAR_W } from "./constants";
 import { dropTrackId } from "./utils/dropTrackId";
 import { setBodyDragCursor, type DragMode } from "./utils/setBodyDragCursor";
 import { movePreviewStart } from "./utils/movePreviewStart";
 import { resizeLeftPreview } from "./utils/resizeLeftPreview";
 import { resizeRightPreview } from "./utils/resizeRightPreview";
 import { rowUnderPointer } from "./utils/rowUnderPointer";
+import { timeToPx } from "./utils/timeToPx";
+import { pxToTime } from "../../utils/pxToTime";
 import { Tooltip } from "./tooltip";
 import { createHoverTooltip } from "./tooltip/createHoverTooltip";
 import styles from "./EventBar.module.scss";
 
-const MIN_BAR_W = 14;
 const EDGE_ZONE = 8;
 const DRAG_THRESHOLD = 3;
 const TOOLTIP_DELAY_MS = 450;
@@ -46,10 +47,12 @@ export type EventBarProps = {
   event: TimeElement;
   trackIndex: () => number;
   tracks: () => Track[];
-  xOf: (sec: number) => number;
-  pxPerHour: () => number;
+  xForSec: (sec: number) => number;
+  pixelsPerHour: () => number;
   /** Chart width — passed through to the tooltip so it can clamp itself. */
-  chartW: () => number;
+  chartWidth: () => number;
+  /** Visible window left edge in chart coords — the tooltip clamp origin. */
+  viewLeft: () => number;
   nowSec: () => number;
   timeFormat: () => TimeFormat;
   /** While add mode is on, bars ignore the pointer so chart clicks pass through. */
@@ -74,8 +77,8 @@ export function EventBar(props: EventBarProps): JSX.Element {
 
   const startSec = () => previewStart() ?? props.event.startSec;
   const durSec = () => previewDur() ?? props.event.durSec;
-  const leftPx = () => props.xOf(startSec());
-  const widthPx = () => Math.max((durSec() / HOUR) * props.pxPerHour(), MIN_BAR_W);
+  const leftPx = () => props.xForSec(startSec());
+  const widthPx = () => Math.max(timeToPx({ unitWidth: props.pixelsPerHour(), time: durSec() }), MIN_BAR_W);
   const top = () => props.trackIndex() * ROW_H + BAR_TOP;
   const past = createMemo(() => startSec() + durSec() < props.nowSec());
   const showTitle = () => widthPx() > 64;
@@ -167,7 +170,7 @@ export function EventBar(props: EventBarProps): JSX.Element {
 
     if (!ensureDragStarted(dragState, event)) return;
 
-    const deltaSec = ((event.clientX - dragState.startX) / props.pxPerHour()) * HOUR;
+    const deltaSec = pxToTime({ unitWidth: props.pixelsPerHour(), px: event.clientX - dragState.startX });
 
     if (dragState.mode === "move") {
       return applyMovePreview(dragState, deltaSec, event.clientY);
@@ -258,7 +261,9 @@ export function EventBar(props: EventBarProps): JSX.Element {
           anchorW={widthPx}
           anchorTop={top}
           anchorBottom={() => top() + BAR_H}
-          containerW={props.chartW}
+          containerW={props.chartWidth}
+          containerLeft={props.viewLeft} // TODO: Can we calculate position within relation to its parent (event bar?) if that is so, we do not need props.viewLeft
+
           placement={() => (props.trackIndex() === 0 ? "below" : "above")}
           style={tipAccent}
         >

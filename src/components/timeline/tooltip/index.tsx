@@ -13,8 +13,10 @@ export type TooltipProps = {
   /** Anchor top / bottom in container coords — the edge for above/below placement. */
   anchorTop: () => number;
   anchorBottom: () => number;
-  /** Container width — the card is clamped to stay inside [0, containerW]. */
+  /** Visible window width — the card is clamped to stay inside it. */
   containerW: () => number;
+  /** Visible window left edge in container coords (a scrolled container passes its scroll offset). */
+  containerLeft: () => number;
   placement: () => "above" | "below";
   style?: () => JSX.CSSProperties;
   children: JSX.Element;
@@ -31,10 +33,11 @@ export function Tooltip(props: TooltipProps): JSX.Element {
   const above = () => props.placement() === "above";
   const center = () => props.anchorX() + props.anchorW() / 2;
   const left = () => {
-    const maxLeft = Math.max(EDGE_PAD, props.containerW() - cardW() - EDGE_PAD);
+    const minLeft = props.containerLeft() + EDGE_PAD;
+    const maxLeft = Math.max(minLeft, props.containerLeft() + props.containerW() - cardW() - EDGE_PAD);
 
-    
-return Math.min(Math.max(center() - cardW() / 2, EDGE_PAD), maxLeft);
+
+return Math.min(Math.max(center() - cardW() / 2, minLeft), maxLeft);
   };
 
   const tail = () =>

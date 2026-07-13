@@ -1,18 +1,3 @@
-.iconChip {
-	width: 34px;
-	height: 34px;
-	border-radius: 10px;
-	background: var(--fp-chip);
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	outline-offset: 2px;
-}
-
-.iconChip.selected {
-	outline: 2.5px solid var(--fp-primary-deep);
-}
-
 .iconChipDash {
 	width: 12px;
 	height: 2px;

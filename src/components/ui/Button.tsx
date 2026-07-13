@@ -3,6 +3,8 @@ import styles from "./Button.module.scss";
 
 type ButtonKind = "primary" | "secondary" | "ghost" | "danger";
 
+// TODO: danger is not about button variant, but collor of the button
+
 export function Button(props: {
   kind?: ButtonKind;
   small?: boolean;

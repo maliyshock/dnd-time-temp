@@ -1,0 +1,34 @@
+// One hour cell: value on the left edge, tick marks distributed across the hour.
+.rulerUnit {
+	position: absolute;
+	top: 0;
+	left: var(--x);
+	width: var(--px-per-hour);
+	height: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.rulerValue {
+	color: var(--tl-text);
+	font-family: var(--font-display);
+	font-weight: 400;
+	font-size: 16px;
+	font-variant-numeric: tabular-nums;
+}
+
+.rulerTick {
+	width: 2px;
+	height: 4px;
+	border-radius: 1px;
+	background-color: var(--tl-text);
+}
+
+.rulerTickMed {
+	height: 6px;
+}
+
+.rulerTickFaint {
+	opacity: 0.5;
+}

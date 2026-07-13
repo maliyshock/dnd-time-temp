@@ -1,0 +1,49 @@
+// ---- toolbar row (tabs sit on top of the frosted body) ----
+
+.toolbarRow {
+	position: relative;
+	z-index: 2;
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	padding: 0 16px;
+}
+
+.toolBtn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-width: 36px;
+	height: 36px;
+	padding: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--tl-ink-chrome);
+	font-family: var(--fp-font);
+	font-size: 14px;
+	font-weight: 600;
+	transition:
+		background-color 0.15s ease,
+		color 0.15s ease;
+
+	&:hover {
+		background-color: var(--tl-surface);
+	}
+}
+
+// time-tracker ToggleGroupItem overrides the square icon size with w-auto + px-3,
+// so the label-mode toggles are a touch wider than the square add/center buttons.
+.toolBtnLabel {
+	padding: 0 12px;
+}
+
+// time-tracker ghost toggle, active state: translucent whitish fill (accent/10),
+// glyph keeps the same colour as idle (chrome ink) — no solid accent.
+.toolBtnActive {
+	background-color: color-mix(in srgb, var(--tl-text-strong) 10%, transparent);
+
+	&:hover {
+		background-color: color-mix(in srgb, var(--tl-text-strong) 20%, transparent);
+	}
+}
