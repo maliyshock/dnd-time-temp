@@ -4,11 +4,6 @@
 	align-items: center;
 	justify-content: center;
 	user-select: none;
-	--anim-state: running;
-
-	&[data-paused] {
-		--anim-state: paused;
-	}
 }
 
 .auraClouds {

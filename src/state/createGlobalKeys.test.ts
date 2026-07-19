@@ -1,6 +1,8 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, afterAll } from "vitest";
 import { createRoot } from "solid-js";
 import { createGlobalKeys } from "./createGlobalKeys";
+import { clocksStore } from "./clocksStore";
+import { uiStore } from "./uiStore";
 
 class FakeElement {
   tagName: string;
@@ -43,15 +45,20 @@ function keyEvent(over: Record<string, unknown> = {}) {
 function makeConfig(over: Partial<Parameters<typeof createGlobalKeys>[0]> = {}) {
   return {
     anyModalOpen: vi.fn(() => false),
-    togglePlay: vi.fn(),
-    setStepsVisible: vi.fn(),
-    persistNow: vi.fn(),
     ...over,
   };
 }
 
+/** Space is wired straight to the clocks singleton, so assertions read its real state. */
+function runningFlippedBy(action: () => void): boolean {
+  const runningBefore = clocksStore.running();
+
+  action();
+
+  return clocksStore.running() !== runningBefore;
+}
+
 let windowBus: ReturnType<typeof eventBus>;
-let documentBus: ReturnType<typeof eventBus> & { hidden: boolean };
 
 function mount(config: ReturnType<typeof makeConfig>) {
   let dispose = () => {};
@@ -66,140 +73,93 @@ return dispose;
 
 beforeEach(() => {
   windowBus = eventBus();
-  documentBus = Object.assign(eventBus(), { hidden: false });
   vi.stubGlobal("window", windowBus);
-  vi.stubGlobal("document", documentBus);
   vi.stubGlobal("HTMLElement", FakeElement);
+  uiStore.setStepsVisible(false);
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+afterAll(() => {
+  clocksStore.dispose();
+});
+
 describe("createGlobalKeys keydown", () => {
   it("shows steps while a modifier is held and no modal is open", () => {
-    const config = makeConfig();
-
-    mount(config);
+    mount(makeConfig());
     windowBus.dispatch("keydown", keyEvent({ key: "Meta" }));
-    expect(config.setStepsVisible).toHaveBeenCalledWith(true);
+    expect(uiStore.stepsVisible()).toBe(true);
   });
 
   it("ignores the modifier while a modal is open", () => {
-    const config = makeConfig({ anyModalOpen: vi.fn(() => true) });
-
-    mount(config);
+    mount(makeConfig({ anyModalOpen: vi.fn(() => true) }));
     windowBus.dispatch("keydown", keyEvent({ key: "Control" }));
-    expect(config.setStepsVisible).not.toHaveBeenCalled();
+    expect(uiStore.stepsVisible()).toBe(false);
   });
 
-  it("toggles play and prevents default on Space over the timeline", () => {
-    const config = makeConfig();
-
-    mount(config);
+  it("toggles the clock and prevents default on Space over the timeline", () => {
+    mount(makeConfig());
     const event = keyEvent({ code: "Space" });
 
-    windowBus.dispatch("keydown", event);
-    expect(config.togglePlay).toHaveBeenCalledOnce();
+    expect(runningFlippedBy(() => windowBus.dispatch("keydown", event))).toBe(true);
     expect(event.preventDefault).toHaveBeenCalledOnce();
   });
 
   it("does nothing for keys other than Space or a modifier", () => {
-    const config = makeConfig();
-
-    mount(config);
-    windowBus.dispatch("keydown", keyEvent({ code: "KeyA" }));
-    expect(config.togglePlay).not.toHaveBeenCalled();
-    expect(config.setStepsVisible).not.toHaveBeenCalled();
+    mount(makeConfig());
+    expect(runningFlippedBy(() => windowBus.dispatch("keydown", keyEvent({ code: "KeyA" })))).toBe(false);
+    expect(uiStore.stepsVisible()).toBe(false);
   });
 
   it("ignores auto-repeated Space so holding it does not rapid-toggle", () => {
-    const config = makeConfig();
-
-    mount(config);
-    windowBus.dispatch("keydown", keyEvent({ code: "Space", repeat: true }));
-    expect(config.togglePlay).not.toHaveBeenCalled();
+    mount(makeConfig());
+    expect(runningFlippedBy(() => windowBus.dispatch("keydown", keyEvent({ code: "Space", repeat: true })))).toBe(false);
   });
 
   it("ignores Space while a modal is open", () => {
-    const config = makeConfig({ anyModalOpen: vi.fn(() => true) });
-
-    mount(config);
-    windowBus.dispatch("keydown", keyEvent({ code: "Space" }));
-    expect(config.togglePlay).not.toHaveBeenCalled();
+    mount(makeConfig({ anyModalOpen: vi.fn(() => true) }));
+    expect(runningFlippedBy(() => windowBus.dispatch("keydown", keyEvent({ code: "Space" })))).toBe(false);
   });
 
   it("ignores Space typed into an editable field", () => {
-    const config = makeConfig();
-
-    mount(config);
-    windowBus.dispatch("keydown", keyEvent({ code: "Space", target: new FakeElement("INPUT") }));
-    expect(config.togglePlay).not.toHaveBeenCalled();
+    mount(makeConfig());
+    expect(runningFlippedBy(() => windowBus.dispatch("keydown", keyEvent({ code: "Space", target: new FakeElement("INPUT") })))).toBe(false);
   });
 
   it("ignores Space inside a contentEditable element", () => {
-    const config = makeConfig();
-
-    mount(config);
+    mount(makeConfig());
     const target = new FakeElement("DIV", true);
 
-    windowBus.dispatch("keydown", keyEvent({ code: "Space", target }));
-    expect(config.togglePlay).not.toHaveBeenCalled();
+    expect(runningFlippedBy(() => windowBus.dispatch("keydown", keyEvent({ code: "Space", target })))).toBe(false);
   });
 });
 
 describe("createGlobalKeys other listeners", () => {
   it("hides steps on modifier keyup", () => {
-    const config = makeConfig();
-
-    mount(config);
+    uiStore.setStepsVisible(true);
+    mount(makeConfig());
     windowBus.dispatch("keyup", keyEvent({ key: "Meta" }));
-    expect(config.setStepsVisible).toHaveBeenCalledWith(false);
+    expect(uiStore.stepsVisible()).toBe(false);
   });
 
   it("hides steps on window blur", () => {
-    const config = makeConfig();
-
-    mount(config);
+    uiStore.setStepsVisible(true);
+    mount(makeConfig());
     windowBus.dispatch("blur");
-    expect(config.setStepsVisible).toHaveBeenCalledWith(false);
-  });
-
-  it("persists when the document becomes hidden", () => {
-    const config = makeConfig();
-
-    mount(config);
-    documentBus.hidden = true;
-    documentBus.dispatch("visibilitychange");
-    expect(config.persistNow).toHaveBeenCalledOnce();
-  });
-
-  it("does not persist while the document stays visible", () => {
-    const config = makeConfig();
-
-    mount(config);
-    documentBus.dispatch("visibilitychange");
-    expect(config.persistNow).not.toHaveBeenCalled();
-  });
-
-  it("persists on pagehide", () => {
-    const config = makeConfig();
-
-    mount(config);
-    windowBus.dispatch("pagehide");
-    expect(config.persistNow).toHaveBeenCalledOnce();
+    expect(uiStore.stepsVisible()).toBe(false);
   });
 });
 
 describe("createGlobalKeys cleanup", () => {
   it("removes every listener on dispose", () => {
-    const config = makeConfig();
-    const dispose = mount(config);
+    const dispose = mount(makeConfig());
 
     dispose();
-    windowBus.dispatch("keydown", keyEvent({ code: "Space" }));
-    expect(config.togglePlay).not.toHaveBeenCalled();
+    expect(runningFlippedBy(() => windowBus.dispatch("keydown", keyEvent({ code: "Space" })))).toBe(false);
     expect(windowBus.listenerCount("keydown")).toBe(0);
-    expect(documentBus.listenerCount("visibilitychange")).toBe(0);
+    expect(windowBus.listenerCount("keyup")).toBe(0);
+    expect(windowBus.listenerCount("blur")).toBe(0);
   });
 });

@@ -1,9 +1,9 @@
 import { createMemo, Show, type JSX } from "solid-js";
-import { secOf } from "../state/store";
 import { store } from "../state/appStore";
 import { dialogStore } from "../state/dialogStore";
+import { clocksStore } from "../state/clocksStore";
+import { uiStore } from "../state/uiStore";
 import { uid } from "../utils/uid";
-import type { Clock } from "../state/clock";
 import type { Track } from "../state/types";
 import { EventDialog } from "./timeline/components/event-dialog/EventDialog";
 import { DateTimeDialog } from "./dialogs/DateTimeDialog";
@@ -13,13 +13,8 @@ import { TrackDialog } from "./dialogs/TrackDialog";
 
 type TrackDraft = { mode: "create" | "edit"; initial: Track };
 
-type AppDialogsProps = {
-  clock: Pick<Clock, "nowMs">;
-  nowSec: () => number;
-  setCookieVisible: (visible: boolean) => void;
-};
-
-export function AppDialogs(props: AppDialogsProps): JSX.Element {
+export function AppDialogs(): JSX.Element {
+  const { nowSec } = clocksStore;
   const close = () => dialogStore.clear();
 
   const trackDraft = createMemo<TrackDraft | null>(() => {
@@ -38,14 +33,14 @@ export function AppDialogs(props: AppDialogsProps): JSX.Element {
 
   return (
     <>
-      <EventDialog nowSec={props.nowSec} />
+      <EventDialog />
 
       <Show when={dialogStore.active() === "dateTime"}>
         <DateTimeDialog
-          valueSec={props.nowSec()}
+          valueSec={nowSec()}
           timeFormat={store.settings.timeFormat}
           onApply={sec => {
-            store.setTime(sec);
+            clocksStore.setTime(sec);
             close();
           }}
           onClose={close}
@@ -56,7 +51,7 @@ export function AppDialogs(props: AppDialogsProps): JSX.Element {
         <WorldsDialog
           worlds={() => store.worlds()}
           activeId={() => store.activeWorld().id}
-          liveSecOf={world => secOf(world, props.clock.nowMs())}
+          liveSecOf={world => (world.id === store.activeWorld().id ? nowSec() : world.sec)}
           timeFormat={() => store.settings.timeFormat}
           onSwitch={id => store.switchWorld(id)}
           onRename={(id, name) => {
@@ -110,11 +105,11 @@ export function AppDialogs(props: AppDialogsProps): JSX.Element {
       <Show when={dialogStore.active() === "settings"}>
         <SettingsDrawer
           settings={store.settings}
-          nowSec={props.nowSec}
+          nowSec={nowSec}
           onSet={(key, value) => store.setSetting(key, value)}
           onCookieSettings={() => {
             close();
-            props.setCookieVisible(true);
+            uiStore.setCookieVisible(true);
           }}
           onClose={close}
         />

@@ -5,8 +5,8 @@ import { DEMO_EVENTS, DEMO_START_DAY, ERA_YEAR } from "../constants";
 import { defaultTracks } from "./defaultTracks";
 import type { Snapshot } from "../persistence";
 
-/** First-run demo state: running Tumblewick from 14 Jan 1245, 11:42:07. */
-export function seedDemo(nowMs: number = Date.now()): Snapshot {
+/** First-run demo state: Tumblewick at 14 Jan 1245, 11:42:07. */
+export function seedDemo(): Snapshot {
   const tracks = defaultTracks();
   const dayBase = ERA_YEAR * YEAR + (DEMO_START_DAY - 1) * DAY;
   const events: TimeElement[] = DEMO_EVENTS.map((eventDef) => ({
@@ -22,8 +22,6 @@ export function seedDemo(nowMs: number = Date.now()): Snapshot {
     id: uid(),
     name: "Tumblewick",
     sec: dayBase + 11 * HOUR + 42 * MINUTE + 7,
-    running: true,
-    anchorMs: nowMs,
     tracks,
     events,
   };

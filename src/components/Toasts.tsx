@@ -1,4 +1,5 @@
 import { For, onCleanup, onMount, type JSX } from "solid-js";
+import { store } from "../state/appStore";
 import type { Toast } from "../state/types";
 import { FP } from "../styles/tokens";
 import { WarnIcon } from "./ui/icon/glyphs/warn";
@@ -40,16 +41,11 @@ function ToastCard(props: ToastCardProps): JSX.Element {
   );
 }
 
-type ToastsProps = {
-  toasts: () => Toast[];
-  onDismiss: (id: number) => void;
-};
-
-export function Toasts(props: ToastsProps): JSX.Element {
+export function Toasts(): JSX.Element {
   return (
     <div class={styles.stack}>
-      <For each={props.toasts()}>
-        {(toast) => <ToastCard toast={toast} onDismiss={(id) => props.onDismiss(id)} />}
+      <For each={store.toasts()}>
+        {(toast) => <ToastCard toast={toast} onDismiss={(id) => store.dismissToast(id)} />}
       </For>
     </div>
   );

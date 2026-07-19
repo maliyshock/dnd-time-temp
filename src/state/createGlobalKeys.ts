@@ -1,10 +1,9 @@
 import { onCleanup } from "solid-js";
+import { clocksStore } from "./clocksStore";
+import { uiStore } from "./uiStore";
 
 type GlobalKeysConfig = {
   anyModalOpen: () => boolean;
-  togglePlay: () => void;
-  setStepsVisible: (visible: boolean) => void;
-  persistNow: () => void;
 };
 
 const EDITABLE_TAGS = ["INPUT", "TEXTAREA", "SELECT"];
@@ -22,7 +21,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 export function createGlobalKeys(config: GlobalKeysConfig): void {
   const onKeyDown = (event: KeyboardEvent) => {
     if (isModifierKey(event) && !config.anyModalOpen()) {
-      config.setStepsVisible(true);
+      uiStore.setStepsVisible(true);
 
       return;
     }
@@ -31,29 +30,22 @@ export function createGlobalKeys(config: GlobalKeysConfig): void {
 
     if (event.code === "Space" && !isSuppressed) {
       event.preventDefault();
-      config.togglePlay();
+      clocksStore.toggleRunning();
     }
   };
 
   const onKeyUp = (event: KeyboardEvent) => {
-    if (isModifierKey(event)) config.setStepsVisible(false);
+    if (isModifierKey(event)) uiStore.setStepsVisible(false);
   };
 
-  const onWindowBlur = () => config.setStepsVisible(false);
-  const onVisibilityChange = () => {
-    if (document.hidden) config.persistNow();
-  };
+  const onWindowBlur = () => uiStore.setStepsVisible(false);
 
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
   window.addEventListener("blur", onWindowBlur);
-  document.addEventListener("visibilitychange", onVisibilityChange);
-  window.addEventListener("pagehide", config.persistNow);
   onCleanup(() => {
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("keyup", onKeyUp);
     window.removeEventListener("blur", onWindowBlur);
-    document.removeEventListener("visibilitychange", onVisibilityChange);
-    window.removeEventListener("pagehide", config.persistNow);
   });
 }

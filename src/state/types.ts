@@ -41,11 +41,8 @@ export type World = {
   id: string;
   /** Unique (case-insensitive), non-empty. */
   name: string;
-  /** Game seconds at the anchor/pause moment, >= 0. */
+  /** Frozen game seconds, >= 0. The active world's live time is derived by the clocks store. */
   sec: number;
-  running: boolean;
-  /** Wall-clock ms when `sec` was anchored; null ⇔ paused. */
-  anchorMs: number | null;
   tracks: Track[];
   events: TimeElement[];
 };
@@ -72,8 +69,6 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export type Consent = "accepted" | "declined" | null;
 
-export type PersistedWorld = Omit<World, "anchorMs" | "running">;
-
 /** Fast-path checkpoint of the active world's clock, written every second. */
 export type LastActiveClock = {
   lastActiveWorldId: string;
@@ -83,7 +78,7 @@ export type LastActiveClock = {
 export type PersistShapeV1 = {
   v: 1;
   activeWorldId: string;
-  worlds: PersistedWorld[];
+  worlds: World[];
   settings: Settings;
   consent: Consent;
 };

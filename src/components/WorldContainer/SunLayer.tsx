@@ -1,6 +1,5 @@
 import { createMemo, createSignal, onCleanup, Show, type JSX } from "solid-js";
 import { calculateSunAngle } from "../../utils/skymath";
-import { useSky } from "./skyContext";
 import { SunCrownIcon, SunSpikeIcon } from "./SunGlyphs";
 import { Aura } from "./Aura";
 import styles from "./SunLayer.module.scss";
@@ -32,12 +31,12 @@ return landscape;
 type SunLayerProps = {
   gameSec: () => number;
   visible: () => boolean;
+  auraColor: () => string;
 };
 
 export function SunLayer(props: SunLayerProps): JSX.Element {
   const angle = createMemo(() => calculateSunAngle(props.gameSec()));
-  const sky = useSky();
-  const auraColor = () => sky().bot;
+  const auraColor = () => props.auraColor();
 
   const landscape = useLandscape();
   const cosine = createMemo(() => Math.cos(toRadians(angle())));

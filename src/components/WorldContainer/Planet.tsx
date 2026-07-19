@@ -14,11 +14,7 @@ type PlanetProps = {
 
 export function Planet(props: PlanetProps): JSX.Element {
   return (
-    <div
-      class={styles.world}
-      data-testid="planet"
-      style={{ "--anim-state": props.running() ? "running" : "paused" }}
-    >
+    <div class={styles.world} data-testid="planet">
       <div class={`${styles.block} ${styles.spin} ${styles.atmosphereSpin}`}>
         <picture class={styles.atmosphere}>
           <source media="(min-width: 420px)" srcset={atmoDesktop} type="image/webp" />

@@ -29,3 +29,17 @@ export const MONTHS_NAMES: string[] = [
 const MONTHS_IN_YEAR = MONTHS_NAMES.length;
 
 export const YEAR = MONTH * MONTHS_IN_YEAR;
+
+export type Segment = "hours" | "minutes" | "seconds";
+
+export type StepConfig = {
+  unit: number;
+  steps: number[];
+};
+
+// TODO: remove 1 from the config
+export const STEP_CONFIG: Record<Segment, StepConfig> = {
+  hours: { unit: HOUR, steps: [1, 4, 8, 12] },
+  minutes: { unit: MINUTE, steps: [1, 5, 15, 30] },
+  seconds: { unit: 1, steps: [1, 6, 30] },
+};

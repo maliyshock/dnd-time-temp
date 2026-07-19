@@ -4,6 +4,8 @@
 // choice a themed aftermath line shows, auto-dismissing in 4 s.
 
 import { createSignal, onCleanup, Show, type JSX } from "solid-js";
+import { store } from "../../state/appStore";
+import { uiStore } from "../../state/uiStore";
 import { FP } from "../../styles/tokens";
 import { Button } from "../ui/Button";
 import { ScrollIcon } from "../ui/icon/glyphs/scroll";
@@ -51,14 +53,13 @@ const AFTERMATH: Record<"accepted" | "declined", string> = {
   declined: "The cookie is banished to the shadow realm.",
 };
 
-type CookieBannerProps = {
-  onChoice: (choice: "accepted" | "declined") => void;
-  onDismiss: () => void;
-};
-
-export function CookieBanner(props: CookieBannerProps): JSX.Element {
+// The card remounts on every banner reopen (via the Show below), so the
+// choice/variant state starts fresh each time.
+function CookieBannerCard(): JSX.Element {
   const variant = VARIANTS[Math.floor(Math.random() * VARIANTS.length)];
   const [choice, setChoice] = createSignal<"accepted" | "declined" | null>(null);
+
+  const dismiss = () => uiStore.setCookieVisible(false);
 
   let dismissTimer: number | undefined;
   const clearDismiss = () => {
@@ -71,14 +72,14 @@ export function CookieBanner(props: CookieBannerProps): JSX.Element {
   onCleanup(clearDismiss);
 
   const choose = (nextChoice: "accepted" | "declined") => {
-    props.onChoice(nextChoice);
+    store.setConsent(nextChoice);
     setChoice(nextChoice);
-    dismissTimer = window.setTimeout(() => props.onDismiss(), 4000);
+    dismissTimer = window.setTimeout(dismiss, 4000);
   };
 
   const closeNow = () => {
     clearDismiss();
-    props.onDismiss();
+    dismiss();
   };
 
   return (
@@ -115,5 +116,13 @@ export function CookieBanner(props: CookieBannerProps): JSX.Element {
         </Show>
       </div>
     </div>
+  );
+}
+
+export function CookieBanner(): JSX.Element {
+  return (
+    <Show when={uiStore.cookieVisible()}>
+      <CookieBannerCard />
+    </Show>
   );
 }

@@ -167,3 +167,18 @@ createEvent({ trackId: "t1", start: 0, end: 120, locked: true });
 
 ## Декларативность
 Мы должны стараться весь код писать как можно более декларативно
+
+## Форма записи функций
+
+Оборачивай тело функции в фигурные скобки, даже если функция простая
+Вот так не надо
+```
+if (isOpen === prevOpen) return wasRunningBeforeModal;
+```
+
+Вот так правильно
+```
+if (isOpen === prevOpen) {
+  return wasRunningBeforeModal;
+}
+```

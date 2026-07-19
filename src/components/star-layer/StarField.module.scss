@@ -12,12 +12,15 @@
 }
 
 .field {
+  --field-size: hypot(100cqw, 100cqh);
+
   position: relative;
   flex-shrink: 0;
   width: var(--field-size);
   height: var(--field-size);
   transform-origin: 50% 50%;
   animation: spin-reverse 1500s linear infinite;
+  animation-play-state: var(--anim-state, running);
 }
 
 .wrapper {
@@ -61,11 +64,7 @@
   height: calc(var(--size) * 1.5);
   color: var(--color);
   animation: pulse-animation var(--pulse-dur) ease-in-out var(--pulse-delay) infinite;
-}
-
-[data-paused] .field,
-[data-paused] .spikeStar {
-  animation-play-state: paused;
+  animation-play-state: var(--anim-state, running);
 }
 
 @media (prefers-reduced-motion: reduce) {

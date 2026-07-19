@@ -1,5 +1,8 @@
 import type { JSX } from "solid-js";
+import { store } from "../state/appStore";
+import { clocksStore } from "../state/clocksStore";
 import { dialogStore } from "../state/dialogStore";
+import { formatDateLong } from "../utils/calendar";
 import type { IconComponent } from "./ui/icon/IconFrame";
 import { GlobeIcon } from "./ui/icon/glyphs/globe";
 import { CalendarIcon } from "./ui/icon/glyphs/calendar";
@@ -17,13 +20,7 @@ type PillArgs = {
   adaptive?: boolean;
 };
 
-type HeaderProps = {
-  worldName: () => string;
-  dateText: () => string;
-  night: () => boolean;
-};
-
-export function Header(props: HeaderProps): JSX.Element {
+export function Header(): JSX.Element {
   // TODO: should be a component
   const pill = (args: PillArgs) => (
     <div classList={{ [styles.pill]: true, [styles.adaptive]: args.adaptive ?? false }}>
@@ -41,12 +38,23 @@ export function Header(props: HeaderProps): JSX.Element {
   return (
     <header data-testid="app-header" class={styles.header}>
       <h1 class={styles.dateTime}>
-        {pill({ PillIcon: GlobeIcon, label: "This is", value: () => props.worldName(), onClick: () => dialogStore.setActive("worlds") })}
-        {pill({ PillIcon: CalendarIcon, label: "Today is", value: () => props.dateText(), onClick: () => dialogStore.setActive("dateTime"), adaptive: true })}
+        {pill({ PillIcon: GlobeIcon, label: "This is", value: () => store.activeWorld().name, onClick: () => dialogStore.setActive("worlds") })}
+        {pill({
+          PillIcon: CalendarIcon,
+          label: "Today is",
+          value: () => formatDateLong(clocksStore.nowSec()),
+          onClick: () => dialogStore.setActive("dateTime"),
+          adaptive: true,
+        })}
       </h1>
 
       <div role="toolbar" aria-label="Main actions" class={styles.actions}>
-        <button type="button" classList={{ [styles.button]: true, [styles.transparent]: true }} aria-label="settings" onClick={() => dialogStore.setActive("settings")}>
+        <button
+          type="button"
+          classList={{ [styles.button]: true, [styles.transparent]: true }}
+          aria-label="settings"
+          onClick={() => dialogStore.setActive("settings")}
+        >
           <Gear />
         </button>
       </div>
