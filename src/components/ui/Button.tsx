@@ -5,7 +5,7 @@ type ButtonKind = "primary" | "secondary" | "ghost" | "danger";
 
 // TODO: danger is not about button variant, but collor of the button
 
-export function Button(props: {
+type ButtonProps = {
   kind?: ButtonKind;
   small?: boolean;
   wide?: boolean;
@@ -13,7 +13,9 @@ export function Button(props: {
   onClick?: () => void;
   type?: "button" | "submit";
   children: JSX.Element;
-}) {
+};
+
+export function Button(props: ButtonProps) {
   return (
     <button
       class={styles.btn}

@@ -51,10 +51,12 @@ const AFTERMATH: Record<"accepted" | "declined", string> = {
   declined: "The cookie is banished to the shadow realm.",
 };
 
-export function CookieBanner(props: {
+type CookieBannerProps = {
   onChoice: (choice: "accepted" | "declined") => void;
   onDismiss: () => void;
-}): JSX.Element {
+};
+
+export function CookieBanner(props: CookieBannerProps): JSX.Element {
   const variant = VARIANTS[Math.floor(Math.random() * VARIANTS.length)];
   const [choice, setChoice] = createSignal<"accepted" | "declined" | null>(null);
 

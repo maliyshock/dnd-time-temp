@@ -22,7 +22,14 @@ const pad2 = (value: number): string => String(value).padStart(2, "0");
 type ClampIntArgs = { value: number; min: number; max: number };
 const clampInt = ({ value, min, max }: ClampIntArgs): number => Math.min(max, Math.max(min, value));
 
-export function DateTimePicker(props: { valueSec: number; onChange: (sec: number) => void; timeFormat: TimeFormat; todaySec?: number }): JSX.Element {
+type DateTimePickerProps = {
+  valueSec: number;
+  onChange: (sec: number) => void;
+  timeFormat: TimeFormat;
+  todaySec?: number;
+};
+
+export function DateTimePicker(props: DateTimePickerProps): JSX.Element {
   const selected = createMemo(() => getNow(props.valueSec));
   const todayParts = createMemo<Time | null>(() => (props.todaySec != null ? getNow(props.todaySec) : null));
 

@@ -6,11 +6,13 @@ import atmoDesktop from "../../assets/small_world/atmo.webp";
 import atmoMobile from "../../assets/small_world/atmo_mob.webp";
 import styles from "./Planet.module.scss";
 
-export function Planet(props: {
+type PlanetProps = {
   gameSec: () => number;
   running: () => boolean;
   onToggle: () => void;
-}): JSX.Element {
+};
+
+export function Planet(props: PlanetProps): JSX.Element {
   return (
     <div
       class={styles.world}

@@ -1,12 +1,14 @@
 import { For } from "solid-js";
 import styles from "./Segmented.module.scss";
 
-export function Segmented(props: {
+type SegmentedProps = {
   options: string[];
   value: string;
   onChange: (value: string) => void;
   small?: boolean;
-}) {
+};
+
+export function Segmented(props: SegmentedProps) {
   return (
     <div class={styles.track}>
       <For each={props.options}>

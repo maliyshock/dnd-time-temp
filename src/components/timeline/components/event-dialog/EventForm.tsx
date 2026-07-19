@@ -46,8 +46,14 @@ function largestUnit(durSec: number): DurUnit {
   return "seconds";
 }
 
+type FieldBtnProps = {
+  label: string;
+  text: string;
+  onClick: () => void;
+};
+
 /** A button styled exactly like an input field (final-ui FInput with suffix). */
-function FieldBtn(props: { label: string; text: string; onClick: () => void }): JSX.Element {
+function FieldBtn(props: FieldBtnProps): JSX.Element {
   return (
     <div class={styles.field}>
       <Label>{props.label}</Label>
@@ -59,7 +65,11 @@ function FieldBtn(props: { label: string; text: string; onClick: () => void }): 
   );
 }
 
-export function EventForm(props: { initState: EventFormState }): JSX.Element {
+type EventFormProps = {
+  initState: EventFormState;
+};
+
+export function EventForm(props: EventFormProps): JSX.Element {
   const event = props.initState.event;
   const isExisting = store.activeWorld().events.some(candidate => candidate.id === event.id);
   const initUnit = largestUnit(event.durSec);

@@ -17,7 +17,12 @@ const STEP_CONFIG: Record<Segment, StepConfig> = {
   seconds: { unit: 1, steps: [1, 6, 30] },
 };
 
-function UpIcon(props: { variation: number; class?: string }): JSX.Element {
+type UpIconProps = {
+  variation: number;
+  class?: string;
+};
+
+function UpIcon(props: UpIconProps): JSX.Element {
   if (props.variation === 1) {
     return (
       <svg class={props.class} fill="none" viewBox="0 0 56 48" xmlns="http://www.w3.org/2000/svg">
@@ -50,7 +55,14 @@ function UpIcon(props: { variation: number; class?: string }): JSX.Element {
   );
 }
 
-function TimeChanger(props: { config: StepConfig; descender?: boolean; highlight?: () => boolean; onStep: (deltaSec: number) => void }): JSX.Element {
+type TimeChangerProps = {
+  config: StepConfig;
+  descender?: boolean;
+  highlight?: () => boolean;
+  onStep: (deltaSec: number) => void;
+};
+
+function TimeChanger(props: TimeChangerProps): JSX.Element {
   const arrowVariation = Math.floor(Math.random() * 3);
   const arrowStep = props.config.steps[0];
   // The arrow carries the smallest step; the remaining ones become reveal pills,
@@ -94,13 +106,15 @@ function TimeChanger(props: { config: StepConfig; descender?: boolean; highlight
   );
 }
 
-function TimeItem(props: {
+type TimeItemProps = {
   segment: Segment;
   value: () => string;
   fadeOut?: boolean;
   highlight?: () => boolean;
   onStep: (deltaSec: number) => void;
-}): JSX.Element {
+};
+
+function TimeItem(props: TimeItemProps): JSX.Element {
   const config = STEP_CONFIG[props.segment];
 
   return (

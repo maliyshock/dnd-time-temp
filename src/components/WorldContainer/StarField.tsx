@@ -3,7 +3,11 @@ import { createStar, getStarsAmount, starGlow, type Star } from "../../utils/sta
 import { mulberry32 } from "../../utils/rng";
 import styles from "./StarField.module.scss";
 
-function StarSprite(props: { star: Star }): JSX.Element {
+type StarSpriteProps = {
+  star: Star;
+};
+
+function StarSprite(props: StarSpriteProps): JSX.Element {
   const {star} = props;
   const wrapperStyle: JSX.CSSProperties = {
     "--x": `${star.positionX}%`,
@@ -36,13 +40,15 @@ function StarSprite(props: { star: Star }): JSX.Element {
   );
 }
 
-export function StarField(props: {
+type StarFieldProps = {
   width: () => number;
   height: () => number;
   alpha: () => number;
   running: () => boolean;
   day: () => number;
-}): JSX.Element {
+};
+
+export function StarField(props: StarFieldProps): JSX.Element {
   // Seed base is fixed at mount (Math.random is pinned under freeze); the seed
   // itself changes per day, so each day gets a fresh yet deterministic field.
   const seedBase = Math.floor(Math.random() * 0x7fffffff);

@@ -18,7 +18,7 @@ import styles from "./WorldsDialog.module.scss";
 
 type EditState = { kind: "edit"; id: string } | { kind: "create" } | null;
 
-export function WorldsDialog(props: {
+type WorldsDialogProps = {
   worlds: () => World[];
   activeId: () => string;
   liveSecOf: (world: World) => number;
@@ -28,7 +28,9 @@ export function WorldsDialog(props: {
   onCreate: (name: string) => boolean;
   onDelete: (id: string) => void;
   onClose: () => void;
-}): JSX.Element {
+};
+
+export function WorldsDialog(props: WorldsDialogProps): JSX.Element {
   // Two-step delete confirm: id of the row currently asking "Delete?".
   const [confirming, setConfirming] = createSignal<string | null>(null);
   let revertTimer: number | undefined;

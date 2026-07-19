@@ -1,6 +1,10 @@
 import type { JSX } from "solid-js";
 
-export function SunSpikeIcon(props: { class?: string }): JSX.Element {
+type SunGlyphProps = {
+  class?: string;
+};
+
+export function SunSpikeIcon(props: SunGlyphProps): JSX.Element {
   return (
     <svg class={props.class} viewBox="0 0 673 596" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path
@@ -11,7 +15,7 @@ export function SunSpikeIcon(props: { class?: string }): JSX.Element {
   );
 }
 
-export function SunCrownIcon(props: { class?: string }): JSX.Element {
+export function SunCrownIcon(props: SunGlyphProps): JSX.Element {
   return (
     <svg class={props.class} viewBox="0 0 471 471" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path

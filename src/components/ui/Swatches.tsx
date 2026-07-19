@@ -4,7 +4,12 @@ import { EVENT_PALETTE } from "../../styles/tokens";
 import { CheckIcon } from "./icon/glyphs/check";
 import styles from "./Swatches.module.scss";
 
-export function Swatches(props: { selected: EventColor; onSelect: (color: EventColor) => void }) {
+type SwatchesProps = {
+  selected: EventColor;
+  onSelect: (color: EventColor) => void;
+};
+
+export function Swatches(props: SwatchesProps) {
   return (
     <div class={styles.row}>
       <For each={EVENT_PALETTE}>

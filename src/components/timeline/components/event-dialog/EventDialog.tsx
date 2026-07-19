@@ -7,7 +7,11 @@ import type { TimeElement } from "../../../../state/types";
 import { Modal } from "../../../ui/Modal";
 import { EventForm, type EventFormState } from "./EventForm";
 
-export function EventDialog(props: { nowSec: () => number }): JSX.Element {
+type EventDialogProps = {
+  nowSec: () => number;
+};
+
+export function EventDialog(props: EventDialogProps): JSX.Element {
   const initState = (): EventFormState => {
     const { tracks } = store.activeWorld();
     const target = store.dialogEvent();

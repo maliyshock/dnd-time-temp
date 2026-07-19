@@ -2,12 +2,14 @@ import { createSignal, onCleanup, onMount, Show, type JSX } from "solid-js";
 import { StarField } from "./WorldContainer/StarField";
 import styles from "./StarLayer.module.scss";
 
-export function StarLayer(props: {
+type StarLayerProps = {
   show: () => boolean;
   alpha: () => number;
   running: () => boolean;
   day: () => number;
-}): JSX.Element {
+};
+
+export function StarLayer(props: StarLayerProps): JSX.Element {
   let layerRef: HTMLDivElement | undefined;
   const [width, setWidth] = createSignal(0);
   const [height, setHeight] = createSignal(0);

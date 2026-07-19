@@ -6,12 +6,14 @@ import { Clouds } from "./Clouds";
 import { Aura } from "./Aura";
 import styles from "./Sky.module.scss";
 
-export function WorldContainer(props: {
+type WorldContainerProps = {
   gameSec: () => number;
   running: () => boolean;
   showSun: () => boolean;
   onTogglePlay: () => void;
-}): JSX.Element {
+};
+
+export function WorldContainer(props: WorldContainerProps): JSX.Element {
   const sky = useSky();
 
   return (

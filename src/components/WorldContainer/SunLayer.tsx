@@ -29,10 +29,12 @@ function useLandscape(): () => boolean {
 return landscape;
 }
 
-export function SunLayer(props: {
+type SunLayerProps = {
   gameSec: () => number;
   visible: () => boolean;
-}): JSX.Element {
+};
+
+export function SunLayer(props: SunLayerProps): JSX.Element {
   const angle = createMemo(() => calculateSunAngle(props.gameSec()));
   const sky = useSky();
   const auraColor = () => sky().bot;

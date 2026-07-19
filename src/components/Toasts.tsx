@@ -6,7 +6,12 @@ import { CloseIcon } from "./ui/icon/glyphs/close";
 import { TOAST_AUTO_DISMISS_MS } from "../constants/toast";
 import styles from "./Toasts.module.scss";
 
-function ToastCard(props: { toast: Toast; onDismiss: (id: number) => void }): JSX.Element {
+type ToastCardProps = {
+  toast: Toast;
+  onDismiss: (id: number) => void;
+};
+
+function ToastCard(props: ToastCardProps): JSX.Element {
   let timer: number | undefined;
 
   onMount(() => {
@@ -35,7 +40,12 @@ function ToastCard(props: { toast: Toast; onDismiss: (id: number) => void }): JS
   );
 }
 
-export function Toasts(props: { toasts: () => Toast[]; onDismiss: (id: number) => void }): JSX.Element {
+type ToastsProps = {
+  toasts: () => Toast[];
+  onDismiss: (id: number) => void;
+};
+
+export function Toasts(props: ToastsProps): JSX.Element {
   return (
     <div class={styles.stack}>
       <For each={props.toasts()}>

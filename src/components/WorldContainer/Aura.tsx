@@ -1,11 +1,13 @@
 import { type JSX } from "solid-js";
 import styles from "./Aura.module.scss";
 
-export function Aura(props: {
+type AuraProps = {
   color: () => string;
   scaleUp?: number;
   transparencyStart?: number;
-}): JSX.Element {
+};
+
+export function Aura(props: AuraProps): JSX.Element {
   return (
     <div
       class={styles.aura}

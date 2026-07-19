@@ -2,12 +2,14 @@ import { For, Show } from "solid-js";
 import { FIELD_CLASS, Label } from "./Input";
 import styles from "./Select.module.scss";
 
-export function Select(props: {
+type SelectProps = {
   label?: string;
   value: string;
   options: { value: string; label: string }[];
   onChange: (value: string) => void;
-}) {
+};
+
+export function Select(props: SelectProps) {
   return (
     <div class={styles.field}>
       <Show when={props.label}>

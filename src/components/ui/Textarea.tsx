@@ -2,13 +2,15 @@ import { Show } from "solid-js";
 import { FIELD_CLASS, Label } from "./Input";
 import styles from "./Textarea.module.scss";
 
-export function Textarea(props: {
+type TextareaProps = {
   label?: string;
   value: string;
   onInput: (value: string) => void;
   placeholder?: string;
   rows?: number;
-}) {
+};
+
+export function Textarea(props: TextareaProps) {
   return (
     <div class={styles.field}>
       <Show when={props.label}>

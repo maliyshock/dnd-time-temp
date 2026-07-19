@@ -4,13 +4,15 @@ import { IconBtn } from "./IconBtn";
 import { CloseIcon } from "./icon/glyphs/close";
 import styles from "./Card.module.scss";
 
-export function Card(props: {
+type CardProps = {
   width?: number;
   title: string;
   onClose?: () => void;
   footer?: JSX.Element;
   children: JSX.Element;
-}) {
+};
+
+export function Card(props: CardProps) {
   return (
     <div class={styles.card}>
       <div class={styles.header}>

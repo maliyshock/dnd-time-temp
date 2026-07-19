@@ -14,7 +14,13 @@ import { Segmented } from "../ui/Segmented";
 import { Toggle } from "../ui/Toggle";
 import styles from "./SettingsDrawer.module.scss";
 
-function Row(props: { label: string; hint?: JSX.Element; children: JSX.Element }): JSX.Element {
+type RowProps = {
+  label: string;
+  hint?: JSX.Element;
+  children: JSX.Element;
+};
+
+function Row(props: RowProps): JSX.Element {
   return (
     <div class={styles.row}>
       <div class={styles.rowMain}>
@@ -28,13 +34,15 @@ function Row(props: { label: string; hint?: JSX.Element; children: JSX.Element }
   );
 }
 
-export function SettingsDrawer(props: {
+type SettingsDrawerProps = {
   settings: Settings;
   nowSec: () => number;
   onSet: <K extends keyof Settings>(key: K, value: Settings[K]) => void;
   onCookieSettings: () => void;
   onClose: () => void;
-}): JSX.Element {
+};
+
+export function SettingsDrawer(props: SettingsDrawerProps): JSX.Element {
   return (
     <Modal align="right" onClose={() => props.onClose()}>
       <div class={styles.panel}>

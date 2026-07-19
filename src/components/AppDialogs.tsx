@@ -13,7 +13,13 @@ import { TrackDialog } from "./dialogs/TrackDialog";
 
 type TrackDraft = { mode: "create" | "edit"; initial: Track };
 
-export function AppDialogs(props: { clock: Pick<Clock, "nowMs">; nowSec: () => number; setCookieVisible: (visible: boolean) => void }): JSX.Element {
+type AppDialogsProps = {
+  clock: Pick<Clock, "nowMs">;
+  nowSec: () => number;
+  setCookieVisible: (visible: boolean) => void;
+};
+
+export function AppDialogs(props: AppDialogsProps): JSX.Element {
   const close = () => dialogStore.clear();
 
   const trackDraft = createMemo<TrackDraft | null>(() => {

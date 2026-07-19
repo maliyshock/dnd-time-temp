@@ -3,7 +3,11 @@ import styles from "./Toolbar.module.scss";
 
 // Concave quarter-circle that fills the notch between a rounded toolbar tab and
 // the flat frosted body, so the tab reads as chrome attached to the panel.
-function RoundCorner(props: { flip?: boolean }): JSX.Element {
+type RoundCornerProps = {
+  flip?: boolean;
+};
+
+function RoundCorner(props: RoundCornerProps): JSX.Element {
   return (
     <span class={styles.corner} classList={{ [styles.cornerFlip]: props.flip }} aria-hidden="true">
       <svg viewBox="0 0 25 25" fill="none">
@@ -13,7 +17,11 @@ function RoundCorner(props: { flip?: boolean }): JSX.Element {
   );
 }
 
-export function Toolbar(props: { children: JSX.Element }): JSX.Element {
+type ToolbarProps = {
+  children: JSX.Element;
+};
+
+export function Toolbar(props: ToolbarProps): JSX.Element {
   return (
     <div class={styles.toolbarWrap}>
       <RoundCorner />

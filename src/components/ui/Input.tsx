@@ -6,11 +6,15 @@ import styles from "./Input.module.scss";
 /** Shared class for native form fields: no UA outline, design placeholder color. */
 export const FIELD_CLASS = "ui-field";
 
-export function Label(props: { children: JSX.Element }) {
+type LabelProps = {
+  children: JSX.Element;
+};
+
+export function Label(props: LabelProps) {
   return <div class={styles.label}>{props.children}</div>;
 }
 
-export function Input(props: {
+type InputProps = {
   label?: string;
   value: string;
   onInput: (value: string) => void;
@@ -21,7 +25,9 @@ export function Input(props: {
   readOnly?: boolean;
   onClick?: () => void;
   autofocus?: boolean;
-}) {
+};
+
+export function Input(props: InputProps) {
   let inputEl: HTMLInputElement | undefined;
 
   onMount(() => {

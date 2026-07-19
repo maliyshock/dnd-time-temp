@@ -13,12 +13,14 @@ import { DateTimePicker } from "./DateTimePicker";
 import { Note } from "../ui/Note";
 import styles from "./DateTimeDialog.module.scss";
 
-export function DateTimeDialog(props: {
+type DateTimeDialogProps = {
   valueSec: number;
   timeFormat: TimeFormat;
   onApply: (sec: number) => void;
   onClose: () => void;
-}): JSX.Element {
+};
+
+export function DateTimeDialog(props: DateTimeDialogProps): JSX.Element {
   const [sec, setSec] = createSignal(props.valueSec);
 
   return (

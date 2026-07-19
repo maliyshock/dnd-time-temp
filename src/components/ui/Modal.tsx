@@ -2,7 +2,13 @@ import { onCleanup, type JSX } from "solid-js";
 import { Portal } from "solid-js/web";
 import styles from "./Modal.module.scss";
 
-export function Modal(props: { onClose: () => void; children: JSX.Element; align?: "center" | "right" }) {
+type ModalProps = {
+  onClose: () => void;
+  children: JSX.Element;
+  align?: "center" | "right";
+};
+
+export function Modal(props: ModalProps) {
   const onKey = (event: KeyboardEvent) => {
     if (event.key === "Escape") props.onClose();
   };

@@ -58,7 +58,12 @@ function buildCloud({ random, id, initial }: BuildCloudArgs): Cloud {
 }
 
 // TODO: should be component
-function CloudSprite(props: { cloud: Cloud; fading: () => boolean }): JSX.Element {
+type CloudSpriteProps = {
+  cloud: Cloud;
+  fading: () => boolean;
+};
+
+function CloudSprite(props: CloudSpriteProps): JSX.Element {
   const { cloud } = props;
   const [shown, setShown] = createSignal(cloud.initial);
 
@@ -79,7 +84,13 @@ function CloudSprite(props: { cloud: Cloud; fading: () => boolean }): JSX.Elemen
   );
 }
 
-export function Clouds(props: { running: () => boolean; zBehind: number; zFront: number }): JSX.Element {
+type CloudsProps = {
+  running: () => boolean;
+  zBehind: number;
+  zFront: number;
+};
+
+export function Clouds(props: CloudsProps): JSX.Element {
   const random = mulberry32(Date.now() % 100000);
   let nextId = 0;
   const [clouds, setClouds] = createSignal<Cloud[]>([]);

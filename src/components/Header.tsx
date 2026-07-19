@@ -17,11 +17,13 @@ type PillArgs = {
   adaptive?: boolean;
 };
 
-export function Header(props: {
+type HeaderProps = {
   worldName: () => string;
   dateText: () => string;
   night: () => boolean;
-}): JSX.Element {
+};
+
+export function Header(props: HeaderProps): JSX.Element {
   // TODO: should be a component
   const pill = (args: PillArgs) => (
     <div classList={{ [styles.pill]: true, [styles.adaptive]: args.adaptive ?? false }}>
