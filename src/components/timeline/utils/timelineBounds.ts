@@ -12,7 +12,9 @@ const EDGE_ZONE_SEC = DAY;
 /** Extends the current bounds to fit [fromSec, toSec]. When the span lands far
     outside, rebuilds the bounds around it instead of stretching to reach it, so
     the timeline never grows huge. */
-export function timelineBounds(current: TimelineBounds, fromSec: number, toSec: number): TimelineBounds {
+type TimelineBoundsArgs = { current: TimelineBounds; fromSec: number; toSec: number };
+
+export function timelineBounds({ current, fromSec, toSec }: TimelineBoundsArgs): TimelineBounds {
   const grownStart = Math.max(0, floorToUnit(fromSec - CONTENT_CHUNK_SEC, DAY));
   const grownEnd = ceilToUnit(toSec + CONTENT_CHUNK_SEC, DAY);
 

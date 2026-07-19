@@ -44,6 +44,8 @@ type DragState = {
   moved: boolean;
 };
 
+type ApplyMovePreviewArgs = { dragState: DragState; deltaSec: number; clientY: number };
+
 export type EventBarProps = {
   event: TimeElement;
   trackIndex: () => number;
@@ -62,7 +64,7 @@ export type EventBarProps = {
   anyDragActive: () => boolean;
   onSetDragActive: (on: boolean) => void;
   onSetDragTargetRow: (row: number | null) => void;
-  onClick: (id: string) => void;
+  onClick: (event: TimeElement) => void;
   onChange: (event: TimeElement) => void;
 };
 
@@ -151,8 +153,8 @@ export function EventBar(props: EventBarProps): JSX.Element {
     return true;
   };
 
-  const applyMovePreview = (dragState: DragState, deltaSec: number, clientY: number): void => {
-    const row = rowUnderPointer(clientY, dragState.chartTopClient, props.tracks().length);
+  const applyMovePreview = ({ dragState, deltaSec, clientY }: ApplyMovePreviewArgs): void => {
+    const row = rowUnderPointer({ clientY, chartTopClient: dragState.chartTopClient, trackCount: props.tracks().length });
     const next = row === props.trackIndex() ? null : row;
 
     setPreviewStart(movePreviewStart(dragState.origStart, deltaSec));
@@ -174,7 +176,7 @@ export function EventBar(props: EventBarProps): JSX.Element {
     const deltaSec = pxToTime({ unitWidth: props.pixelsPerHour(), px: event.clientX - dragState.startX });
 
     if (dragState.mode === "move") {
-      return applyMovePreview(dragState, deltaSec, event.clientY);
+      return applyMovePreview({ dragState, deltaSec, clientY: event.clientY });
     }
 
     if (dragState.mode === "resize-r") {
@@ -183,7 +185,7 @@ export function EventBar(props: EventBarProps): JSX.Element {
       return;
     }
 
-    const preview = resizeLeftPreview(dragState.origStart, dragState.origDur, deltaSec);
+    const preview = resizeLeftPreview({ origStart: dragState.origStart, origDur: dragState.origDur, deltaSec });
 
     setPreviewStart(preview.start);
     setPreviewDur(preview.dur);
@@ -199,7 +201,7 @@ export function EventBar(props: EventBarProps): JSX.Element {
 
     endDrag();
     if (!dragState.moved) {
-      props.onClick(props.event.id);
+      props.onClick(props.event);
 
       return;
     }
@@ -208,7 +210,7 @@ export function EventBar(props: EventBarProps): JSX.Element {
       ...props.event,
       startSec: newStart,
       durSec: newDur,
-      trackId: dropTrackId(row, props.tracks(), props.event.trackId),
+      trackId: dropTrackId({ row, tracks: props.tracks(), originTrackId: props.event.trackId }),
     });
   };
 

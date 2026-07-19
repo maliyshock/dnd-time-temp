@@ -1,15 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
-import {
-  STORE_KEY,
-  CLOCK_KEY,
-  seedDemo,
-  load,
-  save,
-  saveClock,
-  ERA_YEAR,
-  type StorageLike,
-  type Snapshot,
-} from "./persistence";
+import { STORE_KEY, CLOCK_KEY, seedDemo, load, save, saveClock, ERA_YEAR, type StorageLike, type Snapshot } from "./persistence";
 import type { LastActiveClock } from "../types";
 import { DAY, HOUR, MINUTE, YEAR } from "../../constants/time";
 import { DEFAULT_SETTINGS, type PersistShapeV1, type World } from "../types";
@@ -26,10 +16,9 @@ afterEach(() => {
 function memStorage(initial: Record<string, string> = {}): StorageLike & { data: Map<string, string> } {
   const data = new Map(Object.entries(initial));
 
-
-return {
+  return {
     data,
-    getItem: (k) => data.get(k) ?? null,
+    getItem: k => data.get(k) ?? null,
     setItem: (k, v) => {
       data.set(k, v);
     },
@@ -59,29 +48,23 @@ describe("seedDemo", () => {
   it("creates the 4 demo tracks in order with icons", () => {
     const w = seedDemo().worlds[0];
 
-    expect(w.tracks.map((t) => [t.name, t.icon])).toEqual([
+    expect(w.tracks.map(t => [t.name, t.icon])).toEqual([
       ["Travel & Exploration", "compass"],
       ["Quests & Objectives", "scroll"],
       ["Threats & Encounters", "swords"],
       ["Birthdays", "cake"],
     ]);
-    expect(new Set(w.tracks.map((t) => t.id)).size).toBe(4);
+    expect(new Set(w.tracks.map(t => t.id)).size).toBe(4);
   });
 
   it("creates the 7 demo events mapped onto the demo day", () => {
     const w = seedDemo().worlds[0];
 
     expect(w.events).toHaveLength(7);
-    expect(new Set(w.events.map((e) => e.id)).size).toBe(7);
+    expect(new Set(w.events.map(e => e.id)).size).toBe(7);
 
-    const byTitle = new Map(w.events.map((e) => [e.title, e]));
-    const expectEvent = (
-      title: string,
-      trackIdx: number,
-      startHours: number,
-      durSec: number,
-      color: string,
-    ) => {
+    const byTitle = new Map(w.events.map(e => [e.title, e]));
+    const expectEvent = (title: string, trackIdx: number, startHours: number, durSec: number, color: string) => {
       const e = byTitle.get(title);
 
       expect(e, title).toBeDefined();
@@ -102,14 +85,10 @@ describe("seedDemo", () => {
 
   it("gives a few events descriptions, the rest empty strings", () => {
     const w = seedDemo().worlds[0];
-    const byTitle = new Map(w.events.map((e) => [e.title, e]));
+    const byTitle = new Map(w.events.map(e => [e.title, e]));
 
-    expect(byTitle.get("Road to Phandalin")!.description).toBe(
-      "The long road south — dust, milestones and one suspicious toll bridge.",
-    );
-    expect(byTitle.get("Meet the mayor")!.description).toBe(
-      "Harbin Wester expects the party at the townmaster's hall.",
-    );
+    expect(byTitle.get("Road to Phandalin")!.description).toBe("The long road south — dust, milestones and one suspicious toll bridge.");
+    expect(byTitle.get("Meet the mayor")!.description).toBe("Harbin Wester expects the party at the townmaster's hall.");
     expect(byTitle.get("Goblin ambush")!.description).toBe(
       "Rolling boulders block the road. Three goblins on the ridge, one hiding under the bridge with a horn.",
     );
@@ -188,8 +167,11 @@ describe("load", () => {
     const raw = JSON.stringify(makeShape());
     const snap = load(memStorage({ [STORE_KEY]: raw }), 110_000);
 
-    for (const [id, sec] of [["w-run", 1000], ["w-pause", 2000]] as const) {
-      const world = snap.worlds.find((candidate) => candidate.id === id)!;
+    for (const [id, sec] of [
+      ["w-run", 1000],
+      ["w-pause", 2000],
+    ] as const) {
+      const world = snap.worlds.find(candidate => candidate.id === id)!;
 
       expect(world.sec).toBe(sec);
       expect(world.running).toBe(true);
@@ -203,7 +185,7 @@ describe("load", () => {
     Object.assign(shape.worlds[0], { running: true, savedAtMs: 50_000 });
     const snap = load(memStorage({ [STORE_KEY]: JSON.stringify(shape) }), 110_000);
 
-    expect(snap.worlds.find((w) => w.id === "w-run")!.sec).toBe(1000);
+    expect(snap.worlds.find(w => w.id === "w-run")!.sec).toBe(1000);
   });
 
   it("clamps a negative persisted sec at zero", () => {
@@ -212,7 +194,7 @@ describe("load", () => {
     shape.worlds[1].sec = -10;
     const snap = load(memStorage({ [STORE_KEY]: JSON.stringify(shape) }), 100_000);
 
-    expect(snap.worlds.find((w) => w.id === "w-pause")!.sec).toBe(0);
+    expect(snap.worlds.find(w => w.id === "w-pause")!.sec).toBe(0);
   });
 
   it("falls back to the first world when activeWorldId is unknown", () => {
@@ -261,7 +243,7 @@ describe("save", () => {
   it("serializes v1 under STORE_KEY with each clock folded to now", () => {
     const storage = memStorage();
 
-    save(storage, snap, 100_000);
+    save({ storage, snapshot: snap, nowMs: 100_000 });
     const shape = JSON.parse(storage.data.get(STORE_KEY)!) as PersistShapeV1;
 
     expect(shape.v).toBe(1);
@@ -269,7 +251,7 @@ describe("save", () => {
     expect(shape.consent).toBe("declined");
     expect(shape.settings.showSun).toBe(false);
 
-    const runner = shape.worlds.find((w) => w.id === "w-run")!;
+    const runner = shape.worlds.find(w => w.id === "w-run")!;
 
     expect(runner.sec).toBe(1030); // 1000 + (100000-70000)/1000
     expect(runner.tracks).toEqual([{ id: "t1", name: "Track", icon: null }]);
@@ -280,26 +262,26 @@ describe("save", () => {
     expect(runnerFields.running).toBeUndefined();
     expect(runnerFields.savedAtMs).toBeUndefined();
 
-    expect(shape.worlds.find((w) => w.id === "w-pause")!.sec).toBe(2000);
+    expect(shape.worlds.find(w => w.id === "w-pause")!.sec).toBe(2000);
   });
 
   it("round-trips through load: every world resumes running at its folded sec", () => {
     const storage = memStorage();
 
-    save(storage, snap, 100_000);
+    save({ storage, snapshot: snap, nowMs: 100_000 });
     const back = load(storage, 160_000); // 60 s later — the closed gap must not count
 
     expect(back.activeWorldId).toBe("w-pause");
     expect(back.consent).toBe("declined");
     expect(back.settings).toEqual({ ...DEFAULT_SETTINGS, showSun: false });
 
-    const runner = back.worlds.find((w) => w.id === "w-run")!;
+    const runner = back.worlds.find(w => w.id === "w-run")!;
 
     expect(runner.sec).toBe(1030); // exactly as folded at save
     expect(runner.running).toBe(true);
     expect(runner.anchorMs).toBe(160_000);
 
-    const sleeper = back.worlds.find((w) => w.id === "w-pause")!;
+    const sleeper = back.worlds.find(w => w.id === "w-pause")!;
 
     expect(sleeper.sec).toBe(2000);
     expect(sleeper.running).toBe(true);
@@ -314,13 +296,13 @@ describe("save", () => {
       },
     };
 
-    expect(() => save(broken, snap, 0)).not.toThrow();
+    expect(() => save({ storage: broken, snapshot: snap, nowMs: 0 })).not.toThrow();
   });
 
   it("also refreshes the last-active clock checkpoint", () => {
     const storage = memStorage();
 
-    save(storage, snap, 100_000);
+    save({ storage, snapshot: snap, nowMs: 100_000 });
     const clock = JSON.parse(storage.data.get(CLOCK_KEY)!) as LastActiveClock;
 
     expect(clock).toEqual({ lastActiveWorldId: "w-pause", lastActiveTime: 2000 });
@@ -335,8 +317,8 @@ describe("last-active clock checkpoint", () => {
     const snap = load(storage, 110_000);
 
     expect(snap.activeWorldId).toBe("w-pause");
-    expect(snap.worlds.find((w) => w.id === "w-pause")!.sec).toBe(5000);
-    expect(snap.worlds.find((w) => w.id === "w-run")!.sec).toBe(1000); // others untouched
+    expect(snap.worlds.find(w => w.id === "w-pause")!.sec).toBe(5000);
+    expect(snap.worlds.find(w => w.id === "w-run")!.sec).toBe(1000); // others untouched
     expect(consoleError).not.toHaveBeenCalled();
   });
 
@@ -358,7 +340,7 @@ describe("last-active clock checkpoint", () => {
       const snap = load(memStorage(entries), 110_000);
 
       expect(snap.activeWorldId, String(broken)).toBe("w-run");
-      expect(snap.worlds.find((w) => w.id === "w-run")!.sec, String(broken)).toBe(1000);
+      expect(snap.worlds.find(w => w.id === "w-run")!.sec, String(broken)).toBe(1000);
       expect(consoleError, String(broken)).toHaveBeenCalled();
     }
   });
@@ -368,7 +350,7 @@ describe("last-active clock checkpoint", () => {
 
     saveClock(storage, { lastActiveWorldId: "w-run", lastActiveTime: -5 });
 
-    expect(load(storage, 110_000).worlds.find((w) => w.id === "w-run")!.sec).toBe(0);
+    expect(load(storage, 110_000).worlds.find(w => w.id === "w-run")!.sec).toBe(0);
   });
 
   it("saveClock swallows storage errors", () => {

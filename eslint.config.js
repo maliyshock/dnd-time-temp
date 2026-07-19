@@ -57,16 +57,9 @@ export default tseslint.config(
           next: ["case", "default"],
         },
       ],
-      "prefer-destructuring": [
-        "warn",
-        {
-          array: false,
-          object: true,
-        },
-        {
-          enforceForRenamedProperties: false,
-        },
-      ],
+      // Object destructuring of reactive values (props, stores) breaks
+      // Solid's property-access-based tracking, so this rule is disabled.
+      "prefer-destructuring": "off",
     },
   },
 );

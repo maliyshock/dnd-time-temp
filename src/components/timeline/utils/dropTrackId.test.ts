@@ -6,14 +6,14 @@ const ORIGIN_ID = "track-a";
 
 describe("dropTrackId", () => {
   it("returns the target row's track id", () => {
-    expect(dropTrackId(1, TRACKS, ORIGIN_ID)).toBe("track-b");
+    expect(dropTrackId({ row: 1, tracks: TRACKS, originTrackId: ORIGIN_ID })).toBe("track-b");
   });
 
   it("keeps the origin track when no target row is set", () => {
-    expect(dropTrackId(null, TRACKS, ORIGIN_ID)).toBe(ORIGIN_ID);
+    expect(dropTrackId({ row: null, tracks: TRACKS, originTrackId: ORIGIN_ID })).toBe(ORIGIN_ID);
   });
 
   it("keeps the origin track when the row is out of bounds", () => {
-    expect(dropTrackId(TRACKS.length, TRACKS, ORIGIN_ID)).toBe(ORIGIN_ID);
+    expect(dropTrackId({ row: TRACKS.length, tracks: TRACKS, originTrackId: ORIGIN_ID })).toBe(ORIGIN_ID);
   });
 });

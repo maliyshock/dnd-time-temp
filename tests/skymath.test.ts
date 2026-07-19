@@ -4,16 +4,16 @@ import { calculateSunAngle, clamp01, hexLerp, skyAt, starAlphaAt } from "../src/
 
 describe("hexLerp", () => {
   it("returns the first color at t=0 as rgb()", () => {
-    expect(hexLerp("#16224E", "#3A4E8C", 0)).toBe("rgb(22,34,78)");
+    expect(hexLerp({ fromHex: "#16224E", toHex: "#3A4E8C", fraction: 0 })).toBe("rgb(22,34,78)");
   });
 
   it("returns the second color at t=1 as rgb()", () => {
-    expect(hexLerp("#16224E", "#3A4E8C", 1)).toBe("rgb(58,78,140)");
+    expect(hexLerp({ fromHex: "#16224E", toHex: "#3A4E8C", fraction: 1 })).toBe("rgb(58,78,140)");
   });
 
   it("rounds channel-wise at the midpoint", () => {
     // 0x4F=79→0x6E=110 ⇒ round(94.5)=95; 0xA8=168→0xC3=195 ⇒ round(181.5)=182; 0xE8=232→0xF2=242 ⇒ 237
-    expect(hexLerp("#4FA8E8", "#6EC3F2", 0.5)).toBe("rgb(95,182,237)");
+    expect(hexLerp({ fromHex: "#4FA8E8", toHex: "#6EC3F2", fraction: 0.5 })).toBe("rgb(95,182,237)");
   });
 });
 
@@ -35,8 +35,8 @@ describe("skyAt", () => {
   it("returns the exact midpoint lerp of the 06:00 and 07:00 keypoints at h=6.5", () => {
     const s = skyAt(6.5);
 
-    expect(s.top).toBe(hexLerp("#2B82E4", "#00BFFF", 0.5));
-    expect(s.bot).toBe(hexLerp("#1E6BFF", "#1E90FF", 0.5));
+    expect(s.top).toBe(hexLerp({ fromHex: "#2B82E4", toHex: "#00BFFF", fraction: 0.5 }));
+    expect(s.bot).toBe(hexLerp({ fromHex: "#1E6BFF", toHex: "#1E90FF", fraction: 0.5 }));
     expect(s.ang).toBe(67.5); // 65 → 70 at the midpoint
   });
 
@@ -51,11 +51,9 @@ describe("skyAt", () => {
 
 describe("starAlphaAt", () => {
   it("is 1 deep in the night (h=4)", () => expect(starAlphaAt(4)).toBe(1));
-  it("is 0.5 halfway through the dawn ramp (h=5.5)", () =>
-    expect(starAlphaAt(5.5)).toBe(0.5));
+  it("is 0.5 halfway through the dawn ramp (h=5.5)", () => expect(starAlphaAt(5.5)).toBe(0.5));
   it("is 0 during the day (h=12)", () => expect(starAlphaAt(12)).toBe(0));
-  it("is 0.5 halfway through the dusk ramp (h=19)", () =>
-    expect(starAlphaAt(19)).toBe(0.5));
+  it("is 0.5 halfway through the dusk ramp (h=19)", () => expect(starAlphaAt(19)).toBe(0.5));
   it("is 1 after the dusk ramp (h=20)", () => expect(starAlphaAt(20)).toBe(1));
 });
 

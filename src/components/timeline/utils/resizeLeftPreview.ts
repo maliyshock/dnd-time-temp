@@ -6,7 +6,9 @@ export type ResizeLeftPreview = {
   dur: number;
 };
 
-export const resizeLeftPreview = (origStart: number, origDur: number, deltaSec: number): ResizeLeftPreview => {
+type ResizeLeftPreviewArgs = { origStart: number; origDur: number; deltaSec: number };
+
+export const resizeLeftPreview = ({ origStart, origDur, deltaSec }: ResizeLeftPreviewArgs): ResizeLeftPreview => {
   const endSec = origStart + origDur;
   const start = Math.min(Math.max(snapMin(origStart + deltaSec), 0), endSec - MIN_EVENT_DUR_SEC);
 

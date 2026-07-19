@@ -8,10 +8,9 @@ import type { PersistShapeV1, TimeElement } from "../src/state/types";
 function memStorage(): StorageLike & { data: Map<string, string> } {
   const data = new Map<string, string>();
 
-
-return {
+  return {
     data,
-    getItem: (k) => data.get(k) ?? null,
+    getItem: k => data.get(k) ?? null,
     setItem: (k, v) => {
       data.set(k, v);
     },
@@ -25,7 +24,7 @@ function newStore(opts: Parameters<typeof createAppStore>[0]): AppStore {
 
   createdStores.push(store);
 
-return store;
+  return store;
 }
 
 /** Store wired to a fake clock + fake storage. */
@@ -34,8 +33,7 @@ function makeStore(startMs = 1_000_000) {
   const storage = memStorage();
   const store = newStore({ storage, now: () => clock.t });
 
-
-return { store, clock, storage };
+  return { store, clock, storage };
 }
 
 // 14 Jan (day index 13) 11:42:07, Year 1245.
@@ -62,10 +60,10 @@ describe("initial load", () => {
   it("restores a persisted snapshot at exactly the saved sec — no catch-up over the closed gap", () => {
     const storage = memStorage();
     const seeded = load(storage, 0); // demo
-    const runningWorlds = seeded.worlds.map((w) => ({ ...w, running: true, anchorMs: 0 }));
+    const runningWorlds = seeded.worlds.map(w => ({ ...w, running: true, anchorMs: 0 }));
     const snap: Snapshot = { ...seeded, worlds: runningWorlds };
 
-    save(storage, snap, 10_000);
+    save({ storage, snapshot: snap, nowMs: 10_000 });
 
     const store = newStore({ storage, now: () => 70_000 }); // 60 s later
 
@@ -181,18 +179,13 @@ describe("world CRUD", () => {
 
     expect(res.ok).toBe(true);
     const id = res.ok ? res.id : "";
-    const w = store.worlds().find((x) => x.id === id)!;
+    const w = store.worlds().find(x => x.id === id)!;
 
     expect(w.name).toBe("Avalon");
     expect(w.running).toBe(false);
     expect(w.anchorMs).toBeNull();
     expect(w.sec).toBe(NEW_WORLD_SEC);
-    expect(w.tracks.map((t) => t.name)).toEqual([
-      "Travel & Exploration",
-      "Quests & Objectives",
-      "Threats & Encounters",
-      "Birthdays",
-    ]);
+    expect(w.tracks.map(t => t.name)).toEqual(["Travel & Exploration", "Quests & Objectives", "Threats & Encounters", "Birthdays"]);
     expect(w.events).toEqual([]);
     // adding does not steal the active world
     expect(store.activeWorld().name).toBe("Tumblewick");
@@ -210,7 +203,7 @@ describe("world CRUD", () => {
     });
     expect(store.renameWorld(id, "AVALON")).toEqual({ ok: true }); // self is excluded
     expect(store.renameWorld(id, "Eldermoor")).toEqual({ ok: true });
-    expect(store.worlds().find((w) => w.id === id)!.name).toBe("Eldermoor");
+    expect(store.worlds().find(w => w.id === id)!.name).toBe("Eldermoor");
   });
 
   it("deleteWorld refuses to delete the last world (§4.2)", () => {
@@ -259,7 +252,7 @@ describe("world CRUD", () => {
     expect(store.activeWorld().id).toBe(avalonId);
     expect(store.running()).toBe(false); // Avalon has its own paused clock
 
-    const tumble = store.worlds().find((w) => w.id === tumbleId)!;
+    const tumble = store.worlds().find(w => w.id === tumbleId)!;
 
     expect(tumble.running).toBe(true); // still flowing in the background
     clock.t += 30_000;
@@ -279,7 +272,7 @@ describe("tracks", () => {
     store.upsertTrack({ id: "t-new", name: "Weather", icon: "globe" });
     expect(store.activeWorld().tracks).toHaveLength(before + 1);
     store.upsertTrack({ id: "t-new", name: "Omens", icon: null });
-    const t = store.activeWorld().tracks.find((x) => x.id === "t-new")!;
+    const t = store.activeWorld().tracks.find(x => x.id === "t-new")!;
 
     expect(t.name).toBe("Omens");
     expect(t.icon).toBeNull();
@@ -293,18 +286,18 @@ describe("tracks", () => {
     store.upsertTrack({ id: "t-x", name: "   ", icon: null });
     expect(store.activeWorld().tracks).toHaveLength(before);
     store.upsertTrack({ id: "t-x", name: "  Rumors  ", icon: null });
-    expect(store.activeWorld().tracks.find((x) => x.id === "t-x")!.name).toBe("Rumors");
+    expect(store.activeWorld().tracks.find(x => x.id === "t-x")!.name).toBe("Rumors");
   });
 
   it("deleteTrack removes the track and its events", () => {
     const { store } = makeStore();
     const victim = store.activeWorld().tracks[0];
-    const hadEvents = store.activeWorld().events.some((e) => e.trackId === victim.id);
+    const hadEvents = store.activeWorld().events.some(e => e.trackId === victim.id);
 
     expect(hadEvents).toBe(true);
     expect(store.deleteTrack(victim.id)).toBe(true);
-    expect(store.activeWorld().tracks.some((t) => t.id === victim.id)).toBe(false);
-    expect(store.activeWorld().events.some((e) => e.trackId === victim.id)).toBe(false);
+    expect(store.activeWorld().tracks.some(t => t.id === victim.id)).toBe(false);
+    expect(store.activeWorld().events.some(e => e.trackId === victim.id)).toBe(false);
   });
 
   it("the last track can't be deleted", () => {
@@ -346,7 +339,7 @@ describe("events", () => {
     const trackId = store.activeWorld().tracks[0].id;
 
     store.upsertEvent(ev({ trackId }));
-    const got = store.activeWorld().events.find((e) => e.id === "e-test")!;
+    const got = store.activeWorld().events.find(e => e.id === "e-test")!;
 
     expect(got.title).toBe("Test event");
     expect(got.startSec).toBe(1000);
@@ -362,7 +355,7 @@ describe("events", () => {
 
     store.upsertEvent(ev({ trackId, title: "Renamed", durSec: 60 }));
     expect(store.activeWorld().events.length).toBe(before);
-    const got = store.activeWorld().events.find((e) => e.id === "e-test")!;
+    const got = store.activeWorld().events.find(e => e.id === "e-test")!;
 
     expect(got.title).toBe("Renamed");
     expect(got.durSec).toBe(60);
@@ -373,12 +366,12 @@ describe("events", () => {
     const trackId = store.activeWorld().tracks[0].id;
 
     store.upsertEvent(ev({ trackId, startSec: -50, durSec: 0.4 }));
-    let got = store.activeWorld().events.find((e) => e.id === "e-test")!;
+    let got = store.activeWorld().events.find(e => e.id === "e-test")!;
 
     expect(got.startSec).toBe(0);
     expect(got.durSec).toBe(1);
     store.upsertEvent(ev({ trackId, startSec: 10, durSec: 5.7 }));
-    got = store.activeWorld().events.find((e) => e.id === "e-test")!;
+    got = store.activeWorld().events.find(e => e.id === "e-test")!;
     expect(got.durSec).toBe(5);
   });
 
@@ -389,7 +382,7 @@ describe("events", () => {
 
     store.deleteEvent(victim);
     expect(store.activeWorld().events.length).toBe(seedCount - 1);
-    expect(store.activeWorld().events.some((e) => e.id === victim)).toBe(false);
+    expect(store.activeWorld().events.some(e => e.id === victim)).toBe(false);
   });
 });
 
@@ -421,11 +414,11 @@ describe("toasts", () => {
 
     store.pushToast("first");
     store.pushToast("second");
-    expect(store.toasts().map((t) => t.message)).toEqual(["first", "second"]);
+    expect(store.toasts().map(t => t.message)).toEqual(["first", "second"]);
     const firstId = store.toasts()[0].id;
 
     store.dismissToast(firstId);
-    expect(store.toasts().map((t) => t.message)).toEqual(["second"]);
+    expect(store.toasts().map(t => t.message)).toEqual(["second"]);
   });
 
   it("toasts auto-dismiss after 3.5 s", () => {
@@ -532,5 +525,49 @@ describe("dispose", () => {
     store.dispose();
     vi.advanceTimersByTime(10_000);
     expect(store.toasts()).toHaveLength(1); // timer was cleared, no auto-dismiss
+  });
+});
+
+describe("dialog targets", () => {
+  it("start empty", () => {
+    const { store } = makeStore();
+
+    expect(store.dialogEvent()).toBeNull();
+    expect(store.editingTrackId()).toBeNull();
+  });
+
+  it("record a new-event target from a timeline position", () => {
+    const { store } = makeStore();
+
+    store.setDialogEvent({ trackId: "t1", startSec: 7200 });
+    expect(store.dialogEvent()).toEqual({ trackId: "t1", startSec: 7200 });
+  });
+
+  it("record an existing-event target with its id", () => {
+    const { store } = makeStore();
+
+    store.setDialogEvent({ trackId: "t1", startSec: 7200, id: "e1" });
+    expect(store.dialogEvent()).toEqual({ trackId: "t1", startSec: 7200, id: "e1" });
+
+    store.setDialogEvent(null);
+    expect(store.dialogEvent()).toBeNull();
+  });
+
+  it("record which track is being edited", () => {
+    const { store } = makeStore();
+
+    store.setEditingTrackId("t1");
+    expect(store.editingTrackId()).toBe("t1");
+  });
+
+  it("are not persisted", () => {
+    const { store, storage, clock } = makeStore();
+
+    store.setDialogEvent({ trackId: "t1", startSec: 0, id: "e1" });
+    store.persistNow();
+
+    const reloaded = newStore({ storage, now: () => clock.t });
+
+    expect(reloaded.dialogEvent()).toBeNull();
   });
 });

@@ -5,7 +5,9 @@ export function hourOfDay(sec: number): number {
   return (((sec % DAY) + DAY) % DAY) / HOUR;
 }
 
-export function hexLerp(fromHex: string, toHex: string, fraction: number): string {
+type HexLerpArgs = { fromHex: string; toHex: string; fraction: number };
+
+export function hexLerp({ fromHex, toHex, fraction }: HexLerpArgs): string {
   const fromChannels = [parseInt(fromHex.slice(1, 3), 16), parseInt(fromHex.slice(3, 5), 16), parseInt(fromHex.slice(5, 7), 16)];
   const toChannels = [parseInt(toHex.slice(1, 3), 16), parseInt(toHex.slice(3, 5), 16), parseInt(toHex.slice(5, 7), 16)];
   const channels = fromChannels.map((channel, index) => Math.round(channel + (toChannels[index] - channel) * fraction));
@@ -24,8 +26,8 @@ export function skyAt(hour: number): SkyGradient {
   const fraction = (hour - lowerStop.h) / (upperStop.h - lowerStop.h);
 
   return {
-    top: hexLerp(lowerStop.top, upperStop.top, fraction),
-    bot: hexLerp(lowerStop.bot, upperStop.bot, fraction),
+    top: hexLerp({ fromHex: lowerStop.top, toHex: upperStop.top, fraction }),
+    bot: hexLerp({ fromHex: lowerStop.bot, toHex: upperStop.bot, fraction }),
     ang: lowerStop.ang + (upperStop.ang - lowerStop.ang) * fraction,
   };
 }

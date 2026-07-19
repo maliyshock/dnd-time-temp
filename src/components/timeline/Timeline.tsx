@@ -1,4 +1,6 @@
 import { batch, createEffect, createMemo, createSignal, For, Index, onCleanup, onMount, Show, type JSX } from "solid-js";
+import { store } from "../../state/appStore";
+import { dialogStore } from "../../state/dialogStore";
 import type { TimeElement, TimeFormat, Track, TrackLabelMode } from "../../state/types";
 import { DAY, HOUR } from "../../constants/time";
 import { formatClockShort, formatDateLong, formatDateMedium } from "../../utils/calendar";
@@ -29,14 +31,38 @@ export type TimelineProps = {
   onToggleCursorDate: () => void;
   addMode: () => boolean;
   onSetAddMode: (on: boolean) => void;
-  onEventClick: (id: string) => void; // click without drag → edit dialog
   onEventChange: (event: TimeElement) => void; // commit after drag move/resize/track transfer
-  onAddAt: (trackId: string, startSec: number) => void; // add-mode placement click
-  onTrackClick: (id: string) => void; // click on a track label → edit dialog
-  onAddTrack: () => void; // "+" under the track labels → create dialog
 };
 
 export function Timeline(props: TimelineProps): JSX.Element {
+  const handleEditEvent = (event: TimeElement) => {
+    batch(() => {
+      store.setDialogEvent({ trackId: event.trackId, startSec: event.startSec, id: event.id });
+      dialogStore.setActive("event");
+    });
+  };
+
+  const handleCreateEvent = (context: { trackId: string; startSec: number }) => {
+    batch(() => {
+      store.setDialogEvent(context);
+      dialogStore.setActive("event");
+    });
+  };
+
+  const handleEditTrack = (id: string) => {
+    batch(() => {
+      store.setEditingTrackId(id);
+      dialogStore.setActive("track");
+    });
+  };
+
+  const handleCreateTrack = () => {
+    batch(() => {
+      store.setEditingTrackId(null);
+      dialogStore.setActive("track");
+    });
+  };
+
   let panelEl: HTMLDivElement | undefined;
   let scrollEl: HTMLDivElement | undefined;
 
@@ -44,7 +70,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
   const [scrollLeftPx, setScrollLeftPx] = createSignal(0);
   // Game time is unbounded, so the scroller holds a finite day-aligned content
   // window around the view; scrolling near an edge (or time jumps) move it.
-  const initialWindow = timelineBounds({ startSec: 0, endSec: 0 }, props.nowSec(), props.nowSec());
+  const initialWindow = timelineBounds({ current: { startSec: 0, endSec: 0 }, fromSec: props.nowSec(), toSec: props.nowSec() });
   const [contentStartSec, setContentStartSec] = createSignal(initialWindow.startSec);
   const [contentEndSec, setContentEndSec] = createSignal(initialWindow.endSec);
   // Add-mode pointer state.
@@ -53,8 +79,6 @@ export function Timeline(props: TimelineProps): JSX.Element {
   // Drag state mirrored from EventBars (row highlight + global tooltip lock).
   const [dragRow, setDragRow] = createSignal<number | null>(null);
   const [dragActive, setDragActive] = createSignal(false);
-
-  // ---- geometry ----
 
   const labelColumnWidth = () => LABEL_W[props.trackLabelMode()];
   // The chart lives inside a native horizontal scroller: xForSec maps game-time
@@ -75,7 +99,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
       scrollLeft so the visible game-time stays put. */
   const coverSpan = (fromSec: number, toSec: number): void => {
     const current = { startSec: contentStartSec(), endSec: contentEndSec() };
-    const next = timelineBounds(current, fromSec, toSec);
+    const next = timelineBounds({ current, fromSec, toSec });
 
     if (next === current) return;
     // scrollLeft compensation stays outside the batch: the browser clamps
@@ -205,7 +229,10 @@ export function Timeline(props: TimelineProps): JSX.Element {
     if (row === null || sec === null) return;
     const track = props.tracks()[row];
 
-    if (track !== undefined) props.onAddAt(track.id, sec);
+    if (track !== undefined) {
+      props.onSetAddMode(false);
+      handleCreateEvent({ trackId: track.id, startSec: sec });
+    }
   };
 
   // ---- derived render data ----
@@ -339,7 +366,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
                                 anyDragActive={dragActive}
                                 onSetDragActive={setDragActive}
                                 onSetDragTargetRow={setDragRow}
-                                onClick={props.onEventClick}
+                                onClick={handleEditEvent}
                                 onChange={props.onEventChange}
                               />
                             </Show>
@@ -456,7 +483,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
                         }}
                         style={{ "--row-h": `${ROW_H}px` }}
                         onClick={() => {
-                          if (props.trackLabelMode() !== "hidden") props.onTrackClick(track.id);
+                          if (props.trackLabelMode() !== "hidden") handleEditTrack(track.id);
                         }}
                         title={props.trackLabelMode() !== "hidden" ? "Edit track" : undefined}
                       >
@@ -486,7 +513,7 @@ export function Timeline(props: TimelineProps): JSX.Element {
         </div>
 
         <footer class={styles.footer}>
-          <button type="button" onClick={() => props.onAddTrack()} class={styles.footerBtn}>
+          <button type="button" onClick={() => handleCreateTrack()} class={styles.footerBtn}>
             <span class={styles.footerPlus}>+</span>
             <span>Add new track</span>
           </button>

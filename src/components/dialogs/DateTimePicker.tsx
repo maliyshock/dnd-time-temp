@@ -18,18 +18,13 @@ import styles from "./DateTimePicker.module.scss";
 const DAYS = Array.from({ length: DAYS_IN_MONTH }, (_, index) => index + 1);
 
 const pad2 = (value: number): string => String(value).padStart(2, "0");
-const clampInt = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 
-export function DateTimePicker(props: {
-  valueSec: number;
-  onChange: (sec: number) => void;
-  timeFormat: TimeFormat;
-  todaySec?: number;
-}): JSX.Element {
+type ClampIntArgs = { value: number; min: number; max: number };
+const clampInt = ({ value, min, max }: ClampIntArgs): number => Math.min(max, Math.max(min, value));
+
+export function DateTimePicker(props: { valueSec: number; onChange: (sec: number) => void; timeFormat: TimeFormat; todaySec?: number }): JSX.Element {
   const selected = createMemo(() => getNow(props.valueSec));
-  const todayParts = createMemo<Time | null>(() =>
-    props.todaySec != null ? getNow(props.todaySec) : null,
-  );
+  const todayParts = createMemo<Time | null>(() => (props.todaySec != null ? getNow(props.todaySec) : null));
 
   // View month/year (what the grid shows) — starts at the selected date.
   const init = getNow(props.valueSec);
@@ -57,49 +52,43 @@ export function DateTimePicker(props: {
     if (viewMonth() === 0) {
       if (viewYear() > 0) {
         setViewMonth(11);
-        setViewYear((year) => year - 1);
+        setViewYear(year => year - 1);
       }
     } else {
-      setViewMonth((month) => month - 1);
+      setViewMonth(month => month - 1);
     }
   };
 
   const nextMonth = () => {
     if (viewMonth() === 11) {
       setViewMonth(0);
-      setViewYear((year) => year + 1);
+      setViewYear(year => year + 1);
     } else {
-      setViewMonth((month) => month + 1);
+      setViewMonth(month => month + 1);
     }
   };
 
   const partsToSec = (parts: Time): number =>
-    parts.years * YEAR +
-    parts.months * MONTH +
-    parts.days * DAY +
-    parts.hours * HOUR +
-    parts.minutes * MINUTE +
-    parts.seconds;
+    parts.years * YEAR + parts.months * MONTH + parts.days * DAY + parts.hours * HOUR + parts.minutes * MINUTE + parts.seconds;
 
   const commit = (patch: Partial<Time>) => {
     props.onChange(Math.max(0, partsToSec({ ...selected(), ...patch })));
   };
 
-  const isSelected = (day: number) =>
-    selected().days + 1 === day && selected().months === viewMonth() && selected().years === viewYear();
+  const isSelected = (day: number) => selected().days + 1 === day && selected().months === viewMonth() && selected().years === viewYear();
   const isToday = (day: number) => {
     const today = todayParts();
 
-
-return today !== null && today.days + 1 === day && today.months === viewMonth() && today.years === viewYear();
+    return today !== null && today.days + 1 === day && today.months === viewMonth() && today.years === viewYear();
   };
 
   // ---- time fields ----
   const hourDisplay = () => {
     const hour = selected().hours;
+
     if (props.timeFormat === "24h") return pad2(hour);
 
-return pad2(hour % 12 === 0 ? 12 : hour % 12);
+    return pad2(hour % 12 === 0 ? 12 : hour % 12);
   };
 
   const onHourInput = (raw: string) => {
@@ -107,11 +96,11 @@ return pad2(hour % 12 === 0 ? 12 : hour % 12);
 
     if (!Number.isFinite(value)) return;
     if (props.timeFormat === "24h") {
-      commit({ hours: clampInt(value, 0, 23) });
+      commit({ hours: clampInt({ value, min: 0, max: 23 }) });
     } else {
       const isPM = selected().hours >= 12;
 
-      commit({ hours: (clampInt(value, 1, 12) % 12) + (isPM ? 12 : 0) });
+      commit({ hours: (clampInt({ value, min: 1, max: 12 }) % 12) + (isPM ? 12 : 0) });
     }
   };
 
@@ -119,7 +108,7 @@ return pad2(hour % 12 === 0 ? 12 : hour % 12);
     const value = parseInt(raw, 10);
 
     if (!Number.isFinite(value)) return;
-    commit({ minutes: clampInt(value, 0, 59) });
+    commit({ minutes: clampInt({ value, min: 0, max: 59 }) });
   };
 
   const ampm = () => (selected().hours < 12 ? "AM" : "PM");
@@ -145,13 +134,13 @@ return pad2(hour % 12 === 0 ? 12 : hour % 12);
             }
           >
             <input
-              ref={(input) => setTimeout(() => input.focus(), 0)}
+              ref={input => setTimeout(() => input.focus(), 0)}
               type="number"
               min="0"
               value={yearDraft()}
-              onInput={(event) => setYearDraft(event.currentTarget.value)}
+              onInput={event => setYearDraft(event.currentTarget.value)}
               onBlur={commitYear}
-              onKeyDown={(event) => {
+              onKeyDown={event => {
                 if (event.key === "Enter") commitYear();
                 if (event.key === "Escape") {
                   // Cancel the year edit only — don't let the dialog close.
@@ -170,16 +159,18 @@ return pad2(hour % 12 === 0 ? 12 : hour % 12);
 
       {/* day grid: 6 columns × 5 rows of 30 */}
       <div class={styles.dayGrid}>
-        <For each={DAYS}>{(day) => (
-          <button
-            type="button"
-            onClick={() => commit({ years: viewYear(), months: viewMonth(), days: day - 1 })}
-            class={styles.day}
-            classList={{ [styles.today]: isToday(day), [styles.selected]: isSelected(day) }}
-          >
-            {day}
-          </button>
-        )}</For>
+        <For each={DAYS}>
+          {day => (
+            <button
+              type="button"
+              onClick={() => commit({ years: viewYear(), months: viewMonth(), days: day - 1 })}
+              class={styles.day}
+              classList={{ [styles.today]: isToday(day), [styles.selected]: isSelected(day) }}
+            >
+              {day}
+            </button>
+          )}
+        </For>
       </div>
 
       {/* legend */}

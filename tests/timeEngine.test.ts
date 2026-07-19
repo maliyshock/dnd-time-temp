@@ -101,12 +101,12 @@ describe("stepped", () => {
   it("steps a paused world forward and backward", () => {
     const w = world({ sec: 100 });
 
-    expect(stepped(w, 50, 0).sec).toBe(150);
-    expect(stepped(w, -30, 0).sec).toBe(70);
+    expect(stepped({ world: w, deltaSec: 50, nowMs: 0 }).sec).toBe(150);
+    expect(stepped({ world: w, deltaSec: -30, nowMs: 0 }).sec).toBe(70);
   });
 
   it("clamps at zero when stepping back past the epoch (paused)", () => {
-    const r = stepped(world({ sec: 10 }), -100, 0);
+    const r = stepped({ world: world({ sec: 10 }), deltaSec: -100, nowMs: 0 });
 
     expect(r.sec).toBe(0);
     expect(r.running).toBe(false);
@@ -115,7 +115,7 @@ describe("stepped", () => {
 
   it("steps a running world: folds elapsed time, applies delta, re-anchors at nowMs", () => {
     const w = world({ sec: 100, running: true, anchorMs: 10_000 });
-    const r = stepped(w, 3600, 20_000); // 10 s elapsed
+    const r = stepped({ world: w, deltaSec: 3600, nowMs: 20_000 }); // 10 s elapsed
 
     expect(r.sec).toBe(100 + 10 + 3600);
     expect(r.running).toBe(true);
@@ -124,7 +124,7 @@ describe("stepped", () => {
 
   it("clamps at zero while running and stays running", () => {
     const w = world({ sec: 5, running: true, anchorMs: 10_000 });
-    const r = stepped(w, -86400, 12_000);
+    const r = stepped({ world: w, deltaSec: -86400, nowMs: 12_000 });
 
     expect(r.sec).toBe(0);
     expect(r.running).toBe(true);
@@ -134,7 +134,7 @@ describe("stepped", () => {
 
 describe("atTime", () => {
   it("sets absolute time on a paused world", () => {
-    const r = atTime(world({ sec: 100 }), 5000, 0);
+    const r = atTime({ world: world({ sec: 100 }), sec: 5000, nowMs: 0 });
 
     expect(r.sec).toBe(5000);
     expect(r.running).toBe(false);
@@ -142,12 +142,12 @@ describe("atTime", () => {
   });
 
   it("clamps negative targets at zero", () => {
-    expect(atTime(world({ sec: 100 }), -5, 0).sec).toBe(0);
+    expect(atTime({ world: world({ sec: 100 }), sec: -5, nowMs: 0 }).sec).toBe(0);
   });
 
   it("re-anchors a running world at nowMs", () => {
     const w = world({ sec: 100, running: true, anchorMs: 10_000 });
-    const r = atTime(w, 7777, 60_000);
+    const r = atTime({ world: w, sec: 7777, nowMs: 60_000 });
 
     expect(r.sec).toBe(7777);
     expect(r.running).toBe(true);

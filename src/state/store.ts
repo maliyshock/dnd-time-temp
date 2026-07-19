@@ -1,8 +1,4 @@
-// App store factory: worlds CRUD + rules, time control,
-// settings, consent, toasts, auto-persist. The app singleton is
-// created by the integrator in App.tsx via `createAppStore()`.
-
-import { createRoot } from "solid-js";
+import { createRoot, createSignal } from "solid-js";
 import { createStore } from "solid-js/store";
 import type { Consent, Settings, TimeElement, Toast, Track, World } from "./types";
 import { atTime, paused, played, secOf, stepped } from "./timeEngine";
@@ -10,7 +6,6 @@ import { defaultTracks, load, save, saveClock, ERA_YEAR, STORE_KEY, type Snapsho
 import { YEAR } from "../constants/time";
 import { TOAST_AUTO_DISMISS_MS } from "../constants/toast";
 import { uid } from "../utils/uid";
-
 export { secOf } from "./timeEngine";
 
 const ERR_EMPTY_NAME = "World name can't be empty.";
@@ -27,36 +22,43 @@ type NameErrorArgs = {
 export type AppStore = {
   worlds(): World[];
   activeWorld(): World;
-  running(): boolean;
-  /** Pure: active world's game seconds at an explicit wall-clock instant. */
+  running(): boolean; // TODO: isPlay
+
   currentSecAt(nowMs: number): number;
-  /** Active world's game seconds "now". NOT reactive to the passage of time —
-   * UI time reactivity comes from the ticker's nowMs + currentSecAt. */
-  currentSec(): number;
+  currentSec(): number; // TODO: why do we need such duplication ?
+
   play(): void;
   pause(): void;
-  toggleRunning(): void;
+  toggleRunning(): void; // TODO: Why do we need 3 methods to switch time? Can we have just one?
   stepTime(deltaSec: number): void;
   setTime(sec: number): void;
+
   addWorld(name: string): { ok: true; id: string } | { ok: false; error: string };
   renameWorld(id: string, name: string): { ok: true } | { ok: false; error: string };
-  /** False (and no change) when `id` is the last world or unknown. */
   deleteWorld(id: string): boolean;
   switchWorld(id: string): void;
+
   upsertEvent(event: TimeElement): void;
   deleteEvent(id: string): void;
-  /** Add or update a track; trims the name, ignores empty names. */
+
   upsertTrack(track: Track): void;
-  /** Removes the track AND its events. False if last track or unknown id. */
   deleteTrack(id: string): boolean;
-  /** Reactive store proxy. */
+
+  dialogEvent(): { trackId: string; startSec: number; id?: string } | null;
+  setDialogEvent(value: { trackId: string; startSec: number; id?: string } | null): void;
+  editingTrackId(): string | null;
+  setEditingTrackId(id: string | null): void;
+
   settings: Settings;
   setSetting<K extends keyof Settings>(key: K, value: Settings[K]): void;
+
   consent(): Consent;
   setConsent(consent: Exclude<Consent, null>): void;
+
   toasts(): Toast[];
   pushToast(message: string): void;
   dismissToast(id: number): void;
+
   persistNow(): void;
   dispose(): void;
 };
@@ -98,6 +100,9 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
 
     const activeWorld = (): World => state.worlds.find(world => world.id === state.activeWorldId) ?? state.worlds[0];
 
+    const [dialogEvent, setDialogEvent] = createSignal<{ trackId: string; startSec: number; id?: string } | null>(null);
+    const [editingTrackId, setEditingTrackId] = createSignal<string | null>(null);
+
     /* ----------------------------- persistence ----------------------------- */
 
     let saveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -114,7 +119,7 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
         saveTimer = null;
       }
 
-      save(storage, snapshot(), now());
+      save({ storage, snapshot: snapshot(), nowMs: now() });
     };
 
     /** Trailing throttle: a burst of mutations becomes one save ~1 s later. */
@@ -122,7 +127,7 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
       if (saveTimer != null) return;
       saveTimer = setTimeout(() => {
         saveTimer = null;
-        save(storage, snapshot(), now());
+        save({ storage, snapshot: snapshot(), nowMs: now() });
       }, SAVE_THROTTLE_MS);
     };
 
@@ -217,12 +222,12 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
       stepTime: deltaSec => {
         const nowMs = now();
 
-        mutateActive(world => stepped(world, deltaSec, nowMs));
+        mutateActive(world => stepped({ world, deltaSec, nowMs }));
       },
       setTime: sec => {
         const nowMs = now();
 
-        mutateActive(world => atTime(world, sec, nowMs));
+        mutateActive(world => atTime({ world, sec, nowMs }));
       },
 
       addWorld: name => {
@@ -286,6 +291,7 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
           durSec: Number.isFinite(event.durSec) ? Math.max(1, Math.floor(event.durSec)) : 1,
         };
 
+        // TODO: we do not use here tree -_-... WHY???
         mutateActive(world => {
           const exists = world.events.some(existing => existing.id === normalizedEvent.id);
           const events = exists
@@ -328,6 +334,11 @@ export function createAppStore(opts: { storage?: StorageLike; now?: () => number
 
         return true;
       },
+
+      dialogEvent,
+      setDialogEvent,
+      editingTrackId,
+      setEditingTrackId,
 
       get settings() {
         return state.settings;

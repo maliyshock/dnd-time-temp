@@ -46,8 +46,7 @@ export function load(storage: StorageLike, nowMs: number): Snapshot {
     const worlds = checkpoint
       ? restored.map(world => (world.id === checkpoint.lastActiveWorldId ? { ...world, sec: Math.max(0, checkpoint.lastActiveTime) } : world))
       : restored;
-    const activeWorldId =
-      checkpoint?.lastActiveWorldId ?? (worlds.some(world => world.id === parsed.activeWorldId) ? parsed.activeWorldId : worlds[0].id);
+    const activeWorldId = checkpoint?.lastActiveWorldId ?? (worlds.some(world => world.id === parsed.activeWorldId) ? parsed.activeWorldId : worlds[0].id);
 
     return {
       activeWorldId,
@@ -60,8 +59,10 @@ export function load(storage: StorageLike, nowMs: number): Snapshot {
   }
 }
 
+type SaveArgs = { storage: StorageLike; snapshot: Snapshot; nowMs: number };
+
 /** Serialize the snapshot: each world's clock folded to `nowMs`. Refreshes the clock checkpoint too. */
-export function save(storage: StorageLike, snapshot: Snapshot, nowMs: number): void {
+export function save({ storage, snapshot, nowMs }: SaveArgs): void {
   const worlds: PersistedWorld[] = snapshot.worlds.map(world => ({
     id: world.id,
     name: world.name,
