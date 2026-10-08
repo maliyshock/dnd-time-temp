@@ -125,7 +125,7 @@ export function EventForm(props: EventFormProps): JSX.Element {
             close();
           }}
         >
-          <TrashIcon color={FP.coralInk} size="s14" /> Delete
+          <TrashIcon color={FP.coralInk} size="small" /> Delete
         </Button>
       </Show>
       <div class={styles.spacer} />

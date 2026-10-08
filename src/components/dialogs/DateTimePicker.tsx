@@ -128,7 +128,7 @@ export function DateTimePicker(props: DateTimePickerProps): JSX.Element {
       {/* month stepper */}
       <div class={styles.stepper}>
         <IconBtn title="Previous month" onClick={prevMonth}>
-          <ChevronLeftIcon color={FP.primaryDeep} size="s14" />
+          <ChevronLeftIcon color={FP.primaryDeep} size="small" />
         </IconBtn>
         <div class={styles.monthLabel}>
           {MONTHS_NAMES[viewMonth()]} ·{" "}
@@ -160,7 +160,7 @@ export function DateTimePicker(props: DateTimePickerProps): JSX.Element {
           </Show>
         </div>
         <IconBtn title="Next month" onClick={nextMonth}>
-          <ChevronRightIcon color={FP.primaryDeep} size="s14" />
+          <ChevronRightIcon color={FP.primaryDeep} size="small" />
         </IconBtn>
       </div>
 

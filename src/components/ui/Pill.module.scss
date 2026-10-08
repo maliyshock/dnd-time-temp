@@ -1,0 +1,86 @@
+@use "../../styles/mixins" as mx;
+
+.pill {
+	display: inline-flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--space-16);
+}
+
+.tiny {
+	--pill-icon-size: var(--icon-size-tiny);
+}
+
+.small {
+	--pill-icon-size: var(--icon-size-small);
+}
+
+.medium {
+	--pill-icon-size: var(--icon-size-medium);
+}
+
+.large {
+	--pill-icon-size: var(--icon-size-large);
+}
+
+.extraLarge {
+	--pill-icon-size: var(--icon-size-extra-large);
+}
+
+.huge {
+	--pill-icon-size: var(--icon-size-huge);
+}
+
+.value {
+	max-width: 12rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.chevron {
+	display: inline-flex;
+	align-items: center;
+}
+
+// Adaptive pills collapse to their leading icon on phones.
+.adaptive {
+	.label,
+	.value,
+	.chevron {
+		display: none;
+	}
+
+	@include mx.for-tablet-portrait-up {
+		.label {
+			display: inline;
+		}
+
+		.value,
+		.chevron {
+			display: inline-flex;
+		}
+	}
+}
+
+.badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-8);
+	height: calc(var(--pill-icon-size) + var(--space-20));
+	padding: 0 var(--space-16);
+	border: var(--border-width-thin) solid transparent;
+	border-radius: var(--radius-medium);
+	background: color-mix(in srgb, var(--color-white) 10%, transparent);
+	color: var(--color-white);
+	font: inherit;
+	white-space: nowrap;
+	box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+	cursor: pointer;
+	transition: background-color var(--duration-fast) ease-in-out;
+
+	&:hover {
+		background: color-mix(in srgb, var(--fp-primary) 80%, transparent);
+	}
+}

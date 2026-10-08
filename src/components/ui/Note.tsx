@@ -3,7 +3,7 @@ import { FP } from "../../styles/tokens";
 import type { IconComponent, IconSize } from "./icon/IconFrame";
 import styles from "./Note.module.scss";
 
-const NOTE_ICON_SIZE: IconSize = "s12";
+const NOTE_ICON_SIZE: IconSize = "tiny";
 
 type NoteProps = {
   icon: IconComponent;

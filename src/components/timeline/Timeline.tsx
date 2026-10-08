@@ -439,7 +439,8 @@ export function Timeline(): JSX.Element {
                       class={`${styles.edgePill} ${styles.edgePillLeft}`}
                       style={{ "--pill-top": pillTop() }}
                     >
-                      <ChevronLeftIcon color="#FFFFFF" size="s12" />
+                      {/* TODO: remove hardcoded value color="#FFFFFF" component should consume design system tokens*/}
+                      <ChevronLeftIcon color="#FFFFFF" size="tiny" />
                       <span>now · {formatClockShort(nowSec(), timeFormat())}</span>
                     </button>
                   </Show>
@@ -461,7 +462,7 @@ export function Timeline(): JSX.Element {
                       <span>now · {formatClockShort(nowSec(), timeFormat())}</span>
 
                       {/*TODO: property should not be a color value. It should be human readable abstraction name attached to the color through design system tokens. Otherwise it is hard to read and undersatnd what is this collor + unconsistancy issues*/}
-                      <ChevronRightIcon color="#FFFFFF" size="s12" />
+                      <ChevronRightIcon color="#FFFFFF" size="tiny" />
                     </button>
                   </Show>
                   <Show when={addMode()}>
@@ -489,7 +490,7 @@ export function Timeline(): JSX.Element {
                             {(() => {
                               const Glyph = TRACK_ICONS[track.icon!];
 
-                              return <Glyph color="var(--tl-text)" size="s20" />;
+                              return <Glyph color="var(--tl-text)" size="extraLarge" />;
                             })()}
                           </div>
                         </Show>
@@ -497,7 +498,7 @@ export function Timeline(): JSX.Element {
                           <div class={styles.trackName}>{track.name}</div>
                           <div class={styles.trackPencil}>
                             {/*todo: prop color should have a human readable name like "pink" or "wheat" or "white"*/}
-                            <PencilIcon color="var(--tl-text)" size="s16" />
+                            <PencilIcon color="var(--tl-text)" size="medium" />
                           </div>
                         </Show>
                       </div>

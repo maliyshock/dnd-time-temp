@@ -20,7 +20,7 @@ export function TrackDeleteControl(props: TrackDeleteControlProps): JSX.Element 
       when={confirming()}
       fallback={
         <Button kind="danger" small onClick={() => setConfirming(true)}>
-          <TrashIcon color={FP.coralInk} size="s14" /> Delete
+          <TrashIcon color={FP.coralInk} size="small" /> Delete
         </Button>
       }
     >

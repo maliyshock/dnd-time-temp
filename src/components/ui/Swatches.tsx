@@ -25,7 +25,7 @@ export function Swatches(props: SwatchesProps) {
           >
             <Show when={swatch.name === props.selected}>
               <div class={styles.check}>
-                <CheckIcon color={swatch.text} size="s14" />
+                <CheckIcon color={swatch.text} size="small" />
               </div>
             </Show>
           </button>

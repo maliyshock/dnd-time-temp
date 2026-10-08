@@ -25,7 +25,7 @@ function ToastCard(props: ToastCardProps): JSX.Element {
   return (
     <div class={styles.card}>
       <div class={styles.iconWrap}>
-        <WarnIcon color={FP.coralInk} size="s14" />
+        <WarnIcon color={FP.coralInk} size="small" />
       </div>
       <div class={styles.message}>{props.toast.message}</div>
       <button
@@ -35,7 +35,7 @@ function ToastCard(props: ToastCardProps): JSX.Element {
         aria-label="Dismiss"
         onClick={() => props.onDismiss(props.toast.id)}
       >
-        <CloseIcon color={FP.subSoft} size="s14" />
+        <CloseIcon color={FP.subSoft} size="small" />
       </button>
     </div>
   );

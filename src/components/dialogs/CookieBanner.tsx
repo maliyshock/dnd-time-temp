@@ -86,7 +86,7 @@ function CookieBannerCard(): JSX.Element {
     <div class={styles.banner}>
       <div class={styles.body}>
         <div class={styles.iconBox}>
-          <ScrollIcon color={FP.primary} size="s24" />
+          <ScrollIcon color={FP.primary} size="huge" />
         </div>
         <Show
           when={choice() === null}

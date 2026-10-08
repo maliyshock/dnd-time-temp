@@ -51,6 +51,8 @@ $event-palette: (
 	--layout-header: 200;
 	--overlay-layer: 9999;
 
+	--color-white: #FFFFFF;
+
 	--fp-ink: #2B4A60;
 	--fp-sub: #7FA3BB;
 	--fp-sub-soft: #9FB9CB;
@@ -60,7 +62,7 @@ $event-palette: (
 	--fp-yellow-ink: #7A5A12;
 	--fp-coral: #FF8A70;
 	--fp-coral-ink: #B85C44;
-	--fp-panel: #FFFFFF;
+	--fp-panel: var(--color-white);
 	--fp-chip: #EAF5FC;
 	--fp-chip-coral: #FDEEE9;
 	--fp-line: rgba(110, 165, 200, 0.28);
@@ -72,16 +74,23 @@ $event-palette: (
 	--fp-font: "Fredoka", sans-serif;
 	--font-display: "DynaPuff", "Fredoka", sans-serif;
 
-	--icon-size-12: 12px;
-	--icon-size-14: 14px;
-	--icon-size-16: 16px;
-	--icon-size-18: 18px;
-	--icon-size-20: 20px;
-	--icon-size-24: 24px;
+	--icon-size-tiny: 12px;
+	--icon-size-small: 14px;
+	--icon-size-medium: 16px;
+	--icon-size-large: 18px;
+	--icon-size-extra-large: 20px;
+	--icon-size-huge: 24px;
 
 	--font-size-12: 12px;
 
 	--space-6: 6px;
+	--space-8: 0.5rem;
+	--space-16: 1rem;
+	--space-20: 1.25rem;
+
+	--radius-medium: 1rem;
+	--border-width-thin: 1px;
+	--duration-fast: 150ms;
 
 	// tl = time line
 	--tl-bg: rgba(255, 255, 255, 0.04);

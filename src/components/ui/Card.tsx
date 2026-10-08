@@ -19,7 +19,7 @@ export function Card(props: CardProps) {
         <div class={styles.title}>{props.title}</div>
         <Show when={props.onClose}>
           <IconBtn title="Close" onClick={() => props.onClose?.()}>
-            <CloseIcon color={FP.primaryDeep} size="s14" />
+            <CloseIcon color={FP.primaryDeep} size="small" />
           </IconBtn>
         </Show>
       </div>

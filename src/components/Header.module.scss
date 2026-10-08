@@ -30,67 +30,6 @@ $tablet-portrait: 600px;
 	}
 }
 
-.pill {
-	display: inline-flex;
-	align-items: center;
-	flex-wrap: wrap;
-	gap: 1rem;
-}
-
-.pillLabel {
-	display: none;
-
-	@media (min-width: $tablet-portrait) {
-		display: inline;
-	}
-}
-
-.pillValue {
-	max-width: 12rem;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.pillIcon {
-	display: inline-flex;
-	align-items: center;
-}
-
-// Date pill collapses to just its leading icon on phones.
-.adaptive {
-	.pillValue,
-	.pillIcon {
-		display: none;
-
-		@media (min-width: $tablet-portrait) {
-			display: inline-flex;
-		}
-	}
-}
-
-.badge {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	gap: 0.5rem;
-	height: 2.75rem;
-	padding: 0 1rem;
-	border: 1px solid transparent;
-	border-radius: 1rem;
-	background: rgba(255, 255, 255, 0.1);
-	color: #ffffff;
-	font: inherit;
-	white-space: nowrap;
-	box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
-	cursor: pointer;
-	transition: background-color 150ms ease-in-out;
-
-	&:hover {
-		background: color-mix(in srgb, var(--fp-primary) 80%, transparent);
-	}
-}
-
 .actions {
 	display: flex;
 	justify-content: space-between;
@@ -110,6 +49,8 @@ $tablet-portrait: 600px;
 }
 
 .button {
+	--icon-size-huge: 100%;
+
 	display: flex;
 	align-items: center;
 	justify-content: center;

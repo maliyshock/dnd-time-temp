@@ -59,7 +59,7 @@ return (
       </div>
       <Show when={props.error}>
         <div class={styles.errorRow}>
-          <WarnIcon color={FP.coralInk} size="s12" />
+          <WarnIcon color={FP.coralInk} size="tiny" />
           <span class={styles.errorText}>{props.error}</span>
         </div>
       </Show>

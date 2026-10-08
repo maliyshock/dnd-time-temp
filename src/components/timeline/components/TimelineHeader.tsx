@@ -44,7 +44,7 @@ export function TimelineHeader(props: TimelineHeaderProps): JSX.Element {
               {(() => {
                 const Glyph = item.icon;
 
-                return <Glyph color="currentColor" size="s16" />;
+                return <Glyph color="currentColor" size="medium" />;
               })()}
             </button>
           )}
@@ -60,10 +60,10 @@ export function TimelineHeader(props: TimelineHeaderProps): JSX.Element {
           class={styles.toolBtn}
           classList={{ [styles.toolBtnActive]: props.addMode() }}
         >
-          <PlusIcon color="currentColor" size="s16" />
+          <PlusIcon color="currentColor" size="medium" />
         </button>
         <button type="button" aria-label="Center timeline on current time" title="Center on now" onClick={() => props.onCenterOnNow()} class={styles.toolBtn}>
-          <SignpostIcon color="currentColor" size="s16" />
+          <SignpostIcon color="currentColor" size="medium" />
         </button>
       </Toolbar>
     </header>

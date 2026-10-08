@@ -105,7 +105,7 @@ export function WorldsDialog(props: WorldsDialogProps): JSX.Element {
           onClick={() => setDraftName(generateWorldName())}
           class={styles.diceBtn}
         >
-          <DiceIcon color={FP.primaryDeep} size="s16" />
+          <DiceIcon color={FP.primaryDeep} size="medium" />
         </button>
         <Button kind="ghost" small onClick={cancelEdit}>
           Cancel
@@ -153,7 +153,7 @@ export function WorldsDialog(props: WorldsDialogProps): JSX.Element {
                   classList={{ [styles.active]: active(), [styles.editing]: editing() }}
                 >
                   <div class={styles.avatar} classList={{ [styles.active]: active() }}>
-                    <GlobeIcon color={FP.primary} size="s18" />
+                    <GlobeIcon color={FP.primary} size="large" />
                   </div>
                   <Show
                     when={!editing()}
@@ -180,7 +180,7 @@ export function WorldsDialog(props: WorldsDialogProps): JSX.Element {
                         fallback={
                           <>
                             <IconBtn title="Edit world" onClick={() => startEdit(world.id, world.name)}>
-                              <PencilIcon color={FP.primaryDeep} size="s14" />
+                              <PencilIcon color={FP.primaryDeep} size="small" />
                             </IconBtn>
                             <div class={styles.trashWrap} classList={{ [styles.disabled]: lastWorld() }}>
                               <IconBtn
@@ -189,7 +189,7 @@ export function WorldsDialog(props: WorldsDialogProps): JSX.Element {
                                   if (!lastWorld()) startConfirm(world.id);
                                 }}
                               >
-                                <TrashIcon color={FP.coralInk} size="s14" />
+                                <TrashIcon color={FP.coralInk} size="small" />
                               </IconBtn>
                             </div>
                           </>
@@ -218,7 +218,7 @@ export function WorldsDialog(props: WorldsDialogProps): JSX.Element {
           <Show when={edit()?.kind === "create"}>
             <div class={styles.createRow}>
               <div class={styles.avatar}>
-                <GlobeIcon color={FP.primary} size="s18" />
+                <GlobeIcon color={FP.primary} size="large" />
               </div>
               {editor()}
             </div>

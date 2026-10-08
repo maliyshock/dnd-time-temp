@@ -47,7 +47,7 @@ export function TrackDialog(props: TrackDialogProps): JSX.Element {
         {iconKind => {
           const Glyph = TRACK_ICONS[iconKind()];
 
-          return <Glyph color={FP.primary} size="s16" />;
+          return <Glyph color={FP.primary} size="medium" />;
         }}
       </Show>
     </IconBtn>

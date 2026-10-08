@@ -49,7 +49,7 @@ export function SettingsDrawer(props: SettingsDrawerProps): JSX.Element {
         <div class={styles.header}>
           <div class={styles.title}>Settings</div>
           <IconBtn title="Close" onClick={() => props.onClose()}>
-            <CloseIcon color={FP.primaryDeep} size="s14" />
+            <CloseIcon color={FP.primaryDeep} size="small" />
           </IconBtn>
         </div>
 
