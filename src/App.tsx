@@ -8,12 +8,12 @@ import { BackgroundGradient } from "./components/BackgroundGradient";
 import { Header } from "./components/Header";
 import { ClockBlock } from "./components/clocks/ClockBlock";
 import { WorldContainer } from "./components/WorldContainer";
-import { StarLayer } from "./components/star-layer/StarLayer";
 import { Timeline } from "./components/timeline/Timeline";
 import { AppDialogs } from "./components/AppDialogs";
 import { CookieBanner } from "./components/dialogs/CookieBanner";
 import { Toasts } from "./components/Toasts";
 import styles from "./App.module.scss";
+import { Stars } from "./components/star-layer/Stars";
 
 export default function App() {
   const anyModalOpen = () => dialogStore.active() !== null;
@@ -22,12 +22,11 @@ export default function App() {
   createEffect(() => applyConsent(store.consent()));
 
   createModalPause({ anyModalOpen });
-
   createGlobalKeys({ anyModalOpen });
 
   return (
     <BackgroundGradient>
-      <StarLayer />
+      <Stars />
 
       <Header />
 
